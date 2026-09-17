@@ -145,6 +145,8 @@ def export_static_metadata_as_nxlauetof(
         Sample metadata object.
     source_metadata:
         Source metadata object.
+    instrument_metadata:
+        Instrument metadata object.
     monitor_metadata:
         Monitor metadata object.
     output_file:
