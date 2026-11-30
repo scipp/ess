@@ -24,6 +24,7 @@ from .types import (
     Beamline,
     Component,
     DetectorBankSizes,
+    DetectorPixelPositions,
     DetectorPositionOffset,
     DiskChoppers,
     DynamicPosition,
@@ -560,7 +561,7 @@ def deny_source_position() -> Position[snx.NXsource, RunType]:
     )
 
 
-def get_calibrated_detector(
+def compute_detector_pixel_positions(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
     transform: NeXusTransformation[snx.NXdetector, RunType],
@@ -572,16 +573,12 @@ def get_calibrated_detector(
     # all.
     offset: DetectorPositionOffset[RunType],
     bank_sizes: DetectorBankSizes,
-) -> EmptyDetector[RunType]:
+) -> DetectorPixelPositions[RunType]:
     """
-    Extract the data array corresponding to a detector's signal field.
+    Compute the positions of the detector pixels from ``transform`` and ``offset``.
 
-    The data array is reshaped to the logical detector shape, by folding the data
-    array along the detector_number dimension.
-
-    The output contains pixel positions computed from ``transform`` and ``offset``.
-    If ``transform`` is time-dependent, the output contains a 'time' dimension
-    and coordinate corresponding to the time coordinate of ``transform``.
+    The positions have the logical detector shape, i.e., the same dims as
+    :class:`EmptyDetector`.
 
     Parameters
     ----------
@@ -599,16 +596,37 @@ def get_calibrated_detector(
         sizes := (bank_sizes or {}).get(detector.get('nexus_component_name'))
     ) is not None:
         da = da.fold(dim="detector_number", sizes=sizes)
-
     position = nexus.compute_detector_position(da, transform=transform, offset=offset)
-
     if isinstance(position, sc.DataArray):  # time-dependent transform
         raise ValueError(
             "Time-dependent positions are not supported by default. Either select a "
-            "time interval or override `get_calibrated_detector`."
+            "time interval or override `compute_detector_pixel_positions`."
         )
+    return DetectorPixelPositions[RunType](position)
 
-    return EmptyDetector[RunType](da.assign_coords(position=position))
+
+def get_calibrated_detector(
+    detector: NeXusComponent[snx.NXdetector, RunType],
+    *,
+    positions: DetectorPixelPositions[RunType],
+) -> EmptyDetector[RunType]:
+    """
+    Extract the data array corresponding to a detector's signal field.
+
+    The data array is reshaped to the logical detector shape, i.e., the shape of
+    ``positions``, by folding the data array along the detector_number dimension.
+
+    Parameters
+    ----------
+    detector:
+        NeXus detector group.
+    positions:
+        Pixel positions, assigned as the 'position' coordinate.
+    """
+    da = nexus.extract_signal_data_array(detector)
+    if da.sizes != positions.sizes:
+        da = da.fold(dim='detector_number', sizes=positions.sizes)
+    return EmptyDetector[RunType](da.assign_coords(position=positions))
 
 
 def assemble_detector_data(
@@ -1023,6 +1041,7 @@ _monitor_providers = (
 _detector_providers = (
     no_detector_position_offset,
     load_nexus_sample,
+    compute_detector_pixel_positions,
     get_calibrated_detector,
     assemble_detector_data,
 )
