@@ -11,8 +11,6 @@ import scippnexus as snx
 from scippneutron import metadata as scn_meta
 from scippneutron.chopper import DiskChopper
 
-from ._source_pulses import TICK_FREQUENCY
-
 FilePath = NewType('FilePath', Path)
 """Full path to a NeXus file on disk."""
 NeXusFile = NewType('NeXusFile', BinaryIO)
@@ -206,6 +204,10 @@ class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
     rebinning to source pulses with
     :func:`ess.reduce.nexus.rebin_to_source_pulses`.
     """
+
+
+TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
+"""Frequency of the ESS timing system ticks that ``event_time_zero`` marks."""
 
 
 @dataclass(frozen=True, kw_only=True)

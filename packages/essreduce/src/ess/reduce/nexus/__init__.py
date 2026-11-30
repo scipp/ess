@@ -26,13 +26,21 @@ from ._nexus_loader import (
     open_component_group,
     open_nexus_file,
 )
-from ._source_pulses import rebin_to_source_pulses
+from ._source_pulses import (
+    SourcePulseEstimate,
+    SourcePulseEvidence,
+    derive_source_pulse_pattern,
+    rebin_to_source_pulses,
+)
 from .workflow import GenericNeXusWorkflow
 
 __all__ = [
     'GenericNeXusWorkflow',
+    'SourcePulseEstimate',
+    'SourcePulseEvidence',
     'compute_component_position',
     'compute_detector_position',
+    'derive_source_pulse_pattern',
     'extract_signal_data_array',
     'group_event_data',
     'load_component',

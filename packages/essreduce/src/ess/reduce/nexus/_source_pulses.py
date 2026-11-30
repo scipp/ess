@@ -1,15 +1,26 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
-"""Rewrite event data recorded on the 14 Hz timing ticks to the real source pulses."""
+"""Source pulses at a reduced source rate, while ETZ marks every 14 Hz timing tick.
+
+Derive which ticks carry a source pulse, and rewrite event data recorded on the
+ticks to the real source pulses.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import StrEnum
 
 import numpy as np
 import scipp as sc
 
-TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
-"""Frequency of the ESS timing system ticks that ``event_time_zero`` marks."""
+from .types import SourcePulsePattern
+
+GRID_TOLERANCE = 0.25
+"""Largest distance of a timestamp spacing from a whole number of ticks, in ticks."""
 
 # The tick period is 1e9 / 14 ns. It is not an integer number of nanoseconds, so
-# all tick arithmetic uses the exact numerator and denominator.
+# all tick arithmetic uses the exact numerator and denominator. Whole seconds are
+# split off first so that the products cannot overflow int64.
 _NS_PER_S = 1_000_000_000
 _TICKS_PER_S = 14
 _DIM = 'event_time_zero'
@@ -17,18 +28,109 @@ _DIM = 'event_time_zero'
 
 def _ticks_to_ns(ticks: np.ndarray) -> np.ndarray:
     """Duration of ``ticks`` tick periods, rounded to the nearest nanosecond."""
-    return (2 * ticks * _NS_PER_S + _TICKS_PER_S) // (2 * _TICKS_PER_S)
+    seconds, rest = np.divmod(ticks, _TICKS_PER_S)
+    return seconds * _NS_PER_S + (2 * rest * _NS_PER_S + _TICKS_PER_S) // (
+        2 * _TICKS_PER_S
+    )
 
 
 def _ns_to_ticks(ns: np.ndarray) -> np.ndarray:
-    """Number of tick periods in ``ns``, rounded to the nearest integer.
-
-    Whole seconds are split off first so that the products cannot overflow int64.
-    """
+    """Number of tick periods in ``ns``, rounded to the nearest integer."""
     seconds, rest = np.divmod(ns, _NS_PER_S)
     return seconds * _TICKS_PER_S + (2 * rest * _TICKS_PER_S + _NS_PER_S) // (
         2 * _NS_PER_S
     )
+
+
+class SourcePulseEvidence(StrEnum):
+    """How :func:`derive_source_pulse_pattern` arrived at its pattern."""
+
+    INSUFFICIENT = 'insufficient'
+    """Too few timestamps to tell. Stride 1."""
+    CONSISTENT = 'consistent'
+    """The spacings agree on a stride."""
+    OFF_GRID = 'off_grid'
+    """A spacing is not a whole number of ticks, or shorter than one tick. Stride 1."""
+    NO_MAJORITY = 'no_majority'
+    """The spacings have no common stride above one, but are mostly not single
+    ticks either, so they are not a 14 Hz source. Stride 1."""
+
+    @property
+    def is_contradictory(self) -> bool:
+        """Whether the timestamps contradict any pattern."""
+        return self in (SourcePulseEvidence.OFF_GRID, SourcePulseEvidence.NO_MAJORITY)
+
+
+@dataclass(frozen=True)
+class SourcePulseEstimate:
+    """Result of :func:`derive_source_pulse_pattern`."""
+
+    pattern: SourcePulsePattern
+    evidence: SourcePulseEvidence
+
+
+def derive_source_pulse_pattern(
+    times_ns: Sequence[int] | np.ndarray, *, min_spacings: int = 3
+) -> SourcePulseEstimate:
+    """Derive the source pulse pattern from timestamps of beam pulses.
+
+    The timestamps are those of the updates of the accelerator timing PV
+    ``TD-M:Ctrl-EVR-1:EvtNiAcqStCnt-I``, which counts the beam pulses sent to the
+    target. Each update carries the ETZ of its pulse plus 11 ns, so the spacings of
+    the updates are multiples of the source period.
+
+    A wrong stride above one is worse than stride 1, so the rules fall back to
+    stride 1 whenever the evidence is insufficient or unclear:
+
+    - With fewer than ``min_spacings`` spacings, the stride is 1.
+    - A spacing farther than :data:`GRID_TOLERANCE` from a whole number of ticks,
+      or shorter than one tick, contradicts any pattern: stride 1.
+    - The stride is the largest that all spacings are whole multiples of (their
+      greatest common divisor in ticks). A missed pulse, e.g., after a trip, is a
+      multiple of the stride and does not change it.
+    - A common divisor of one is a 14 Hz source only if most spacings are single
+      ticks. Otherwise the spacings are unclear: stride 1.
+    - The reference is the newest timestamp.
+
+    All timestamps count, so callers choose the window, e.g., the first entries of
+    a log in a file, or the newest updates of a live stream.
+
+    Parameters
+    ----------
+    times_ns:
+        Timestamps in ns since the epoch, oldest first.
+    min_spacings:
+        Minimum number of spacings, i.e., one less than the number of timestamps.
+
+    Returns
+    -------
+    :
+        The pattern, and how it was arrived at.
+    """
+    if min_spacings < 1:
+        raise ValueError(f"min_spacings must be at least 1, got {min_spacings}.")
+    times = np.asarray(times_ns, dtype=np.int64)
+    if len(times) < min_spacings + 1:
+        return SourcePulseEstimate(
+            SourcePulsePattern(), SourcePulseEvidence.INSUFFICIENT
+        )
+    spacings = np.diff(times)
+    ticks = _ns_to_ticks(spacings)
+    if np.any(ticks < 1) or np.any(
+        np.abs(spacings - _ticks_to_ns(ticks)) * _TICKS_PER_S
+        > GRID_TOLERANCE * _NS_PER_S
+    ):
+        return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.OFF_GRID)
+    stride = int(np.gcd.reduce(ticks))
+    if stride > 1:
+        reference = sc.datetime(int(times[-1]), unit='ns')
+        return SourcePulseEstimate(
+            SourcePulsePattern(stride=stride, reference=reference),
+            SourcePulseEvidence.CONSISTENT,
+        )
+    if 2 * np.count_nonzero(ticks == 1) > len(ticks):
+        return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.CONSISTENT)
+    return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.NO_MAJORITY)
 
 
 def rebin_to_source_pulses(

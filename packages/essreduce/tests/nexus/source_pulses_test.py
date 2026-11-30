@@ -5,7 +5,11 @@ import pytest
 import scipp as sc
 from scipp.testing import assert_identical
 
-from ess.reduce.nexus import rebin_to_source_pulses
+from ess.reduce.nexus import (
+    SourcePulseEvidence,
+    derive_source_pulse_pattern,
+    rebin_to_source_pulses,
+)
 
 TICK_NS = 1e9 / 14
 REFERENCE = sc.datetime('2026-03-01T12:00:00', unit='ns')
@@ -387,3 +391,135 @@ def test_rebin_raises_for_events_grouped_by_pixel() -> None:
     grouped = events.bins.concat().value.group('event_id')
     with pytest.raises(ValueError, match='NXevent_data layout'):
         rebin_to_source_pulses(grouped, stride=2, reference=REFERENCE)
+
+
+def pv_times(ticks, jitter_ns=None) -> np.ndarray:
+    """Timestamps of the timing PV, 11 ns after the ETZ of the ``ticks``."""
+    return tick_times(ticks, jitter_ns) + 11
+
+
+@pytest.mark.parametrize(('rate', 'stride'), [(1, 14), (7, 2), (14, 1)])
+def test_derive_stride_of_regular_source(rate: int, stride: int) -> None:
+    times = pv_times(np.arange(5) * stride)
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.CONSISTENT
+    assert estimate.pattern.stride == stride
+    assert sc.allclose(estimate.pattern.period, sc.scalar(1 / rate, unit='s'))
+
+
+def test_derive_reference_is_newest_timestamp() -> None:
+    times = pv_times(np.arange(5) * 14)
+    pattern = derive_source_pulse_pattern(times).pattern
+    assert_identical(pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
+
+
+def test_derive_stride_1_has_no_reference() -> None:
+    pattern = derive_source_pulse_pattern(pv_times(range(5))).pattern
+    assert pattern.stride == 1
+    assert pattern.reference is None
+
+
+def test_derive_ignores_missed_pulses() -> None:
+    times = pv_times(np.cumsum([0, 14, 28, 14, 70, 14]))
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.CONSISTENT
+    assert estimate.pattern.stride == 14
+
+
+def test_derive_ignores_missed_pulses_at_14Hz() -> None:
+    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 1, 1, 2, 1])))
+    assert estimate.evidence == SourcePulseEvidence.CONSISTENT
+    assert estimate.pattern.stride == 1
+
+
+def test_derive_tolerates_jitter_of_a_few_ms() -> None:
+    jitter = np.array([0, 3, -3, 2, -2, 3]) * 1_000_000
+    times = pv_times(np.arange(6) * 2, jitter_ns=jitter)
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.CONSISTENT
+    assert estimate.pattern.stride == 2
+
+
+def test_derive_falls_back_to_stride_1_if_a_spacing_is_off_grid() -> None:
+    times = pv_times(np.arange(6) * 14)
+    times[3] += int(TICK_NS / 3)
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.OFF_GRID
+    assert estimate.evidence.is_contradictory
+    assert estimate.pattern.stride == 1
+
+
+@pytest.mark.parametrize('ticks', [[0, 14, 14, 28, 42], [0, 14, 28, 21, 35]])
+def test_derive_falls_back_to_stride_1_if_a_spacing_is_shorter_than_a_tick(
+    ticks: list[int],
+) -> None:
+    estimate = derive_source_pulse_pattern(pv_times(ticks))
+    assert estimate.evidence == SourcePulseEvidence.OFF_GRID
+    assert estimate.pattern.stride == 1
+
+
+def test_derive_uses_all_timestamps() -> None:
+    times = pv_times(np.arange(10) * 14)
+    times[0] -= int(TICK_NS / 2)
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.OFF_GRID
+
+
+def test_derive_falls_back_to_stride_1_without_majority_of_single_ticks() -> None:
+    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 2, 3, 2, 3])))
+    assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
+    assert estimate.evidence.is_contradictory
+    assert estimate.pattern.stride == 1
+
+
+@pytest.mark.parametrize('count', [0, 1, 2, 3])
+def test_derive_falls_back_to_stride_1_with_too_few_spacings(count: int) -> None:
+    estimate = derive_source_pulse_pattern(pv_times(np.arange(count) * 14))
+    assert estimate.evidence == SourcePulseEvidence.INSUFFICIENT
+    assert not estimate.evidence.is_contradictory
+    assert estimate.pattern.stride == 1
+
+
+def test_derive_with_custom_min_spacings() -> None:
+    times = pv_times([0, 14])
+    assert derive_source_pulse_pattern(times).pattern.stride == 1
+    assert derive_source_pulse_pattern(times, min_spacings=1).pattern.stride == 14
+    estimate = derive_source_pulse_pattern(pv_times(np.arange(5) * 14), min_spacings=5)
+    assert estimate.evidence == SourcePulseEvidence.INSUFFICIENT
+
+
+def test_derive_raises_if_min_spacings_below_1() -> None:
+    with pytest.raises(ValueError, match='min_spacings'):
+        derive_source_pulse_pattern(pv_times([0, 14]), min_spacings=0)
+
+
+def test_derive_with_leading_cached_entry_long_before_the_run() -> None:
+    # The file writer records the value cached from before the run, here from a
+    # pulse of the same pattern three hours earlier.
+    three_hours = 3 * 3600 * 14
+    times = pv_times([-three_hours, *(np.arange(5) * 14)])
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.CONSISTENT
+    assert estimate.pattern.stride == 14
+    assert_identical(estimate.pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
+
+
+def test_derive_with_leading_cached_entry_off_the_pattern_falls_back() -> None:
+    # The beam restarted on other ticks after the cached entry.
+    times = pv_times([-3 * 3600 * 14 - 5, *(np.arange(5) * 14)])
+    estimate = derive_source_pulse_pattern(times)
+    assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
+    assert estimate.pattern.stride == 1
+
+
+def test_derived_pattern_rebins_ticks_to_source_pulses() -> None:
+    pattern = derive_source_pulse_pattern(pv_times(np.arange(5) * 2)).pattern
+    events = make_events(tick_times(range(10)), sizes=np.ones(10, dtype=int))
+    rebinned = rebin_to_source_pulses(
+        events, stride=pattern.stride, reference=pattern.reference
+    )
+    assert bin_sizes(rebinned) == [2] * 5
+    assert np.array_equal(
+        rebinned.coords['event_time_zero'].values.view(np.int64),
+        tick_times(np.arange(5) * 2),
+    )
