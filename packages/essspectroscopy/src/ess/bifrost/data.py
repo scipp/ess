@@ -11,13 +11,13 @@ _registry = make_registry(
     'ess/bifrost',
     files={
         "bifrost_260526T151446.repack.h5": "md5:0f60f5938b0dce87542dd525a2f9a5c4",
-        "computed_energy_data_simulated_5x2.h5": "md5:eca18246329f8e6c05154323f7af677a",
-        "BIFROST-simulation-lookup-table.h5": "md5:0a4df8039b9610df80fb7bd567736eeb",
+        "computed_energy_data_simulated_5x2.h5": "md5:2d06f1838a6c376e35f5654979b56da1",
+        "BIFROST-simulation-lookup-table.h5": "md5:dd3909d218897be1ec3cf95d22da4750",
         "coda_bifrost_999999_00029874.stripped.hdf": (
             "md5:6006413a7ee69e219c0e25d4d7345666"
         ),
     },
-    version="11",
+    version="12",
 )
 
 
