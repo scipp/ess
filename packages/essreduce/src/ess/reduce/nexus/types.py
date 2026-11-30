@@ -268,6 +268,17 @@ class MonitorPositionOffset(
     """Offset for the monitor position, added to base position."""
 
 
+class DetectorPixelPositions(sciline.Scope[RunType, sc.Variable], sc.Variable):
+    """Calibrated positions of the detector pixels.
+
+    Dims match the logical detector dims of :class:`EmptyDetector`.
+    Unlike ``Position[snx.NXdetector, RunType]``, which is the origin of the detector
+    component, this holds one position per pixel. Providers that need pixel positions,
+    e.g., for geometric masks, should depend on this instead of
+    :class:`EmptyDetector`.
+    """
+
+
 class EmptyDetector(sciline.Scope[RunType, sc.DataArray], sc.DataArray):
     """Detector without neutron data."""
 

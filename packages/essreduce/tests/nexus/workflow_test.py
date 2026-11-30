@@ -16,6 +16,7 @@ from scippneutron.metadata import RadiationProbe, SourceType
 from ess.reduce.nexus import compute_component_position, load_from_path, workflow
 from ess.reduce.nexus.types import (
     Beamline,
+    DetectorPixelPositions,
     DiskChoppers,
     EmptyDetector,
     Filename,
@@ -281,12 +282,27 @@ def source_position() -> sc.Variable:
     return sc.vector([0.0, 0.0, -10.0], unit='m')
 
 
+def get_calibrated_detector(
+    nexus_detector: workflow.NeXusComponent[snx.NXdetector, SampleRun],
+    *,
+    transform: NeXusTransformation[snx.NXdetector, SampleRun],
+    offset: sc.Variable = workflow.no_offset,
+    bank_sizes: dict | None = None,
+) -> workflow.EmptyDetector[SampleRun]:
+    """Run the providers that the workflow chains to get an EmptyDetector."""
+    bank_sizes = bank_sizes or {}
+    positions = workflow.compute_detector_pixel_positions(
+        nexus_detector, transform=transform, offset=offset, bank_sizes=bank_sizes
+    )
+    return workflow.get_calibrated_detector(
+        nexus_detector, positions=positions, bank_sizes=bank_sizes
+    )
+
+
 def test_get_calibrated_detector_extracts_data_field_from_nexus_detector(
     nexus_detector, transform
 ) -> None:
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=workflow.no_offset, bank_sizes={}, transform=transform
-    )
+    detector = get_calibrated_detector(nexus_detector, transform=transform)
     assert_identical(detector, compute_component_position(nexus_detector)['data'])
 
 
@@ -295,11 +311,8 @@ def test_get_calibrated_detector_folds_detector_number_if_mapping_given(
 ) -> None:
     sizes = {'xpixel': 2, 'ypixel': 3}
     bank_sizes = {'detector1': sizes}
-    detector = workflow.get_calibrated_detector(
-        nexus_detector,
-        offset=workflow.no_offset,
-        bank_sizes=bank_sizes,
-        transform=transform,
+    detector = get_calibrated_detector(
+        nexus_detector, transform=transform, bank_sizes=bank_sizes
     )
     assert detector.sizes == sizes
 
@@ -308,12 +321,7 @@ def test_get_calibrated_detector_works_if_nexus_component_name_is_missing(
     nexus_detector, transform
 ):
     del nexus_detector['nexus_component_name']
-    detector = workflow.get_calibrated_detector(
-        nexus_detector,
-        offset=workflow.no_offset,
-        bank_sizes={},
-        transform=transform,
-    )
+    detector = get_calibrated_detector(nexus_detector, transform=transform)
     assert detector.sizes == nexus_detector['data'].sizes
 
 
@@ -321,13 +329,28 @@ def test_get_calibrated_detector_adds_offset_to_position(
     nexus_detector, transform
 ) -> None:
     offset = sc.vector([0.1, 0.2, 0.3], unit='m')
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=offset, bank_sizes={}, transform=transform
+    detector = get_calibrated_detector(
+        nexus_detector, transform=transform, offset=offset
     )
     position = (
         compute_component_position(nexus_detector)['data'].coords['position'] + offset
     )
     assert detector.coords['position'].sizes == {'detector_number': 6}
+    assert_identical(detector.coords['position'], position)
+
+
+def test_get_calibrated_detector_adds_per_pixel_offset_to_position(
+    nexus_detector, transform
+) -> None:
+    offset = sc.vectors(
+        dims=['detector_number'], values=np.arange(18.0).reshape(6, 3), unit='mm'
+    )
+    detector = get_calibrated_detector(
+        nexus_detector, transform=transform, offset=offset
+    )
+    position = compute_component_position(nexus_detector)['data'].coords[
+        'position'
+    ] + offset.to(unit='m')
     assert_identical(detector.coords['position'], position)
 
 
@@ -342,8 +365,8 @@ def test_get_calibrated_detector_position_dims_matches_data_dims(
         'y', 0, 1, num=2, unit='m'
     )
     offset = sc.vector([0.1, 0.2, 0.3], unit='m')
-    detector = workflow.get_calibrated_detector(
-        nexus_detector2d, offset=offset, bank_sizes={}, transform=transform
+    detector = get_calibrated_detector(
+        nexus_detector2d, transform=transform, offset=offset
     )
     assert detector.sizes == {'y': 2, 'x': 3}
     assert detector.coords['position'].sizes == {'y': 2, 'x': 3}
@@ -364,17 +387,15 @@ def test_get_calibrated_detector_position_unit_matches_offset_unit(
         nexus_detector['data'].coords['x_pixel_offset'].to(unit='mm')
     )
     offset = sc.vector([0.1, 0.2, 0.3], unit='m')
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=offset, bank_sizes={}, transform=transform
+    detector = get_calibrated_detector(
+        nexus_detector, transform=transform, offset=offset
     )
     assert detector.coords['position'].unit == 'mm'
 
 
 def test_get_calibrated_detector_forwards_coords(nexus_detector, transform) -> None:
     nexus_detector['data'].coords['abc'] = sc.scalar(1.2)
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=workflow.no_offset, bank_sizes={}, transform=transform
-    )
+    detector = get_calibrated_detector(nexus_detector, transform=transform)
     assert 'abc' in detector.coords
 
 
@@ -383,9 +404,7 @@ def test_get_calibrated_detector_forwards_masks(
     transform,
 ) -> None:
     nexus_detector['data'].masks['mymask'] = sc.scalar(False)
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=workflow.no_offset, bank_sizes={}, transform=transform
-    )
+    detector = get_calibrated_detector(nexus_detector, transform=transform)
     assert 'mymask' in detector.masks
 
 
@@ -427,9 +446,7 @@ def test_get_calibrated_detector_with_time_dependent_transformation(
     )
 
     # Get the calibrated detector
-    detector = workflow.get_calibrated_detector(
-        nexus_detector, offset=workflow.no_offset, bank_sizes={}, transform=transform
-    )
+    detector = get_calibrated_detector(nexus_detector, transform=transform)
 
     # Verify the detector has the correct structure
     assert detector.sizes == {'detector_number': 4}
@@ -844,6 +861,19 @@ def test_load_empty_histogram_detector_workflow(
     # The empty detector has no time dimension, only the dimensions of the geometry
     assert 'time' not in da.dims
     assert da.ndim == 2
+
+
+def test_load_detector_workflow_uses_pixel_positions_for_empty_detector(
+    loki_tutorial_sample_run_60250: Path,
+) -> None:
+    wf = LoadDetectorWorkflow(run_types=[SampleRun])
+    wf[Filename[SampleRun]] = loki_tutorial_sample_run_60250
+    wf[NeXusName[snx.NXdetector]] = 'larmor_detector'
+    positions = wf.compute(DetectorPixelPositions[SampleRun])
+    shifted = positions + sc.vector([0.0, 0.0, 1.0], unit=positions.unit)
+    wf[DetectorPixelPositions[SampleRun]] = shifted
+    da = wf.compute(EmptyDetector[SampleRun])
+    assert_identical(da.coords['position'], shifted)
 
 
 @pytest.mark.parametrize('preopen', [True, False])
