@@ -25,11 +25,13 @@ Monitor0 = NewType("Monitor0", int)
 
 
 def _make_workflow(wavelength_from: str = "analytical") -> sl.Pipeline:
-    return GenericUnwrapWorkflow(
+    wf = GenericUnwrapWorkflow(
         run_types=[AnyRun],
         monitor_types=[Monitor0],
         wavelength_from=wavelength_from,
     )
+    wf[unwrap.PulsePeriod[AnyRun]] = 1.0 / sc.scalar(14.0, unit="Hz")
+    return wf
 
 
 @pytest.mark.parametrize("detector_or_monitor", ["detector", "monitor"])
@@ -345,6 +347,7 @@ def test_lut_workflow_computes_table_using_alias(detector_or_monitor, wavelength
     wf = LookupTableWorkflow(
         use_simulation=(wavelength_from == "simulation"), monitor_types=[Monitor0]
     )
+    wf[unwrap.PulsePeriod[AnyRun]] = 1.0 / sc.scalar(14.0, unit="Hz")
     wf[unwrap.DiskChoppers[AnyRun]] = {}
     wf[NeutronSourcePosition[AnyRun]] = sc.vector([0, 0, 0], unit='m')
     wf[unwrap.PulseStride[AnyRun]] = 1

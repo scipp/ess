@@ -1543,9 +1543,10 @@ def _tick_events() -> sc.DataArray:
     )
 
 
-def test_source_pulse_pattern_defaults_to_no_rebinning() -> None:
+def test_source_pulse_pattern_with_stride_1_does_not_rebin() -> None:
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
     events = _tick_events()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
     wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
     assert_identical(wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]), events)
@@ -1556,7 +1557,7 @@ def test_source_pulse_pattern_rebins_detector_and_event_monitor() -> None:
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
     events = _tick_events()
     etz = events.coords['event_time_zero']
-    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=etz[0])
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(stride=2, reference=etz[0])
     wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
     wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
 
@@ -1572,7 +1573,7 @@ def test_source_pulse_pattern_does_not_change_histogram_monitor(
     monitor_histogram_data,
 ) -> None:
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
-    wf[SourcePulsePattern] = SourcePulsePattern(
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
         stride=2, reference=sc.datetime('2026-03-01T12:00:00', unit='ns')
     )
     wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = monitor_histogram_data
@@ -1589,7 +1590,9 @@ def test_source_pulse_pattern_rebins_events_loaded_from_file(
     wf[NeXusName[snx.NXdetector]] = 'mantle_detector'
     loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
     reference = loaded.coords['event_time_zero'][0]
-    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=reference)
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        stride=2, reference=reference
+    )
 
     detector = wf.compute(RawDetector[SampleRun])
 
@@ -1605,7 +1608,7 @@ def test_injected_nexus_data_is_not_rebinned(dream_coda_test_file: Path) -> None
     wf[NeXusName[snx.NXdetector]] = 'mantle_detector'
     loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
     etz = loaded.coords['event_time_zero']
-    wf[SourcePulsePattern] = SourcePulsePattern(
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
         stride=2, reference=etz[0] + sc.scalar(1e9 / 14, unit='ns').to(dtype='int64')
     )
     wf[workflow.NeXusData[snx.NXdetector, SampleRun]] = loaded
@@ -1631,3 +1634,139 @@ def test_source_pulse_pattern_period() -> None:
         SourcePulsePattern(stride=14, reference=reference).period,
         sc.scalar(1.0, unit='s'),
     )
+
+
+FIRST_TICK_NS = int(
+    sc.datetime('2026-03-01T12:00:00', unit='ns').value.astype(np.int64)
+)
+
+
+def _tick_ns(ticks) -> np.ndarray:
+    """ETZ in ns since the epoch of the given 14 Hz ticks after ``FIRST_TICK_NS``."""
+    return FIRST_TICK_NS + (2 * np.asarray(ticks, dtype=np.int64) * 10**9 + 14) // 28
+
+
+def _write_nx_class(group: h5py.Group, nx_class: str) -> h5py.Group:
+    group.attrs['NX_class'] = nx_class
+    return group
+
+
+def _write_time(group: h5py.Group, name: str, ns: np.ndarray) -> None:
+    group[name] = ns
+    group[name].attrs.update(units='ns', start='1970-01-01T00:00:00Z')
+
+
+def write_source_pulse_file(
+    path: Path, *, log_ns: np.ndarray | None, source: bool = True
+) -> Path:
+    """NeXus file with one event on each of 28 ticks, and the timing log."""
+    with h5py.File(path, 'w') as f:
+        entry = _write_nx_class(f.create_group('entry'), 'NXentry')
+        instrument = _write_nx_class(entry.create_group('instrument'), 'NXinstrument')
+        if source:
+            nx_source = _write_nx_class(instrument.create_group('source'), 'NXsource')
+            if log_ns is not None:
+                log = _write_nx_class(
+                    nx_source.create_group(workflow.SOURCE_PULSE_LOG), 'NXlog'
+                )
+                _write_time(log, 'time', log_ns)
+                log['value'] = np.arange(len(log_ns))
+        detector = _write_nx_class(instrument.create_group('detector'), 'NXdetector')
+        detector['detector_number'] = np.arange(1, 3)
+        events = _write_nx_class(detector.create_group('events'), 'NXevent_data')
+        _write_time(events, 'event_time_zero', _tick_ns(range(28)))
+        events['event_index'] = np.arange(28)
+        events['event_id'] = np.ones(28, dtype=np.int32)
+        events['event_time_offset'] = np.full(28, 1000, dtype=np.int32)
+        events['event_time_offset'].attrs['units'] = 'ns'
+    return path
+
+
+def _source_pulse_workflow(path: Path) -> sl.Pipeline:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[Filename[SampleRun]] = path
+    wf[NeXusName[snx.NXdetector]] = 'detector'
+    return wf
+
+
+def test_source_pulse_pattern_is_read_from_file(tmp_path: Path) -> None:
+    # The first entry is cached from long before the run, on the same pattern.
+    log_ns = _tick_ns([-14 * 3600, *range(0, 70, 14)]) + 11
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+    )
+
+    pattern = wf.compute(SourcePulsePattern[SampleRun])
+    data = wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun])
+
+    assert pattern.stride == 14
+    assert data.sizes == {'event_time_zero': 2}
+    assert data.bins.size().values.tolist() == [14, 14]
+    assert data.coords['event_time_zero'].values.view(np.int64).tolist() == (
+        _tick_ns([0, 14]).tolist()
+    )
+
+
+def test_source_pulse_pattern_from_file_at_14Hz_does_not_rebin(tmp_path: Path) -> None:
+    log_ns = _tick_ns(range(10)) + 11
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+    )
+
+    assert wf.compute(SourcePulsePattern[SampleRun]) == SourcePulsePattern()
+    assert_identical(
+        wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]),
+        wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun]),
+    )
+
+
+def test_source_pulse_pattern_reads_only_first_entries_of_log(tmp_path: Path) -> None:
+    head = _tick_ns(np.arange(workflow.SOURCE_PULSE_LOG_SPACINGS + 1) * 2)
+    tail = head[-1] + np.array([1, 2, 3])
+    log_ns = np.concatenate([head, tail])
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+    )
+    assert wf.compute(SourcePulsePattern[SampleRun]).stride == 2
+
+
+def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
+    log_ns = _tick_ns(range(0, 70, 14))
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+    )
+    wf[PreopenNeXusFile] = PreopenNeXusFile(True)
+    assert wf.compute(SourcePulsePattern[SampleRun]).stride == 14
+
+
+@pytest.mark.parametrize(
+    ('log_ns', 'source'),
+    [
+        (None, True),
+        (None, False),
+        (_tick_ns([0]), True),
+        (_tick_ns([0, 1, 5, 7]), True),
+    ],
+    ids=['no-log', 'no-source', 'one-entry', 'no-majority'],
+)
+def test_source_pulse_pattern_warns_and_falls_back_to_stride_1(
+    tmp_path: Path, log_ns: np.ndarray | None, source: bool
+) -> None:
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns, source=source)
+    )
+    with pytest.warns(UserWarning, match='set SourcePulsePattern explicitly'):
+        pattern = wf.compute(SourcePulsePattern[SampleRun])
+    assert pattern == SourcePulsePattern()
+
+
+def test_source_pulse_pattern_set_explicitly_overrides_file(tmp_path: Path) -> None:
+    log_ns = _tick_ns(range(0, 70, 14))
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+    )
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        stride=2, reference=sc.datetime(FIRST_TICK_NS, unit='ns')
+    )
+    data = wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun])
+    assert data.sizes == {'event_time_zero': 14}

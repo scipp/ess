@@ -12,6 +12,7 @@ from ess.reduce.nexus.types import (
     NeXusDetectorName,
     RawDetector,
     SampleRun,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
@@ -151,6 +152,7 @@ def setup_workflow(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
     )
     wf[RawDetector[SampleRun]] = raw_data
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[unwrap.DetectorLtotal[SampleRun]] = ltotal
     wf[NeXusDetectorName] = "detector"
     wf[unwrap.LookupTableRelativeErrorThreshold] = {"detector": error_threshold}

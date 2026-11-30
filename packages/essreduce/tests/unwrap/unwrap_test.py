@@ -15,6 +15,7 @@ from ess.reduce.nexus.types import (
     RawDetector,
     RawMonitor,
     SampleRun,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
@@ -75,6 +76,7 @@ def _initialize_workflow(wavelength_from, distance, error_threshold, choppers):
     }
     wf[unwrap.DiskChoppers[SampleRun]] = choppers
     wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     return wf
 
 

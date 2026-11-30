@@ -144,12 +144,13 @@ resolution in the lookup table will be at least the supplied value here, but may
 smaller if the pulse period is not an integer multiple of the time resolution.
 """
 
-PulsePeriod = NewType("PulsePeriod", sc.Variable)
-"""
-Period of the source pulses, i.e., time between consecutive pulse starts.
 
-Derived from :class:`ess.reduce.nexus.types.SourcePulsePattern` by default.
-"""
+class PulsePeriod(sl.Scope[RunType, sc.Variable], sc.Variable):
+    """
+    Period of the source pulses, i.e., time between consecutive pulse starts.
+
+    Derived from :class:`ess.reduce.nexus.types.SourcePulsePattern` by default.
+    """
 
 
 class PulseStride(sl.Scope[RunType, int], int):
@@ -307,7 +308,7 @@ def make_wavelength_lut_from_simulation(
     ltotal_range: LtotalRange[RunType, Component],
     distance_resolution: DistanceResolution,
     time_resolution: TimeResolution,
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
     pulse_stride: PulseStride[RunType],
 ) -> LookupTable[RunType, Component]:
     """
@@ -535,7 +536,7 @@ def get_active_choppers(choppers: DiskChoppers[RunType]) -> ActiveDiskChoppers[R
 
 def close_non_synced_disk_choppers(
     choppers: ActiveDiskChoppers[RunType],
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
     pulse_stride: PulseStride[RunType],
 ) -> FrameCompatibleDiskChoppers[RunType]:
     """
@@ -590,7 +591,7 @@ def simulate_chopper_cascade_using_tof(
     choppers: FrameCompatibleDiskChoppers[RunType],
     source_position: NeutronSourcePosition[RunType],
     neutrons: NumberOfSimulatedNeutrons,
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
     pulse_stride: PulseStride[RunType],
     seed: SimulationSeed,
     facility: SimulationFacility,
@@ -785,7 +786,7 @@ def _estimate_wavelength_by_polygon_centers(
 
 
 def compute_frame_sequence(
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
     disk_choppers: FrameCompatibleDiskChoppers[RunType],
     source_position: NeutronSourcePosition[RunType],
     source_bounds: SourceBounds,
@@ -863,7 +864,7 @@ def make_wavelength_lut_from_polygons(
     ltotal_range: LtotalRange[RunType, Component],
     distance_resolution: DistanceResolution,
     time_resolution: TimeResolution,
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
     pulse_stride: PulseStride[RunType],
     frames: ChopperFrameSequence[RunType],
 ) -> LookupTable[RunType, Component]:
@@ -989,7 +990,7 @@ def ltotal_range_from_ltotal_monitor(
 
 
 def guess_pulse_stride_from_choppers(
-    choppers: ActiveDiskChoppers[RunType], pulse_period: PulsePeriod
+    choppers: ActiveDiskChoppers[RunType], pulse_period: PulsePeriod[RunType]
 ) -> PulseStride[RunType]:
     """
     If the pulse stride is not provided, we try to guess it from the chopper parameters.
@@ -1011,18 +1012,20 @@ def guess_pulse_stride_from_choppers(
     return PulseStride[RunType](stride)
 
 
-def pulse_period_from_source_pulse_pattern(pattern: SourcePulsePattern) -> PulsePeriod:
+def pulse_period_from_source_pulse_pattern(
+    pattern: SourcePulsePattern[RunType],
+) -> PulsePeriod[RunType]:
     """Period of the source pulses after rebinning to the source pulse pattern."""
-    return PulsePeriod(pattern.period)
+    return PulsePeriod[RunType](pattern.period)
 
 
 def load_lookup_table_from_file(
     filename: LookupTableFilename[RunType, Component],
-    pattern: SourcePulsePattern,
+    pulse_period: PulsePeriod[RunType],
 ) -> LookupTable[RunType, Component]:
     """Load a wavelength lookup table from an HDF5 file.
 
-    Raises if the table's pulse period does not match ``pattern``.
+    Raises if the table's pulse period does not match ``pulse_period``.
     """
     table = sc.io.load_hdf5(filename)
 
@@ -1051,12 +1054,12 @@ def load_lookup_table_from_file(
         del table["error_threshold"]
 
     if not sc.isclose(
-        table["pulse_period"], pattern.period.to(unit=table["pulse_period"].unit)
+        table["pulse_period"], pulse_period.to(unit=table["pulse_period"].unit)
     ).value:
         raise ValueError(
             f"The lookup table in '{filename}' was built for a pulse period of "
-            f"{table['pulse_period']:c}, but the source pulse pattern has a period "
-            f"of {pattern.period.to(unit='ms'):c}."
+            f"{table['pulse_period']:c}, but the source pulses have a period of "
+            f"{pulse_period.to(unit='ms'):c}."
         )
     return LookupTable[RunType, Component](**table)
 
@@ -1065,7 +1068,7 @@ def providers(
     wavelength_from: WavelengthLutMode = "analytical",
 ) -> tuple[Callable, ...]:
     if wavelength_from == "file":
-        return (load_lookup_table_from_file,)
+        return (load_lookup_table_from_file, pulse_period_from_source_pulse_pattern)
 
     common = (
         get_active_choppers,

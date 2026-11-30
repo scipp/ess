@@ -106,7 +106,7 @@ def make_workflow(
     wf = GenericUnwrapWorkflow(
         run_types=[SampleRun], monitor_types=[Monitor0], wavelength_from=wavelength_from
     )
-    wf[SourcePulsePattern] = pattern
+    wf[SourcePulsePattern[SampleRun]] = pattern
     wf[unwrap.DiskChoppers[SampleRun]] = choppers
     wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
     wf[unwrap.LookupTableRelativeErrorThreshold] = {
@@ -171,7 +171,8 @@ def test_reduced_source_rate_without_choppers(
     )
 
     assert sc.allclose(
-        wf.compute(unwrap.PulsePeriod).to(unit='s'), sc.scalar(1 / rate, unit='s')
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1 / rate, unit='s'),
     )
     assert wf.compute(unwrap.PulseStride[SampleRun]) == 1
     rebinned = wf.compute(NeXusData[snx.NXdetector, SampleRun])
@@ -208,7 +209,8 @@ def test_reduced_source_rate_composes_with_pulse_skipping_choppers(
     )
 
     assert sc.allclose(
-        wf.compute(unwrap.PulsePeriod).to(unit='s'), sc.scalar(1 / 7, unit='s')
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1 / 7, unit='s'),
     )
     assert wf.compute(unwrap.PulseStride[SampleRun]) == 2
     assert_wavelengths_recovered(compute_wavelength(wf, 'detector'), median_rtol=0.02)

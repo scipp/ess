@@ -2,6 +2,7 @@
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 from typing import NewType
 
+import h5py
 import numpy as np
 import pytest
 import sciline
@@ -14,6 +15,7 @@ from ess.reduce.nexus.types import (
     DiskChoppers,
     EmptyDetector,
     EmptyMonitor,
+    Filename,
     NeutronSourcePosition,
     NeXusData,
     NeXusDetectorName,
@@ -23,6 +25,7 @@ from ess.reduce.nexus.types import (
     SampleRun,
     SourcePulsePattern,
 )
+from ess.reduce.nexus.workflow import SOURCE_PULSE_LOG
 from ess.reduce.unwrap import (
     FrameUnwrapBackend,
     GenericUnwrapWorkflow,
@@ -111,6 +114,7 @@ def _make_workflow(
     wf[NeXusData[snx.NXdetector, SampleRun]] = detector_data
     wf[EmptyMonitor[SampleRun, Monitor0]] = monitor_geometry
     wf[NeXusData[Monitor0, SampleRun]] = monitor_data
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[Position[snx.NXsample, SampleRun]] = sc.vector([0, 0, 77], unit='m')
     wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
     wf[DiskChoppers[SampleRun]] = fakes.psc_choppers()
@@ -289,26 +293,53 @@ def _save_lut(filename, pulse_period: sc.Variable) -> None:
 REFERENCE = sc.datetime('2026-03-01T12:00:00', unit='ns')
 
 
-@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical"])
-def test_GenericUnwrapWorkflow_pulse_period_defaults_to_14Hz(wavelength_from):
+def _write_source_pulse_log(filename, times_ns: np.ndarray) -> None:
+    """NeXus file with only the timing log of the source."""
+    with h5py.File(filename, 'w') as f:
+        entry = f.create_group('entry')
+        entry.attrs['NX_class'] = 'NXentry'
+        instrument = entry.create_group('instrument')
+        instrument.attrs['NX_class'] = 'NXinstrument'
+        source = instrument.create_group('source')
+        source.attrs['NX_class'] = 'NXsource'
+        log = source.create_group(SOURCE_PULSE_LOG)
+        log.attrs['NX_class'] = 'NXlog'
+        log['time'] = times_ns
+        log['time'].attrs.update(units='ns', start='1970-01-01T00:00:00Z')
+        log['value'] = np.arange(len(times_ns))
+
+
+@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical", "file"])
+def test_GenericUnwrapWorkflow_pulse_period_from_file(
+    wavelength_from, tmp_path: pytest.TempPathFactory
+):
+    start = REFERENCE.value.astype(np.int64)
+    _write_source_pulse_log(
+        tmp_path / "run.nxs", start + np.arange(5) * 1_000_000_000 + 11
+    )
     wf = GenericUnwrapWorkflow(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
     )
+    wf[Filename[SampleRun]] = tmp_path / "run.nxs"
     assert sc.allclose(
-        wf.compute(unwrap.PulsePeriod).to(unit='s'), sc.scalar(1 / 14, unit='s')
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1.0, unit='s'),
     )
 
 
-@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical"])
+@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical", "file"])
 def test_GenericUnwrapWorkflow_pulse_period_from_source_pulse_pattern(
     wavelength_from,
 ):
     wf = GenericUnwrapWorkflow(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
     )
-    wf[SourcePulsePattern] = SourcePulsePattern(stride=14, reference=REFERENCE)
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        stride=14, reference=REFERENCE
+    )
     assert sc.allclose(
-        wf.compute(unwrap.PulsePeriod).to(unit='s'), sc.scalar(1.0, unit='s')
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1.0, unit='s'),
     )
 
 
@@ -322,7 +353,9 @@ def test_GenericUnwrapWorkflow_lut_from_file_matching_source_pulse_pattern(
     wf[unwrap.LookupTableFilename[SampleRun, snx.NXdetector]] = (
         tmp_path / "lut.h5"
     ).as_posix()
-    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=REFERENCE)
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        stride=2, reference=REFERENCE
+    )
     lut = wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])
     assert_identical(lut.pulse_period, sc.scalar(1 / 7, unit='s'))
 
@@ -337,6 +370,8 @@ def test_GenericUnwrapWorkflow_lut_from_file_raises_if_period_mismatches_pattern
     wf[unwrap.LookupTableFilename[SampleRun, snx.NXdetector]] = (
         tmp_path / "lut.h5"
     ).as_posix()
-    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=REFERENCE)
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        stride=2, reference=REFERENCE
+    )
     with pytest.raises(ValueError, match="pulse period"):
         wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])

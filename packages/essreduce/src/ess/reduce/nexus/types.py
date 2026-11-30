@@ -211,14 +211,20 @@ TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
 
 
 @dataclass(frozen=True, kw_only=True)
-class SourcePulsePattern:
+class SourcePulsePattern(Generic[RunType]):
     """Which ticks of the 14 Hz timing system carry a source pulse.
 
     At a reduced source rate of ``14 / stride`` Hz, ``event_time_zero`` may still
     mark every 14 Hz tick. Event data are then rebinned to the source pulses with
     :func:`ess.reduce.nexus.rebin_to_source_pulses` before they are grouped by
-    pixel. The default, ``stride=1``, is a source pulse on every tick and leaves
-    the data unchanged.
+    pixel. A pattern with ``stride=1``, the default of the constructor, is a source
+    pulse on every tick and leaves the data unchanged.
+
+    The generic NeXus workflows read the pattern from the accelerator timing log in
+    the file, see :func:`ess.reduce.nexus.workflow.load_source_pulse_pattern`.
+    Setting it explicitly overrides the file, e.g.,
+    ``workflow[SourcePulsePattern[SampleRun]] = SourcePulsePattern()``.
+    Workflows whose data do not come from a NeXus file must set it.
 
     Histogram data are never rebinned. Their time axis is defined by the device
     that produced them.

@@ -19,7 +19,11 @@ from scippneutron.chopper import DiskChopper, extract_chopper_from_nexus
 from scippneutron.metadata import RadiationProbe, SourceType
 
 from . import _nexus_loader as nexus
-from ._source_pulses import rebin_to_source_pulses
+from ._source_pulses import (
+    SourcePulseEvidence,
+    derive_source_pulse_pattern,
+    rebin_to_source_pulses,
+)
 from .types import (
     COMPONENT_CONSTRAINTS,
     Beamline,
@@ -316,7 +320,8 @@ def load_nexus_data(
 
 
 def rebin_nexus_data_to_source_pulses(
-    data: LoadedNeXusData[Component, RunType], pattern: SourcePulsePattern
+    data: LoadedNeXusData[Component, RunType],
+    pattern: SourcePulsePattern[RunType],
 ) -> NeXusData[Component, RunType]:
     """
     Rebin event data to source pulses, see :func:`rebin_to_source_pulses`.
@@ -336,6 +341,66 @@ def rebin_nexus_data_to_source_pulses(
     return NeXusData[Component, RunType](
         rebin_to_source_pulses(data, stride=pattern.stride, reference=pattern.reference)
     )
+
+
+SOURCE_PULSE_LOG = 'ni_acq_start_event_counter'
+"""NXlog in the NXsource of the timing PV ``TD-M:Ctrl-EVR-1:EvtNiAcqStCnt-I``.
+
+It counts the beam pulses sent to the target, see
+:func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+"""
+
+SOURCE_PULSE_LOG_SPACINGS = 100
+"""Number of spacings of :data:`SOURCE_PULSE_LOG` read to derive the pattern.
+
+The first ``SOURCE_PULSE_LOG_SPACINGS + 1`` entries of the log are read.
+"""
+
+
+def load_source_pulse_pattern(
+    location: NeXusComponentLocationSpec[snx.NXsource, RunType],
+) -> SourcePulsePattern[RunType]:
+    """
+    Derive the source pulse pattern from the accelerator timing log of the source.
+
+    Reads only the timestamps of the first entries of :data:`SOURCE_PULSE_LOG`
+    and derives the pattern with :func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+    The first entry may be the value cached by the file writer from before the run
+    started. It is still the timestamp of a beam pulse.
+
+    If the log is missing, too short, or does not give a clear pattern, this warns
+    and returns a pattern with a source pulse on every tick. Set
+    :class:`SourcePulsePattern` explicitly in this case.
+
+    Parameters
+    ----------
+    location:
+        Location spec for the source group.
+    """
+    try:
+        with nexus.open_component_group(location, nx_class=snx.NXsource) as source:
+            times = source[SOURCE_PULSE_LOG]['time'][: SOURCE_PULSE_LOG_SPACINGS + 1]
+    except (KeyError, ValueError) as err:
+        problem = (
+            f"Cannot read the timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the "
+            f"NXsource ({type(err).__name__}: {err})."
+        )
+    else:
+        estimate = derive_source_pulse_pattern(
+            times.to(unit='ns').values.astype(np.int64)
+        )
+        if estimate.evidence == SourcePulseEvidence.CONSISTENT:
+            return estimate.pattern
+        problem = (
+            f"The timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the NXsource give "
+            f"no clear source pulse pattern ({estimate.evidence})."
+        )
+    warnings.warn(
+        f"{problem} Assuming a source pulse on every 14 Hz tick. If the source ran at "
+        "a reduced rate, set SourcePulsePattern explicitly.",
+        stacklevel=2,
+    )
+    return SourcePulsePattern[RunType]()
 
 
 def load_multi_nexus_data(
@@ -1026,6 +1091,7 @@ _common_providers = (
     compute_neutron_source_position,
     deny_source_position,
     load_nexus_data,
+    load_source_pulse_pattern,
     rebin_nexus_data_to_source_pulses,
     load_nexus_component,
     load_proton_charge,
@@ -1073,7 +1139,6 @@ def LoadMonitorWorkflow(
         (*_common_providers, *_monitor_providers),
         params={
             PreopenNeXusFile: PreopenNeXusFile(False),
-            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },
@@ -1093,7 +1158,6 @@ def LoadDetectorWorkflow(
         params={
             DetectorBankSizes: DetectorBankSizes({}),
             PreopenNeXusFile: PreopenNeXusFile(False),
-            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },
@@ -1148,7 +1212,6 @@ def GenericNeXusWorkflow(
             DetectorBankSizes: DetectorBankSizes({}),
             NeXusMultiNames: NeXusMultiNames(None),
             PreopenNeXusFile: PreopenNeXusFile(False),
-            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },
