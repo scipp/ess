@@ -13,7 +13,12 @@ import scippnexus as snx
 from scipp.testing import assert_identical
 from scippneutron.metadata import RadiationProbe, SourceType
 
-from ess.reduce.nexus import compute_component_position, load_from_path, workflow
+from ess.reduce.nexus import (
+    compute_component_position,
+    load_from_path,
+    rebin_to_source_pulses,
+    workflow,
+)
 from ess.reduce.nexus.types import (
     Beamline,
     DiskChoppers,
@@ -34,6 +39,7 @@ from ess.reduce.nexus.types import (
     RunType,
     SampleRun,
     Source,
+    SourcePulsePattern,
     TimeInterval,
     TransformationOverrides,
 )
@@ -1513,3 +1519,115 @@ def test_time_dependent_transformation_override_gives_time_dependent_chopper_pos
         coords={'time': time},
     )
     assert_identical(position, expected)
+
+
+def _tick_events() -> sc.DataArray:
+    """Events of four 14 Hz ticks, in the NXevent_data layout."""
+    content = sc.DataArray(
+        sc.ones(dims=['event'], shape=[8], unit='counts'),
+        coords={
+            'event_time_offset': sc.arange('event', 8, unit='ms').to(dtype='int32'),
+            'event_id': sc.arange('event', 8, unit=None) % sc.index(6),
+        },
+    )
+    etz = sc.datetime('2026-03-01T12:00:00', unit='ns') + sc.arange(
+        'event_time_zero', 4
+    ) * sc.scalar(1e9 / 14, unit='ns').to(dtype='int64')
+    return sc.DataArray(
+        sc.bins(
+            begin=sc.array(dims=['event_time_zero'], values=[0, 2, 4, 6], unit=None),
+            dim='event',
+            data=content,
+        ),
+        coords={'event_time_zero': etz},
+    )
+
+
+def test_source_pulse_pattern_defaults_to_no_rebinning() -> None:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
+    events = _tick_events()
+    wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
+    wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
+    assert_identical(wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]), events)
+    assert_identical(wf.compute(workflow.NeXusData[Monitor1, SampleRun]), events)
+
+
+def test_source_pulse_pattern_rebins_detector_and_event_monitor() -> None:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
+    events = _tick_events()
+    etz = events.coords['event_time_zero']
+    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=etz[0])
+    wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
+    wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
+
+    expected = rebin_to_source_pulses(events, stride=2, reference=etz[0])
+    assert expected.sizes == {'event_time_zero': 2}
+    assert_identical(
+        wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]), expected
+    )
+    assert_identical(wf.compute(workflow.NeXusData[Monitor1, SampleRun]), expected)
+
+
+def test_source_pulse_pattern_does_not_change_histogram_monitor(
+    monitor_histogram_data,
+) -> None:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
+    wf[SourcePulsePattern] = SourcePulsePattern(
+        stride=2, reference=sc.datetime('2026-03-01T12:00:00', unit='ns')
+    )
+    wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = monitor_histogram_data
+    assert_identical(
+        wf.compute(workflow.NeXusData[Monitor1, SampleRun]), monitor_histogram_data
+    )
+
+
+def test_source_pulse_pattern_rebins_events_loaded_from_file(
+    dream_coda_test_file: Path,
+) -> None:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[Filename[SampleRun]] = dream_coda_test_file
+    wf[NeXusName[snx.NXdetector]] = 'mantle_detector'
+    loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
+    reference = loaded.coords['event_time_zero'][0]
+    wf[SourcePulsePattern] = SourcePulsePattern(stride=2, reference=reference)
+
+    detector = wf.compute(RawDetector[SampleRun])
+
+    assert loaded.sizes['event_time_zero'] == 2
+    events = detector.bins.concat().value
+    assert events.sizes == {'event': loaded.bins.size().sum().value}
+    assert sc.all(events.coords['event_time_zero'] == reference).value
+
+
+def test_injected_nexus_data_is_not_rebinned(dream_coda_test_file: Path) -> None:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[Filename[SampleRun]] = dream_coda_test_file
+    wf[NeXusName[snx.NXdetector]] = 'mantle_detector'
+    loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
+    etz = loaded.coords['event_time_zero']
+    wf[SourcePulsePattern] = SourcePulsePattern(
+        stride=2, reference=etz[0] + sc.scalar(1e9 / 14, unit='ns').to(dtype='int64')
+    )
+    wf[workflow.NeXusData[snx.NXdetector, SampleRun]] = loaded
+
+    detector = wf.compute(RawDetector[SampleRun])
+
+    assert sc.all(
+        detector.bins.concat().value.coords['event_time_zero'] == etz[0]
+    ).value
+
+
+def test_source_pulse_pattern_requires_reference_for_stride_above_1() -> None:
+    with pytest.raises(ValueError, match='reference'):
+        SourcePulsePattern(stride=2)
+
+
+def test_source_pulse_pattern_period() -> None:
+    assert sc.identical(
+        SourcePulsePattern().period.to(unit='s'), sc.scalar(1 / 14, unit='s')
+    )
+    reference = sc.datetime('2026-03-01T12:00:00', unit='ns')
+    assert sc.allclose(
+        SourcePulsePattern(stride=14, reference=reference).period,
+        sc.scalar(1.0, unit='s'),
+    )

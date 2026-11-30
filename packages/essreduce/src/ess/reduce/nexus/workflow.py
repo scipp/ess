@@ -19,6 +19,7 @@ from scippneutron.chopper import DiskChopper, extract_chopper_from_nexus
 from scippneutron.metadata import RadiationProbe, SourceType
 
 from . import _nexus_loader as nexus
+from ._source_pulses import rebin_to_source_pulses
 from .types import (
     COMPONENT_CONSTRAINTS,
     Beamline,
@@ -31,6 +32,7 @@ from .types import (
     EmptyMonitor,
     Filename,
     GravityVector,
+    LoadedNeXusData,
     Measurement,
     MonitorPositionOffset,
     MonitorType,
@@ -59,6 +61,7 @@ from .types import (
     RawMonitor,
     RunType,
     Source,
+    SourcePulsePattern,
     TimeInterval,
     TransformationOverrides,
     TransformationTimeFilter,
@@ -292,7 +295,7 @@ def load_multi_nexus_components(
 
 def load_nexus_data(
     location: NeXusDataLocationSpec[Component, RunType],
-) -> NeXusData[Component, RunType]:
+) -> LoadedNeXusData[Component, RunType]:
     """
     Load event or histogram data from a NeXus detector group.
 
@@ -301,7 +304,7 @@ def load_nexus_data(
     location:
         Location spec for the detector group.
     """
-    return NeXusData[Component, RunType](
+    return LoadedNeXusData[Component, RunType](
         nexus.load_data(
             file_path=location.filename,
             entry_name=location.entry_name,
@@ -309,6 +312,29 @@ def load_nexus_data(
             component_name=location.component_name,
             definitions=definitions,
         )
+    )
+
+
+def rebin_nexus_data_to_source_pulses(
+    data: LoadedNeXusData[Component, RunType], pattern: SourcePulsePattern
+) -> NeXusData[Component, RunType]:
+    """
+    Rebin event data to source pulses, see :func:`rebin_to_source_pulses`.
+
+    Histogram data and data of a source with a pulse on every tick are returned
+    unchanged.
+
+    Parameters
+    ----------
+    data:
+        Event or histogram data as loaded from the file.
+    pattern:
+        Which 14 Hz ticks carry a source pulse.
+    """
+    if pattern.stride == 1 or not data.is_binned:
+        return NeXusData[Component, RunType](data)
+    return NeXusData[Component, RunType](
+        rebin_to_source_pulses(data, stride=pattern.stride, reference=pattern.reference)
     )
 
 
@@ -1000,6 +1026,7 @@ _common_providers = (
     compute_neutron_source_position,
     deny_source_position,
     load_nexus_data,
+    rebin_nexus_data_to_source_pulses,
     load_nexus_component,
     load_proton_charge,
     load_multi_nexus_components,
@@ -1046,6 +1073,7 @@ def LoadMonitorWorkflow(
         (*_common_providers, *_monitor_providers),
         params={
             PreopenNeXusFile: PreopenNeXusFile(False),
+            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },
@@ -1065,6 +1093,7 @@ def LoadDetectorWorkflow(
         params={
             DetectorBankSizes: DetectorBankSizes({}),
             PreopenNeXusFile: PreopenNeXusFile(False),
+            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },
@@ -1119,6 +1148,7 @@ def GenericNeXusWorkflow(
             DetectorBankSizes: DetectorBankSizes({}),
             NeXusMultiNames: NeXusMultiNames(None),
             PreopenNeXusFile: PreopenNeXusFile(False),
+            SourcePulsePattern: SourcePulsePattern(),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
         },

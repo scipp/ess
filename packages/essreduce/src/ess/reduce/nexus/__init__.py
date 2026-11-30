@@ -26,6 +26,7 @@ from ._nexus_loader import (
     open_component_group,
     open_nexus_file,
 )
+from ._source_pulses import rebin_to_source_pulses
 from .workflow import GenericNeXusWorkflow
 
 __all__ = [
@@ -41,5 +42,6 @@ __all__ = [
     'load_multi_data',
     'open_component_group',
     'open_nexus_file',
+    'rebin_to_source_pulses',
     'types',
 ]

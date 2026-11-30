@@ -11,6 +11,8 @@ import scippnexus as snx
 from scippneutron import metadata as scn_meta
 from scippneutron.chopper import DiskChopper
 
+from ._source_pulses import TICK_FREQUENCY
+
 FilePath = NewType('FilePath', Path)
 """Full path to a NeXus file on disk."""
 NeXusFile = NewType('NeXusFile', BinaryIO)
@@ -184,12 +186,59 @@ class NeXusMultiComponent(
     """Raw data from multiple NeXus components of one class."""
 
 
-class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+class LoadedNeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
     """
     Data array loaded from an NXevent_data or NXdata group.
 
     This must be contained in an NXmonitor or NXdetector group.
+    Event data have ``event_time_zero`` as written to the file, see
+    :class:`SourcePulsePattern`.
     """
+
+
+class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+    """
+    Event data in the NXevent_data layout, or histogram data from an NXdata group.
+
+    For event data, ``event_time_zero`` marks source pulses, see
+    :class:`SourcePulsePattern`. Workflows that obtain data from elsewhere than a
+    file, e.g., from a live stream, provide this directly and are responsible for
+    rebinning to source pulses with
+    :func:`ess.reduce.nexus.rebin_to_source_pulses`.
+    """
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourcePulsePattern:
+    """Which ticks of the 14 Hz timing system carry a source pulse.
+
+    At a reduced source rate of ``14 / stride`` Hz, ``event_time_zero`` may still
+    mark every 14 Hz tick. Event data are then rebinned to the source pulses with
+    :func:`ess.reduce.nexus.rebin_to_source_pulses` before they are grouped by
+    pixel. The default, ``stride=1``, is a source pulse on every tick and leaves
+    the data unchanged.
+
+    Histogram data are never rebinned. Their time axis is defined by the device
+    that produced them.
+    """
+
+    stride: int = 1
+    """Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / source rate``."""
+    reference: sc.Variable | None = None
+    """``event_time_zero`` of any one source pulse. Required if ``stride > 1``."""
+
+    def __post_init__(self) -> None:
+        if isinstance(self.stride, bool) or not isinstance(self.stride, int):
+            raise TypeError(f"stride must be an integer, got {self.stride!r}.")
+        if self.stride < 1:
+            raise ValueError(f"stride must be at least 1, got {self.stride}.")
+        if self.stride > 1 and self.reference is None:
+            raise ValueError("A reference is required if stride > 1.")
+
+    @property
+    def period(self) -> sc.Variable:
+        """Time between consecutive source pulses."""
+        return self.stride / TICK_FREQUENCY
 
 
 class NeXusMultiData(sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGroup):

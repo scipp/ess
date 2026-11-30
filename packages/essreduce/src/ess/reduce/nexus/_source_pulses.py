@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
+"""Rewrite event data recorded on the 14 Hz timing ticks to the real source pulses."""
+
+import numpy as np
+import scipp as sc
+
+TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
+"""Frequency of the ESS timing system ticks that ``event_time_zero`` marks."""
+
+# The tick period is 1e9 / 14 ns. It is not an integer number of nanoseconds, so
+# all tick arithmetic uses the exact numerator and denominator.
+_NS_PER_S = 1_000_000_000
+_TICKS_PER_S = 14
+_DIM = 'event_time_zero'
+
+
+def _ticks_to_ns(ticks: np.ndarray) -> np.ndarray:
+    """Duration of ``ticks`` tick periods, rounded to the nearest nanosecond."""
+    return (2 * ticks * _NS_PER_S + _TICKS_PER_S) // (2 * _TICKS_PER_S)
+
+
+def _ns_to_ticks(ns: np.ndarray) -> np.ndarray:
+    """Number of tick periods in ``ns``, rounded to the nearest integer.
+
+    Whole seconds are split off first so that the products cannot overflow int64.
+    """
+    seconds, rest = np.divmod(ns, _NS_PER_S)
+    return seconds * _TICKS_PER_S + (2 * rest * _TICKS_PER_S + _NS_PER_S) // (
+        2 * _NS_PER_S
+    )
+
+
+def rebin_to_source_pulses(
+    events: sc.DataArray, *, stride: int, reference: sc.Variable
+) -> sc.DataArray:
+    """Merge the 14 Hz ticks of event data into bins of the real source pulses.
+
+    At a reduced source rate of ``14 / stride`` Hz, ``event_time_zero`` (ETZ) may
+    still mark every tick of the 14 Hz timing system, with ``event_time_offset``
+    (ETO) wrapping at 1/14 s, even though only every ``stride``-th tick carries a
+    source pulse. This function rewrites the data such that ETZ marks the source
+    pulses and ETO runs up to ``stride / 14`` s, as if the data had been recorded
+    at the real source rate.
+
+    Each tick is assigned to a source pulse with
+
+    .. code-block:: python
+
+        T = 1 / 14 s
+        n = round((etz - reference) / T)  # tick number relative to reference
+        k = n % stride                    # ticks since the source pulse
+        pulse = n // stride
+
+    Rounding tolerates ETZ jitter of up to half a tick period. Adjacent bins
+    (ticks) of the same pulse are merged into one bin. The ETZ of the merged bin
+    is the ETZ of its first tick minus ``k * T`` of that tick, rounded to the
+    nanosecond. If the first tick is the source pulse itself (``k == 0``), this
+    is its ETZ unchanged. Otherwise, as for data that start between two source
+    pulses, the bin's ETZ precedes the data. The ETO of each event is shifted by
+    the difference between the ETZ of its tick and the ETZ of its new bin, so
+    ``etz + eto`` is preserved exactly for every event. The only exception is an
+    integer ETO in a unit coarser than ns, where the shift is rounded to that unit.
+
+    Parameters
+    ----------
+    events:
+        Event data in the NXevent_data layout: binned along a single dimension
+        ``'event_time_zero'``, with a dense datetime coordinate
+        ``'event_time_zero'`` and an event coordinate ``'event_time_offset'``.
+        This is the layout of :func:`ess.reduce.nexus.load_data` for an
+        NXevent_data group, for detectors as well as event-mode monitors.
+    stride:
+        Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / source rate``.
+        ``stride == 1`` is a 14 Hz source and returns ``events`` unchanged.
+    reference:
+        ETZ of any one source pulse, as a datetime scalar. It may lie far before
+        or after the data.
+
+    Returns
+    -------
+    :
+        Data binned along ``'event_time_zero'`` by source pulse, with ETZ in ns.
+        The events share their buffers with the input, apart from the new
+        ``'event_time_offset'``, which keeps the dtype and unit of the input.
+        Coordinates and masks that do not depend on ``'event_time_zero'`` are
+        kept as they are. A mask along ``'event_time_zero'`` masks a merged bin if
+        it masks any of its ticks. Other coordinates along ``'event_time_zero'``
+        cannot be merged and raise an error.
+
+        Bins are merged only if they are adjacent. If the input contains ticks of
+        one pulse that are not adjacent, e.g., when ETZ is not sorted, the output
+        has several bins with the same ETZ. If the bins of the input are not
+        contiguous in the event buffer, the events are copied into a contiguous
+        buffer first.
+
+    Raises
+    ------
+    TypeError
+        If ``stride`` is not an integer.
+    ValueError
+        If ``stride < 1``, if ``reference`` is not a datetime scalar, if
+        ``events`` does not have the NXevent_data layout, or if the shifted
+        integer ETO does not fit into its dtype.
+    """
+    if isinstance(stride, bool) or not isinstance(stride, int | np.integer):
+        raise TypeError(f"stride must be an integer, got {stride!r}.")
+    if stride < 1:
+        raise ValueError(f"stride must be at least 1, got {stride}.")
+    if (
+        not isinstance(reference, sc.Variable)
+        or reference.dtype != sc.DType.datetime64
+        or reference.ndim != 0
+    ):
+        raise ValueError(
+            f"reference must be a datetime64 scalar variable, got {reference!r}."
+        )
+    _validate_layout(events)
+    if stride == 1 or events.sizes[_DIM] == 0:
+        return events
+
+    if not _is_contiguous(events):
+        events = events.copy()
+    etz = events.coords[_DIM].to(unit='ns', copy=False).values.view(np.int64)
+    tick = _ns_to_ticks(etz - reference.to(unit='ns').value.astype(np.int64))
+    pulse = tick // stride
+    starts_pulse = np.r_[True, pulse[1:] != pulse[:-1]]
+    first = np.flatnonzero(starts_pulse)
+    last = np.r_[first[1:] - 1, len(etz) - 1]
+    new_etz = etz[first] - _ticks_to_ns(tick[first] % stride)
+
+    constituents = events.bins.constituents
+    begin = constituents['begin'].values
+    end = constituents['end'].values
+    buffer = constituents['data']
+    # Bins are contiguous, so the shift of each tick fills the range of its events.
+    shift = np.zeros(buffer.sizes[constituents['dim']], dtype=np.int64)
+    tick_shift = etz - new_etz[np.cumsum(starts_pulse) - 1]
+    shift[begin[0] : end[-1]] = np.repeat(tick_shift, end - begin)
+    buffer = buffer.assign_coords(
+        event_time_offset=_shift_event_time_offset(
+            buffer.coords['event_time_offset'], shift
+        )
+    )
+
+    return sc.DataArray(
+        sc.bins(
+            begin=sc.array(dims=[_DIM], values=begin[first], unit=None),
+            end=sc.array(dims=[_DIM], values=end[last], unit=None),
+            dim=constituents['dim'],
+            data=buffer,
+        ),
+        coords={
+            **{k: c for k, c in events.coords.items() if _DIM not in c.dims},
+            _DIM: sc.array(dims=[_DIM], values=new_etz, unit='ns', dtype='datetime64'),
+        },
+        masks={
+            k: m
+            if _DIM not in m.dims
+            else sc.array(dims=[_DIM], values=np.logical_or.reduceat(m.values, first))
+            for k, m in events.masks.items()
+        },
+    )
+
+
+def _validate_layout(events: sc.DataArray) -> None:
+    if events.bins is None or events.dims != (_DIM,):
+        raise ValueError(
+            "Expected event data binned along the single dimension "
+            f"'{_DIM}' (NXevent_data layout), got dims {events.dims} "
+            f"({'binned' if events.bins is not None else 'dense'})."
+        )
+    etz = events.coords.get(_DIM)
+    if etz is None:
+        raise ValueError(f"Missing coordinate '{_DIM}'.")
+    if etz.dtype != sc.DType.datetime64 or etz.dims != (_DIM,):
+        raise ValueError(
+            f"Coordinate '{_DIM}' must be a datetime64 array along '{_DIM}' "
+            f"(not bin edges), got {etz!r}."
+        )
+    if 'event_time_offset' not in events.bins.coords:
+        raise ValueError("Missing event coordinate 'event_time_offset'.")
+    others = [k for k, c in events.coords.items() if k != _DIM and _DIM in c.dims]
+    if others:
+        raise ValueError(
+            f"Cannot merge coordinates {others} along '{_DIM}'. "
+            "Drop them before rebinning to source pulses."
+        )
+
+
+def _is_contiguous(events: sc.DataArray) -> bool:
+    constituents = events.bins.constituents
+    begin = constituents['begin'].values
+    end = constituents['end'].values
+    return bool(np.all(begin[1:] == end[:-1]))
+
+
+def _shift_event_time_offset(eto: sc.Variable, shift_ns: np.ndarray) -> sc.Variable:
+    """Add ``shift_ns`` to ``eto``, keeping the dtype and unit of ``eto``.
+
+    The shift is converted to the unit of ``eto``. For an integer dtype this
+    rounds the shift if the unit is coarser than ns.
+    """
+    shift = sc.array(dims=eto.dims, values=shift_ns, unit='ns')
+    if eto.dtype in (sc.DType.float32, sc.DType.float64):
+        return eto + shift.to(unit=eto.unit, dtype=eto.dtype)
+    shifted = eto.to(dtype='int64') + shift.to(unit=eto.unit, dtype='int64')
+    info = np.iinfo(eto.values.dtype)
+    if shifted.size > 0 and (
+        shifted.max().value > info.max or shifted.min().value < info.min
+    ):
+        raise ValueError(
+            f"Shifted event_time_offset does not fit into {eto.dtype}: range "
+            f"[{shifted.min().value}, {shifted.max().value}] {eto.unit}."
+        )
+    return shifted.to(dtype=eto.dtype)
