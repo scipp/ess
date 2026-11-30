@@ -294,9 +294,7 @@ def get_calibrated_detector(
     positions = workflow.compute_detector_pixel_positions(
         nexus_detector, transform=transform, offset=offset, bank_sizes=bank_sizes
     )
-    return workflow.get_calibrated_detector(
-        nexus_detector, positions=positions, bank_sizes=bank_sizes
-    )
+    return workflow.get_calibrated_detector(nexus_detector, positions=positions)
 
 
 def test_get_calibrated_detector_extracts_data_field_from_nexus_detector(
