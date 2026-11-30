@@ -297,7 +297,7 @@ def load_mcstas_provider(
     filename: Filename[RunType],
     detector_name: NeXusDetectorName,
     geometry: EmptyDetector[RunType],
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
 ) -> RawDetector[RunType]:
     """Load detector events using the workflow's pixel geometry."""
     with _open_mcstas(filename) as data:

@@ -38,7 +38,7 @@ def save_sqw(
     beamline: Beamline[SampleRun],
     measurement: Measurement[SampleRun],
     sample: sqw.SqwIXSample,
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[SampleRun],
     gravity: GravityVector,
 ) -> None:
     """Save events recorded at BIFROST to an SQW file.

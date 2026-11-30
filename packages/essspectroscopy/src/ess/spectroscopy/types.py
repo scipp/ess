@@ -44,6 +44,7 @@ PreopenNeXusFile = reduce_t.PreopenNeXusFile
 ProtonCharge = reduce_t.ProtonCharge
 RawDetector = reduce_t.RawDetector
 RawMonitor = reduce_t.RawMonitor
+SourcePulsePattern = reduce_t.SourcePulsePattern
 TimeInterval = reduce_t.TimeInterval
 TransformationOverrides = reduce_t.TransformationOverrides
 TransformationTimeFilter = reduce_t.TransformationTimeFilter

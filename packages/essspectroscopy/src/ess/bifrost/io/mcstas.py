@@ -51,7 +51,7 @@ def assemble_bifrost_mcstas_detector_data(
 
 def convert_simulated_time_to_event_time_offset(
     mcstas_data: McStasRawDetector[RunType],
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
 ) -> RawDetector[RunType]:
     """Helper to make McStas simulated event data look more like real data
 

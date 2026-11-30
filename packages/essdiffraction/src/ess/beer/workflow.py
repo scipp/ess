@@ -22,7 +22,6 @@ from ess.reduce.nexus import GenericNeXusWorkflow
 from ess.reduce.nexus.types import DetectorBankSizes, NeXusName
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
-    PulsePeriod,
     SourceBounds,
     WavelengthLutMode,
 )
@@ -47,7 +46,6 @@ default_parameters = {
     CalibrationData: None,
     TwoThetaBins: None,
     PulseLength: sc.scalar(0.003, unit='s'),
-    PulsePeriod: 1.0 / sc.scalar(14.0, unit='Hz'),
     SourceBounds: SourceBounds(
         time=(sc.scalar(0.0, unit='ms'), sc.scalar(5.0, unit='ms')),
         wavelength=(
@@ -70,6 +68,7 @@ def _insert_beamline_parameters_and_binning(workflow: sl.Pipeline) -> None:
         unwrap_lut.get_active_choppers,
         unwrap_lut.close_non_synced_disk_choppers,
         unwrap_lut.guess_pulse_stride_from_choppers,
+        unwrap_lut.pulse_period_from_source_pulse_pattern,
         unwrap_lut.compute_frame_sequence,
         *powder_binning.providers,
         beamline_parameters,

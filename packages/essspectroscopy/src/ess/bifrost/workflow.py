@@ -18,8 +18,8 @@ from ess.spectroscopy.types import (
     OverlapMonitor,
     ProtonCharge,
     PSCMonitor,
-    PulsePeriod,
     SampleRun,
+    SourcePulsePattern,
     UncertaintyBroadcastMode,
 )
 
@@ -37,7 +37,6 @@ def default_parameters() -> dict[type, Any]:
         NeXusMonitorName[NormalizationMonitor]: "normalization_monitor",
         NeXusMonitorName[OverlapMonitor]: "overlap_monitor",
         NeXusMonitorName[PSCMonitor]: "psc_monitor",
-        PulsePeriod: 1.0 / sc.scalar(14.0, unit="Hz"),
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.fail,
         **nexus.parameters,
     }
@@ -48,6 +47,8 @@ def simulation_default_parameters() -> dict[type, Any]:
     return {
         **default_parameters(),
         ProtonCharge[SampleRun]: sc.DataArray(sc.scalar(1.0, unit='pC')),
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[SampleRun]: SourcePulsePattern(),
         # The simulated files use an older layout than the default.
         InstrumentAnglePath: (
             '/entry/instrument/detector_tank_angle/transformations/'
