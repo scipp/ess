@@ -564,6 +564,13 @@ def deny_source_position() -> Position[snx.NXsource, RunType]:
 def _extract_and_fold_detector(
     detector: NeXusComponent[snx.NXdetector, RunType], bank_sizes: DetectorBankSizes
 ) -> sc.DataArray:
+    """Return the detector's signal array, folded to the logical bank shape.
+
+    Both :func:`compute_detector_pixel_positions` and :func:`get_calibrated_detector`
+    call this instead of sharing the result through an extra workflow key. Extracting
+    the signal array is a lookup in the DataGroup and ``fold`` returns a view, so
+    neither step copies data and calling this twice costs microseconds.
+    """
     da = nexus.extract_signal_data_array(detector)
     if (
         sizes := (bank_sizes or {}).get(detector.get('nexus_component_name'))
