@@ -373,8 +373,6 @@ class DetectorExplorer(ipw.VBox):
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
-        self._lock = False
-
         if not hasattr(data, 'items'):
             key = data.name or 'detector_0'
             data = sc.DataGroup({key: data})
