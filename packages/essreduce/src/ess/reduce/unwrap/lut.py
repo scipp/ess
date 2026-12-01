@@ -808,6 +808,14 @@ def compute_frame_sequence(
         chopper_distance = chopper_distance_along_beam(
             ch.axle_position, source_position
         )
+        if chopper_distance.value < 0:
+            raise ValueError(
+                f"Chopper {key} is located before the source along the beam: the source"
+                f" is located at {source_position.value} {source_position.unit}, while "
+                f"the chopper is at {ch.axle_position.value} {ch.axle_position.unit}. "
+                "If this chopper is unused, consider removing it from the "
+                "configuration."
+            )
 
         # The `pulse_frequency` parameter in time_offset_open and time_offset_close
         # below decides how many rotations the chopper will perform when computing
