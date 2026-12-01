@@ -349,7 +349,6 @@ class DetectorExplorer(ipw.VBox):
         | None = None,
         figsize: tuple[int, int] = (11, 8),
         show_dims: list[str] | None = None,
-        norm: Literal["linear", "log"] | None = None,
         logc: bool | None = None,
         **kwargs,
     ):
@@ -370,6 +369,8 @@ class DetectorExplorer(ipw.VBox):
         show_dims:
             List of dimensions to display. If ``None``, the last two dimensions are
             displayed.
+        logc:
+            Boolean indicating whether to use a logarithmic color scale.
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
@@ -514,15 +515,8 @@ class DetectorExplorer(ipw.VBox):
 
         self.subplots = {}
         self.tab_figs = {}
-        log_norm = {
-            None: False,
-            True: True,
-            False: False,
-            "log": True,
-            "linear": False,
-        }[logc or norm]
         _kwargs = {
-            **{"hide_log_buttons": True, "autoscale": False, "logc": log_norm},
+            **{"hide_log_buttons": True, "autoscale": False, "logc": logc},
             **kwargs,
         }
         for i, bank in enumerate(self.data.keys()):
@@ -584,11 +578,13 @@ class DetectorExplorer(ipw.VBox):
         else:
             self.mask_control = None
 
-        self.color_control = ColorControl(log=log_norm)
+        self.color_control = ColorControl(log=logc)
         self.color_control.on_limit_change(self.update_color_range)
         self.color_control.on_log_toggle(self.toggle_log)
         self.color_control.on_fit_click(self.fit_cmap_range)
-        vmin, vmax = _find_limits(self.tab_figs.values(), scale=norm)
+        vmin, vmax = _find_limits(
+            self.tab_figs.values(), scale="log" if logc else "linear"
+        )
         self.color_control.vmin = vmin
         self.color_control.vmax = vmax
 
