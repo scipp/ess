@@ -401,6 +401,14 @@ class DetectorExplorer(ipw.VBox):
         self.original_masks = masks
         self.masks = sc.DataGroup({k: sc.DataGroup() for k in self.data.keys()})
         if masks is not None:
+            for key, da in self.data.items():
+                if da.masks:
+                    raise ValueError(
+                        f"Data array '{key}' already has masks; this is not supported "
+                        "when trying to edit new masks. Please remove them before "
+                        "proceeding (e.g. using ``data.drop_masks()``)."
+                    )
+
             mask_dims = {}
             # Make a set of all mask names to check for consistency across banks.
             all_mask_names = {

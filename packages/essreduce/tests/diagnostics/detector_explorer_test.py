@@ -423,6 +423,28 @@ def test_no_masks_supplied_does_not_show_mask_control():
     assert explorer.mask_control is None
 
 
+def test_data_with_masks_can_be_shown_in_non_mask_edit_mode():
+    det_banks = make_banks()
+    masks = make_y_masks(det_banks)
+    det_banks['bank_0'] = det_banks['bank_0'].assign_masks(masks['bank_0'])
+    det_banks['bank_1'] = det_banks['bank_1'].assign_masks(masks['bank_1'])
+    explorer = DetectorExplorer(det_banks, instrument='dummy-instrument')
+    assert explorer.mask_control is None
+
+
+def test_data_with_masks_raises_error_in_mask_edit_mode():
+    det_banks = make_banks()
+    masks = make_y_masks(det_banks)
+    det_banks['bank_0'] = det_banks['bank_0'].assign_masks(masks['bank_0'])
+    det_banks['bank_1'] = det_banks['bank_1'].assign_masks(masks['bank_1'])
+    with pytest.raises(ValueError, match="already has masks"):
+        DetectorExplorer(det_banks, masks=masks, instrument='dummy-instrument')
+    with pytest.raises(ValueError, match="already has masks"):
+        DetectorExplorer(
+            det_banks, masks=make_x_y_masks(det_banks), instrument='dummy-instrument'
+        )
+
+
 def test_destination_plots_show_correct_data_and_masks():
     det_banks = make_banks()
     masks = make_y_masks(det_banks)
