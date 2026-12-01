@@ -344,6 +344,8 @@ class DetectorExplorer(ipw.VBox):
     def __init__(
         self,
         data: sc.DataGroup | sc.DataArray,
+        *,
+        instrument: str,
         masks: MappingProxyType[str, sc.Variable]
         | MappingProxyType[str, MappingProxyType[str, sc.Variable]]
         | None = None,
@@ -359,6 +361,8 @@ class DetectorExplorer(ipw.VBox):
         ----------
         data:
             DataGroup or DataArray containing detector banks.
+        instrument:
+            Name of the instrument.
         masks:
             Dictionary of masks to apply to the data.
             Keys should match the detector bank names, and inside each bank,
@@ -378,6 +382,8 @@ class DetectorExplorer(ipw.VBox):
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
+        self._instrument = instrument
+
         if not hasattr(data, 'items'):
             key = data.name or 'detector_0'
             data = sc.DataGroup({key: data})
@@ -872,4 +878,4 @@ class DetectorExplorer(ipw.VBox):
                     to_file[key] = {}
                 to_file[key][name] = mask
 
-        write_pixel_masks(filename, to_file, instrument="loki")
+        write_pixel_masks(filename, to_file, instrument=self._instrument)

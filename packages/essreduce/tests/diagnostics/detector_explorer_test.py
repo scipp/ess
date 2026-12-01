@@ -65,7 +65,7 @@ def make_x_y_masks(banks) -> sc.Variable:
 
 def test_initial_tabs_and_figures_follow_bank_order():
     data = make_banks()
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     assert explorer.tabs.titles == ('All', *data.keys())
     assert len(explorer.tabs.children) == len(data) + 1
@@ -84,7 +84,9 @@ def test_initial_display_slices_hidden_dimensions_and_orders_visible_dimensions(
     show_dims,
 ):
     data = make_banks()
-    explorer = DetectorExplorer(data, show_dims=show_dims)
+    explorer = DetectorExplorer(
+        data, show_dims=show_dims, instrument='dummy-instrument'
+    )
     visible_dims = ['y', 'x'] if show_dims is None else show_dims
 
     for bank, array in data.items():
@@ -104,7 +106,7 @@ def test_initial_display_slices_hidden_dimensions_and_orders_visible_dimensions(
 def test_missing_coordinates_are_added_without_modifying_input():
     data = make_banks()
     original = data.copy(deep=True)
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     for bank, array in data.items():
         assert_identical(array, original[bank])
@@ -116,7 +118,7 @@ def test_slider_bounds_follow_individual_bank_sizes_and_overall_maximum():
     data = make_banks({'time': 2, 'layer': 4, 'y': 3, 'x': 4})
     data['bank_1'] = data['bank_1']['time', :1]['layer', :2]
     data['bank_2'] = data['bank_2']['layer', :3]
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     for bank, sliders in explorer.bank_dim_sliders.items():
         for slider in sliders:
@@ -131,7 +133,7 @@ def test_slider_bounds_follow_individual_bank_sizes_and_overall_maximum():
 @pytest.mark.parametrize('count', [2, 3, 4, 5, 6, 7])
 def test_bank_counts_including_incomplete_subplot_rows(count):
     data = make_banks({'y': 3, 'x': 4}, count=count)
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     assert len(explorer.subplots) == count
     assert len(explorer.tab_figs) == count
@@ -142,7 +144,9 @@ def test_bank_counts_including_incomplete_subplot_rows(count):
 
 @pytest.mark.parametrize('sizes', [{'y': 3, 'x': 4}, {'layer': 2, 'y': 3, 'x': 4}])
 def test_single_bank_has_only_its_bank_tab_and_no_overview_figure(sizes):
-    explorer = DetectorExplorer(make_banks(sizes, count=1))
+    explorer = DetectorExplorer(
+        make_banks(sizes, count=1), instrument='dummy-instrument'
+    )
 
     assert list(explorer.tab_figs) == ['bank_0']
     assert explorer.tabs.titles == ('bank_0',)
@@ -154,7 +158,7 @@ def test_single_bank_has_only_its_bank_tab_and_no_overview_figure(sizes):
 
 
 def test_single_bank_tab_uses_bank_sliders():
-    explorer = DetectorExplorer(make_banks(count=1))
+    explorer = DetectorExplorer(make_banks(count=1), instrument='dummy-instrument')
     slider = explorer.bank_dim_sliders['bank_0'][0]
 
     assert explorer.tabs.children[0].children[0].children[0] is slider
@@ -166,7 +170,7 @@ def test_single_bank_tab_uses_bank_sliders():
 
 
 def test_single_bank_color_controls_update_bank_figure():
-    explorer = DetectorExplorer(make_banks(count=1))
+    explorer = DetectorExplorer(make_banks(count=1), instrument='dummy-instrument')
 
     explorer.color_control.vmin = 1
     explorer.color_control.vmax = 10
@@ -178,7 +182,7 @@ def test_single_bank_color_controls_update_bank_figure():
 
 def test_initial_masks_are_empty_and_independent_between_banks():
     data = make_banks()
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     for bank in data.keys():
         assert not explorer.masks[bank]
@@ -192,7 +196,7 @@ def test_initial_masks_are_empty_and_independent_between_banks():
 def test_slider_disabled_if_one_bank_does_not_have_slider_dim():
     data = make_banks()
     data['bank_1'] = data['bank_1'].sum('layer')
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
 
     assert not explorer.bank_dim_sliders['bank_0'][0].slider.disabled
     assert explorer.bank_dim_sliders['bank_1'][0].slider.disabled
@@ -207,7 +211,7 @@ def test_slider_disabled_if_one_bank_does_not_have_slider_dim():
 def test_error_if_not_two_visible_dims():
     data = make_banks()
     with pytest.raises(ValueError, match="Exactly two visible dimensions"):
-        DetectorExplorer(data, show_dims=['time'])
+        DetectorExplorer(data, show_dims=['time'], instrument='dummy-instrument')
 
 
 # ---------------------------------------------------------------------------
@@ -304,7 +308,7 @@ def mask_at(sizes, mode, layer, x, y):
 @pytest.mark.parametrize('index', [0, 1])
 @pytest.mark.parametrize('view', ['bank', 'all'])
 def test_slider_displays_selected_slice_including_first_and_last(index, view):
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     sliders = sliders_of(explorer, 'bank_1' if view == 'bank' else 'All')
     nodes = explorer.to_plot_nodes if view == 'bank' else (explorer.all_to_plot_nodes)
     if view == 'all':
@@ -317,7 +321,7 @@ def test_slider_displays_selected_slice_including_first_and_last(index, view):
 
 
 def test_all_index_beyond_smaller_bank_is_blank_and_unmasked():
-    explorer = DetectorExplorer(make_uneven_banks())
+    explorer = DetectorExplorer(make_uneven_banks(), instrument='dummy-instrument')
     sliders = sliders_of(explorer, 'All')
     sliders['layer'].slider.value = 3
 
@@ -335,7 +339,7 @@ def test_all_index_beyond_smaller_bank_is_blank_and_unmasked():
 
 
 def test_slider_updates_preserve_manual_color_limits():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     select(explorer, 'bank_1')
     explorer.color_control.vmin = 2
     explorer.color_control.vmax = 9
@@ -359,7 +363,7 @@ TRANSITIONS = [
 
 
 def test_indices_transfer_clamped_when_entering_and_leaving_all():
-    explorer = DetectorExplorer(make_uneven_banks())
+    explorer = DetectorExplorer(make_uneven_banks(), instrument='dummy-instrument')
     all_sliders = sliders_of(explorer, 'All')
     all_sliders['layer'].slider.value = 3
     all_sliders['time'].slider.value = 2
@@ -380,7 +384,7 @@ def test_indices_transfer_clamped_when_entering_and_leaving_all():
 
 
 def test_bank_to_bank_switch_preserves_destination_indices():
-    explorer = DetectorExplorer(make_uneven_banks())
+    explorer = DetectorExplorer(make_uneven_banks(), instrument='dummy-instrument')
     select(explorer, 'bank_1')
     sliders_of(explorer, 'bank_1')['layer'].slider.value = 1
     select(explorer, 'bank_0')
@@ -392,7 +396,7 @@ def test_bank_to_bank_switch_preserves_destination_indices():
 
 
 def test_color_limits_and_log_apply_to_newly_selected_figures():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     explorer.color_control.log_button.value = True
     explorer.color_control.vmin = 1
     explorer.color_control.vmax = 10
@@ -415,7 +419,7 @@ def test_color_limits_and_log_apply_to_newly_selected_figures():
 
 
 def test_no_masks_supplied_does_not_show_mask_control():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     assert explorer.mask_control is None
 
 
@@ -424,7 +428,7 @@ def test_destination_plots_show_correct_data_and_masks():
     masks = make_y_masks(det_banks)
     masks['bank_0']['m']['layer', 0]['y', 1] = True
     masks['bank_1']['m']['layer', 0]['y', 0] = True
-    explorer = DetectorExplorer(det_banks, masks=masks)
+    explorer = DetectorExplorer(det_banks, masks=masks, instrument='dummy-instrument')
 
     result = explorer.all_to_plot_nodes['bank_0']()
     assert sc.identical(
@@ -447,7 +451,9 @@ def test_destination_plots_show_correct_data_and_masks():
 
 def test_adding_a_mask_affects_the_correct_mask():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm'
     press(explorer, 'bank_0', 2, 1)
@@ -468,7 +474,9 @@ def test_adding_a_mask_affects_the_correct_mask():
 def test_masking_affects_only_selected_bank_and_leaves_data_unchanged():
     det_banks = make_banks()
     original = det_banks.copy(deep=True)
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_1')
     explorer.mask_control.selector.value = 'm'
     press(explorer, 'bank_1', 1, 1)
@@ -483,7 +491,9 @@ def test_masking_affects_only_selected_bank_and_leaves_data_unchanged():
 
 def test_masking_masks_with_different_dimensions():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_x_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_x_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_y'
     press(explorer, 'bank_0', 2, 1)
@@ -506,7 +516,9 @@ def test_masking_masks_with_different_dimensions():
 )
 def test_click_coordinates_are_rounded_to_nearest_pixel_y_masks(x, y, iy):
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm'
     press(explorer, 'bank_0', x, y)
@@ -524,7 +536,9 @@ def test_click_coordinates_are_rounded_to_nearest_pixel_y_masks(x, y, iy):
 )
 def test_click_coordinates_are_rounded_to_nearest_pixel_xy_masks(x, y, ix, iy):
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_x_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_x_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', x, y)
@@ -538,7 +552,9 @@ def test_click_coordinates_are_rounded_to_nearest_pixel_xy_masks(x, y, ix, iy):
 
 def test_adding_a_mask_then_clicking_same_place_again_deletes_it():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm'
     press(explorer, 'bank_0', 0, 1)
@@ -553,7 +569,9 @@ def test_adding_a_mask_then_clicking_same_place_again_deletes_it():
 
 def test_deleting_mask_by_click_affects_all_visible_masks():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_x_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_x_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', 0.2, 1)
@@ -565,7 +583,9 @@ def test_deleting_mask_by_click_affects_all_visible_masks():
 def test_add_mask_with_small_coord():
     dg = make_banks()
     dg['bank_0'].coords['x'] = sc.arange('x', 4) * 0.1
-    explorer = DetectorExplorer(dg, masks=make_x_y_masks(dg))
+    explorer = DetectorExplorer(
+        dg, masks=make_x_y_masks(dg), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', 0.3, 1)
@@ -578,7 +598,9 @@ def test_add_mask_with_small_coord():
 def test_add_mask_with_small_coord_and_bin_edges():
     dg = make_banks()
     dg['bank_0'].coords['x'] = sc.arange('x', 5) * 0.1
-    explorer = DetectorExplorer(dg, masks=make_x_y_masks(dg))
+    explorer = DetectorExplorer(
+        dg, masks=make_x_y_masks(dg), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', 0.201, 1)  # Just above the 3rd bin edge
@@ -595,7 +617,9 @@ def test_add_mask_with_small_coord_and_bin_edges():
 def test_add_mask_with_large_coord():
     dg = make_banks()
     dg['bank_0'].coords['x'] = sc.arange('x', 1000, 1004)
-    explorer = DetectorExplorer(dg, masks=make_x_y_masks(dg))
+    explorer = DetectorExplorer(
+        dg, masks=make_x_y_masks(dg), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', 1001, 1)
@@ -608,7 +632,9 @@ def test_add_mask_with_large_coord():
 def test_add_mask_with_large_coord_and_bin_edges():
     dg = make_banks()
     dg['bank_0'].coords['x'] = sc.arange('x', 1000, 1005)
-    explorer = DetectorExplorer(dg, masks=make_x_y_masks(dg))
+    explorer = DetectorExplorer(
+        dg, masks=make_x_y_masks(dg), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_0')
     explorer.mask_control.selector.value = 'm_xy'
     press(explorer, 'bank_0', 1001.1, 1)
@@ -629,14 +655,14 @@ def test_add_mask_with_large_coord_and_bin_edges():
 
 @pytest.mark.parametrize('bank', ['bank_0', 'bank_1', 'bank_2'])
 def test_clicking_overview_subplot_opens_corresponding_bank(bank):
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     ax = explorer.subplots[bank].ax
     fire(explorer.main_figure.canvas, ax, 'button_press_event', 1, 1)
     assert explorer.current_key == bank
 
 
 def test_clicking_outside_axes_or_on_colorbar_does_nothing():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     canvas = explorer.main_figure.canvas
     fire(canvas, None, 'button_press_event')
     assert explorer.current_tab == 0
@@ -651,7 +677,9 @@ def test_clicking_outside_axes_or_on_colorbar_does_nothing():
 
 def test_pan_zoom_mode_suppresses_navigation_and_masking():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     ax = explorer.subplots['bank_1'].ax
     explorer.main_figure.canvas.toolbar.pan()
     canvas = explorer.main_figure.canvas
@@ -667,7 +695,9 @@ def test_pan_zoom_mode_suppresses_navigation_and_masking():
 
 def test_overview_clicks_do_not_change_masks():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     explorer.mask_control.selector.value = 'm'
     fire(
         explorer.main_figure.canvas,
@@ -687,7 +717,9 @@ def test_overview_clicks_do_not_change_masks():
 
 def test_clear_on_bank_affects_only_that_banks_selected_slice():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_1')
     explorer.mask_control.selector.value = 'm'
     press(explorer, 'bank_1', 1, 1)
@@ -702,7 +734,9 @@ def test_clear_on_bank_affects_only_that_banks_selected_slice():
 
 def test_clear_button_is_disabled_on_overview_tab():
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     select(explorer, 'bank_1')
     explorer.mask_control.selector.value = 'm'
     assert not explorer.mask_control.clear_button.disabled
@@ -714,7 +748,9 @@ def test_clear_button_is_disabled_on_overview_tab():
 def test_save_with_empty_filename_writes_nothing(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     control = explorer.mask_control
     select(explorer, 'bank_1')
     control.selector.value = 'm'
@@ -731,7 +767,9 @@ def test_save_with_empty_filename_writes_nothing(tmp_path, monkeypatch):
 
 def test_save_masks_round_trip(tmp_path):
     det_banks = make_banks()
-    explorer = DetectorExplorer(det_banks, masks=make_y_masks(det_banks))
+    explorer = DetectorExplorer(
+        det_banks, masks=make_y_masks(det_banks), instrument='dummy-instrument'
+    )
     explorer.mask_control.selector.value = 'm'
     select(explorer, 'bank_2')
     press(explorer, 'bank_2', 1, 0)
@@ -758,7 +796,7 @@ def test_save_does_not_include_empty_masks_not_in_original(tmp_path):
             )
         }
     }
-    explorer = DetectorExplorer(det_banks, masks=masks)
+    explorer = DetectorExplorer(det_banks, masks=masks, instrument='dummy-instrument')
     explorer.mask_control.selector.value = 'm'
     select(explorer, 'bank_0')
     press(explorer, 'bank_0', 0, 0)
@@ -781,7 +819,7 @@ def test_save_does_not_include_empty_masks_not_in_original_after_undo_click(tmp_
             )
         }
     }
-    explorer = DetectorExplorer(det_banks, masks=masks)
+    explorer = DetectorExplorer(det_banks, masks=masks, instrument='dummy-instrument')
     explorer.mask_control.selector.value = 'm'
     select(explorer, 'bank_0')
     press(explorer, 'bank_0', 0, 0)
@@ -809,7 +847,7 @@ def test_save_does_not_include_empty_masks_not_in_original_after_clear_button(tm
             )
         }
     }
-    explorer = DetectorExplorer(det_banks, masks=masks)
+    explorer = DetectorExplorer(det_banks, masks=masks, instrument='dummy-instrument')
     explorer.mask_control.selector.value = 'm'
     select(explorer, 'bank_0')
     press(explorer, 'bank_0', 0, 0)
@@ -834,7 +872,7 @@ def test_save_does_not_include_empty_masks_not_in_original_after_clear_button(tm
 
 @pytest.mark.parametrize("norm", [{"norm": "log"}, {"logc": True}])
 def test_log_norm_as_arg(norm):
-    explorer = DetectorExplorer(make_banks(), **norm)
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument', **norm)
     mapper = explorer.subplots['bank_1'].view.colormapper
     assert mapper.norm == 'log'
     select(explorer, 'bank_2')
@@ -843,7 +881,7 @@ def test_log_norm_as_arg(norm):
 
 
 def test_min_and_max_work_independently_and_only_update_active_figures():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     select(explorer, 'bank_1')
     mapper = explorer.tab_figs['bank_1'].view.colormapper
 
@@ -862,7 +900,7 @@ def test_min_and_max_work_independently_and_only_update_active_figures():
 
 
 def test_fit_to_displayed_data():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     select(explorer, 'bank_1')
     explorer.color_control.vmin = 2
     explorer.color_control.vmax = 5
@@ -877,7 +915,7 @@ def test_fit_to_displayed_data():
 
 
 def test_log_toggle_updates_normalization():
-    explorer = DetectorExplorer(make_banks())
+    explorer = DetectorExplorer(make_banks(), instrument='dummy-instrument')
     select(explorer, 'bank_1')
     mapper = explorer.tab_figs['bank_1'].view.colormapper
 
@@ -902,7 +940,7 @@ def test_fit_and_tab_switching_survive_degenerate_data(values, log):
     data = make_banks({'y': 2, 'x': 2}, count=2)
     for index, array in enumerate(data.values()):
         array.values[...] = values[index]
-    explorer = DetectorExplorer(data)
+    explorer = DetectorExplorer(data, instrument='dummy-instrument')
     explorer.color_control.log_button.value = log
 
     explorer.color_control.fit_button.click()
