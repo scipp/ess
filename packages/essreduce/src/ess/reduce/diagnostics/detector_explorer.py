@@ -497,7 +497,7 @@ class DetectorExplorer(ipw.VBox):
 
         nkeys = len(self.data)
         ncols = min(3, nkeys)
-        nrows = math.ceil(len(self.data) / ncols)
+        nrows = math.ceil(nkeys / ncols)
         with plt.ioff():
             self.main_figure = plt.figure(layout="constrained", figsize=figsize)
         gs = GridSpec(
@@ -560,7 +560,7 @@ class DetectorExplorer(ipw.VBox):
             ipw.VBox([_box_of_sliders(self.bank_dim_sliders[key]), f])
             for key, f in zip(self.data.keys(), self.tab_figs.values(), strict=True)
         ]
-        if len(self.data) > 1:
+        if nkeys > 1:
             children = [
                 ipw.VBox(
                     [_box_of_sliders(self.all_dim_sliders), self.main_figure.canvas]
@@ -570,13 +570,15 @@ class DetectorExplorer(ipw.VBox):
 
         self.tabs.children = children
         titles = list(self.data.keys())
-        if len(self.data) > 1:
+        if nkeys > 1:
             titles = ["All", *titles]
         self.tabs.titles = titles
         self.tabs.observe(self.selected_tab_changed, names='selected_index')
 
         if masks is not None:
             self.mask_control = MaskControl(mask_dims=mask_dims)
+            if nkeys == 1:
+                self.mask_control.clear_button.disabled = False
             self.mask_control.on_clear(self.clear_masks)
             self.mask_control.on_save(self.save_masks)
             for f in self.tab_figs.values():
