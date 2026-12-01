@@ -76,6 +76,7 @@ PulsePeriod = unwrap.PulsePeriod
 ErrorLimitedLookupTable = unwrap.ErrorLimitedLookupTable
 LookupTable = unwrap.LookupTable
 LookupTableFilename = unwrap.LookupTableFilename
+FrameUnwrapBackend = unwrap.FrameUnwrapBackend
 
 
 # Custom types
