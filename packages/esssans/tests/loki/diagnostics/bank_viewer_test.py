@@ -77,4 +77,4 @@ def test_loki_bank_viewer_tube_masks(histogrammed_loki_data):
     assert viewer.masks["loki_detector_1"]["m"]["layer", 0]["tube", 6]
     assert not viewer.masks["loki_detector_1"]["m"]["layer", 0]["tube", 5]
     assert not viewer.masks["loki_detector_1"]["m"]["layer", 0]["tube", 7]
-    assert not viewer.masks["loki_detector_1"]["m"]["layer", 1:]["tube", 6].all()
+    assert not viewer.masks["loki_detector_1"]["m"]["layer", 1:]["tube", 6].any()

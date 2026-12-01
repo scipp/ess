@@ -349,6 +349,7 @@ class DetectorExplorer(ipw.VBox):
         | None = None,
         figsize: tuple[int, int] = (11, 8),
         show_dims: list[str] | None = None,
+        norm: Literal["linear", "log"] | None = None,
         logc: bool | None = None,
         **kwargs,
     ):
@@ -369,6 +370,9 @@ class DetectorExplorer(ipw.VBox):
         show_dims:
             List of dimensions to display. If ``None``, the last two dimensions are
             displayed.
+        norm:
+            Normalization for the colormap. Can be 'linear' or 'log'. Deprecated, prefer
+            using ``logc`` instead.
         logc:
             Boolean indicating whether to use a logarithmic color scale.
         kwargs:
@@ -515,8 +519,17 @@ class DetectorExplorer(ipw.VBox):
 
         self.subplots = {}
         self.tab_figs = {}
+        if None not in (logc, norm):
+            raise ValueError("Only one of 'logc' and 'norm' can be specified.")
+        log_norm = {
+            None: False,
+            True: True,
+            False: False,
+            "log": True,
+            "linear": False,
+        }[logc or norm]
         _kwargs = {
-            **{"hide_log_buttons": True, "autoscale": False, "logc": logc},
+            **{"hide_log_buttons": True, "autoscale": False, "logc": log_norm},
             **kwargs,
         }
         for i, bank in enumerate(self.data.keys()):
@@ -578,12 +591,12 @@ class DetectorExplorer(ipw.VBox):
         else:
             self.mask_control = None
 
-        self.color_control = ColorControl(log=logc)
+        self.color_control = ColorControl(log=log_norm)
         self.color_control.on_limit_change(self.update_color_range)
         self.color_control.on_log_toggle(self.toggle_log)
         self.color_control.on_fit_click(self.fit_cmap_range)
         vmin, vmax = _find_limits(
-            self.tab_figs.values(), scale="log" if logc else "linear"
+            self.tab_figs.values(), scale="log" if log_norm else "linear"
         )
         self.color_control.vmin = vmin
         self.color_control.vmax = vmax
