@@ -694,15 +694,20 @@ def test_choppers_rotate_enough_times_with_slow_neutrons_to_pollute_lut():
     ).value
 
 
-def _transmitted_bands(frequency: float, phase: float) -> list[tuple[float, float]]:
-    """Wavelength bands [Å] transmitted by a single-slit chopper at 8 m."""
+def _transmitted_bands(
+    frequency: float,
+    phase: float,
+    slit_begin: tuple[float, ...] = (0.0,),
+    slit_end: tuple[float, ...] = (60.0,),
+) -> list[tuple[float, float]]:
+    """Wavelength bands [Å] transmitted by a chopper at 8 m, by default single-slit."""
     chopper = DiskChopper(
         frequency=sc.scalar(frequency, unit='Hz'),
         beam_position=sc.scalar(90.0, unit='deg'),
         phase=sc.scalar(phase, unit='deg'),
         axle_position=sc.vector([0.0, 0.0, 8.0], unit='m'),
-        slit_begin=sc.array(dims=['slit'], values=[0.0], unit='deg'),
-        slit_end=sc.array(dims=['slit'], values=[60.0], unit='deg'),
+        slit_begin=sc.array(dims=['slit'], values=list(slit_begin), unit='deg'),
+        slit_end=sc.array(dims=['slit'], values=list(slit_end), unit='deg'),
     )
     wf = _make_workflow("analytical")
     wf[unwrap.DiskChoppers[AnyRun]] = {'chopper': chopper}
@@ -712,13 +717,13 @@ def _transmitted_bands(frequency: float, phase: float) -> list[tuple[float, floa
         wavelength=(sc.scalar(0.5, unit='angstrom'), sc.scalar(15.0, unit='angstrom')),
     )
     frames = wf.compute(unwrap.ChopperFrameSequence[AnyRun])
-    return [
+    return sorted(
         (
             round(float(s.start_wavelength.value), 3),
             round(float(s.end_wavelength.value), 3),
         )
         for s in frames[-1].subframes
-    ]
+    )
 
 
 def test_chopper_opening_in_progress_at_pulse_start_transmits():
@@ -752,6 +757,35 @@ def test_transmitted_bands_are_periodic_in_chopper_phase(
     assert expected
     assert _transmitted_bands(frequency=frequency, phase=phase + 360.0 * turns) == (
         expected
+    )
+
+
+# Phases at which both slits of a two-slit chopper transmit a band.
+@pytest.mark.parametrize(
+    ('frequency', 'phase'),
+    [
+        (14.0, -60.0),
+        (14.0, 120.0),
+        (-14.0, -240.0),
+        (-14.0, 150.0),
+        (28.0, -60.0),
+        (28.0, 30.0),
+        (-28.0, -240.0),
+        (-28.0, 300.0),
+    ],
+)
+@pytest.mark.parametrize('turns', [-2, -1, 1, 2, 3])
+def test_transmitted_bands_of_multi_slit_chopper_are_periodic_in_chopper_phase(
+    frequency: float, phase: float, turns: int
+) -> None:
+    # Slits of different width, so that mixing up openings of the two slits
+    # changes the transmitted bands.
+    slits = {'slit_begin': (0.0, 180.0), 'slit_end': (40.0, 250.0)}
+    expected = _transmitted_bands(frequency=frequency, phase=phase, **slits)
+    assert len(expected) >= 2
+    assert (
+        _transmitted_bands(frequency=frequency, phase=phase + 360.0 * turns, **slits)
+        == expected
     )
 
 
