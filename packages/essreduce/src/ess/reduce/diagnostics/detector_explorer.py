@@ -43,7 +43,10 @@ class MaskControl(ipw.HBox):
             layout={'width': '200px'},
         )
         self.clear_button = ipw.Button(
-            icon='trash', tooltip='Clear masks', layout=BUTTON_STYLE, disabled=True
+            icon='trash',
+            tooltip='Remove all currently visible masks',
+            layout=BUTTON_STYLE,
+            disabled=True,
         )
         self.filename_input = ipw.Text(value='', layout={"width": "150px"})
         self.save_button = ipw.Button(
@@ -833,7 +836,7 @@ class DetectorExplorer(ipw.VBox):
         if not mask_removed:
             mask_name = self.mask_control.selected
             m = sliced_masks[mask_name]
-            m.values[...] = False if m.values.all() else True
+            m.values[...] = True
 
         self.apply_masks_nodes[key].notify_children(message=None)
 
