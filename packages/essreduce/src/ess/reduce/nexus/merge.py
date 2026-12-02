@@ -233,7 +233,7 @@ class MergeRules:
             ignore = _patterns(content.get('ignore', []), 'ignore')
         except ValueError as err:
             raise ValueError(f'{path}: {err}') from err
-        strip_padding = content.get('strip_padding', False)
+        strip_padding = content.get('strip_padding', cls.strip_padding)
         if not isinstance(strip_padding, bool):
             raise ValueError(
                 f'{path}: strip_padding must be true or false, got {strip_padding!r}'
@@ -876,7 +876,10 @@ def _append_runs(
             offsets = [
                 sum(kept[:k]) - run.keep.start for k, run in enumerate(indexed_rows)
             ]
-            # An index of a padding row points to the nearest row that is not.
+            # The file writer may write an index pointing into the padding of the
+            # indexed series, such as a cue at the end of the allocated rows.
+            # Clipping moves it to the nearest row that is not padding, so it is
+            # still in range once the padding is stripped.
             clips = [
                 run.valid
                 if run.valid != range(source[f'{parent}/{indexed}'].shape[0])
