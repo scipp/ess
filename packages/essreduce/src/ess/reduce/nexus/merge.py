@@ -879,7 +879,8 @@ def _append_runs(
             # The file writer may write an index pointing into the padding of the
             # indexed series, such as a cue at the end of the allocated rows.
             # Clipping moves it to the nearest row that is not padding, so it is
-            # still in range once the padding is stripped.
+            # still in range once the padding is stripped. Only the series of an
+            # NXlog have padding stripped, so this is a no-op for NXevent_data.
             clips = [
                 run.valid
                 if run.valid != range(source[f'{parent}/{indexed}'].shape[0])
