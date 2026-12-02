@@ -8,7 +8,7 @@ from scipp.testing import assert_identical
 from ess.reduce.nexus import (
     SourcePulseEvidence,
     derive_source_pulse_pattern,
-    rebin_to_source_pulses,
+    merge_ticks_to_source_pulses,
 )
 
 TICK_NS = 1e9 / 14
@@ -67,12 +67,14 @@ def bin_sizes(da: sc.DataArray) -> list[int]:
     return list(da.bins.size().values)
 
 
-def test_rebin_known_events() -> None:
+def test_merge_known_events() -> None:
     etz = tick_times(range(5))
     events = make_events(etz, sizes=[1, 2, 0, 1, 3])
     eto = events.bins.constituents['data'].coords['event_time_offset'].values.copy()
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert_identical(
         result.coords['event_time_zero'],
@@ -91,47 +93,56 @@ def test_rebin_known_events() -> None:
     np.testing.assert_array_equal(result_eto.values, expected)
 
 
-@pytest.mark.parametrize('stride', [2, 3, 7, 14])
-def test_rebin_preserves_absolute_event_time(stride: int) -> None:
-    rng = np.random.default_rng(stride)
-    ntick = 5 * stride + 3
+@pytest.mark.parametrize('ticks_per_pulse', [2, 3, 7, 14])
+def test_merge_preserves_absolute_event_time(ticks_per_pulse: int) -> None:
+    rng = np.random.default_rng(ticks_per_pulse)
+    ntick = 5 * ticks_per_pulse + 3
     events = make_events(
         tick_times(range(ntick)), sizes=rng.integers(0, 5, ntick), rng=rng
     )
 
-    result = rebin_to_source_pulses(events, stride=stride, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
+    )
 
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-@pytest.mark.parametrize('stride', [2, 14])
-def test_rebin_merges_stride_ticks_per_bin(stride: int) -> None:
-    ntick = 4 * stride
+@pytest.mark.parametrize('ticks_per_pulse', [2, 14])
+def test_merge_merges_ticks_of_one_pulse_into_one_bin(ticks_per_pulse: int) -> None:
+    ntick = 4 * ticks_per_pulse
     events = make_events(tick_times(range(ntick)), sizes=np.full(ntick, 2))
 
-    result = rebin_to_source_pulses(events, stride=stride, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
+    )
 
-    assert bin_sizes(result) == [2 * stride] * 4
+    assert bin_sizes(result) == [2 * ticks_per_pulse] * 4
     assert_identical(
         result.coords['event_time_zero'],
-        events.coords['event_time_zero'][::stride],
+        events.coords['event_time_zero'][::ticks_per_pulse],
     )
     eto = result.bins.constituents['data'].coords['event_time_offset']
-    period_ns = stride * TICK_NS
+    period_ns = ticks_per_pulse * TICK_NS
     assert eto.max().value > period_ns - TICK_NS
     assert eto.max().value < period_ns
 
 
-def test_rebin_with_stride_1_returns_input() -> None:
+def test_merge_with_one_tick_per_pulse_returns_input() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4])
-    assert rebin_to_source_pulses(events, stride=1, reference=REFERENCE) is events
+    assert (
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=1, reference=REFERENCE)
+        is events
+    )
 
 
-def test_rebin_does_not_modify_input_and_shares_other_event_data() -> None:
+def test_merge_does_not_modify_input_and_shares_other_event_data() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4])
     original = events.copy()
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert_identical(events, original)
     assert np.shares_memory(
@@ -140,7 +151,7 @@ def test_rebin_does_not_modify_input_and_shares_other_event_data() -> None:
     )
 
 
-def test_rebin_tolerates_jitter_up_to_almost_half_a_tick() -> None:
+def test_merge_tolerates_jitter_up_to_almost_half_a_tick() -> None:
     rng = np.random.default_rng(7)
     ntick = 40
     jitter = rng.uniform(-0.49, 0.49, ntick) * TICK_NS
@@ -148,7 +159,9 @@ def test_rebin_tolerates_jitter_up_to_almost_half_a_tick() -> None:
     sizes = rng.integers(1, 4, ntick)
     events = make_events(tick_times(range(ntick), jitter.astype(np.int64)), sizes)
 
-    result = rebin_to_source_pulses(events, stride=4, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=4, reference=REFERENCE
+    )
 
     assert bin_sizes(result) == list(sizes.reshape(-1, 4).sum(axis=1))
     assert_identical(
@@ -167,31 +180,40 @@ def test_rebin_tolerates_jitter_up_to_almost_half_a_tick() -> None:
     ],
     ids=['7h before', '5h after', '30y after', 'epoch'],
 )
-def test_rebin_with_reference_far_away(reference: sc.Variable) -> None:
+def test_merge_with_reference_far_away(reference: sc.Variable) -> None:
     # Ticks of an integer divider of the timing clock: whole seconds are
     # multiples of 14 ticks, so the source pulses stay aligned with REFERENCE.
     events = make_events(tick_times(range(28)), sizes=np.ones(28, dtype=int))
 
-    result = rebin_to_source_pulses(events, stride=7, reference=reference)
-    expected = rebin_to_source_pulses(events, stride=7, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=7, reference=reference
+    )
+    expected = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=7, reference=REFERENCE
+    )
 
     assert_identical(result, expected)
 
 
-def test_rebin_reference_in_other_unit() -> None:
+def test_merge_reference_in_other_unit() -> None:
     events = make_events(tick_times(range(6)), sizes=np.ones(6, dtype=int))
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE.to(unit='s'))
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE.to(unit='s')
+    )
 
     assert_identical(
-        result, rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+        result,
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE),
     )
 
 
-def test_rebin_data_starting_mid_pulse_gives_bin_before_data() -> None:
+def test_merge_data_starting_mid_pulse_gives_bin_before_data() -> None:
     events = make_events(tick_times(range(2, 9)), sizes=np.ones(7, dtype=int))
 
-    result = rebin_to_source_pulses(events, stride=3, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=3, reference=REFERENCE
+    )
 
     assert bin_sizes(result) == [1, 3, 3]
     assert_identical(
@@ -207,33 +229,42 @@ def test_rebin_data_starting_mid_pulse_gives_bin_before_data() -> None:
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-def test_rebin_with_empty_bins() -> None:
+def test_merge_with_empty_bins() -> None:
     sizes = [0, 0, 3, 0, 0, 0, 0, 2]
     events = make_events(tick_times(range(8)), sizes=sizes)
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert bin_sizes(result) == [0, 3, 0, 2]
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-def test_rebin_without_ticks_returns_input() -> None:
+def test_merge_without_ticks_returns_input() -> None:
     events = make_events(tick_times([]), sizes=[])
-    assert rebin_to_source_pulses(events, stride=2, reference=REFERENCE) is events
+    assert (
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
+        is events
+    )
 
 
-def test_rebin_monitor_layout_without_event_id() -> None:
+def test_merge_monitor_layout_without_event_id() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4], event_id=False)
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert bin_sizes(result) == [3, 7]
     assert set(result.bins.coords) == {'event_time_offset'}
 
 
-def test_rebin_float_event_time_offset_in_ms() -> None:
+def test_merge_float_event_time_offset_in_ms() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 1, 1, 1], eto_dtype='int64')
-    expected = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    expected = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
     constituents = events.bins.constituents
     eto = constituents['data'].coords['event_time_offset']
     constituents['data'] = constituents['data'].assign_coords(
@@ -241,7 +272,9 @@ def test_rebin_float_event_time_offset_in_ms() -> None:
     )
     events = sc.DataArray(sc.bins(**constituents), coords=events.coords)
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     result_eto = result.bins.constituents['data'].coords['event_time_offset']
     assert result_eto.unit == 'ms'
@@ -254,9 +287,11 @@ def test_rebin_float_event_time_offset_in_ms() -> None:
     )
 
 
-def test_rebin_non_contiguous_bins() -> None:
+def test_merge_non_contiguous_bins() -> None:
     events = make_events(tick_times(range(6)), sizes=[1, 2, 3, 1, 2, 3])
-    expected = rebin_to_source_pulses(events, stride=3, reference=REFERENCE)
+    expected = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=3, reference=REFERENCE
+    )
     # Same bins, but the ticks are in reverse order in the event buffer.
     ticks = [events['event_time_zero', i].value for i in range(6)]
     sizes = np.array([t.sizes['event'] for t in ticks])
@@ -272,7 +307,9 @@ def test_rebin_non_contiguous_bins() -> None:
     )
     assert_identical(reverse.bins.size(), events.bins.size())
 
-    result = rebin_to_source_pulses(reverse, stride=3, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        reverse, ticks_per_pulse=3, reference=REFERENCE
+    )
 
     assert bin_sizes(result) == bin_sizes(expected)
     assert_identical(
@@ -281,10 +318,12 @@ def test_rebin_non_contiguous_bins() -> None:
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-def test_rebin_unsorted_ticks_are_merged_only_when_adjacent() -> None:
+def test_merge_unsorted_ticks_are_merged_only_when_adjacent() -> None:
     events = make_events(tick_times([0, 2, 1, 3]), sizes=[1, 1, 1, 1])
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert_identical(
         result.coords['event_time_zero'],
@@ -298,7 +337,7 @@ def test_rebin_unsorted_ticks_are_merged_only_when_adjacent() -> None:
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-def test_rebin_keeps_unrelated_coords_and_merges_masks() -> None:
+def test_merge_keeps_unrelated_coords_and_merges_masks() -> None:
     events = make_events(tick_times(range(6)), sizes=np.ones(6, dtype=int))
     events.coords['position'] = sc.vector([1.0, 2.0, 3.0], unit='m')
     events.masks['scalar'] = sc.scalar(False)
@@ -306,7 +345,9 @@ def test_rebin_keeps_unrelated_coords_and_merges_masks() -> None:
         dims=['event_time_zero'], values=[False, False, False, True, False, False]
     )
 
-    result = rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=2, reference=REFERENCE
+    )
 
     assert_identical(result.coords['position'], events.coords['position'])
     assert_identical(result.masks['scalar'], events.masks['scalar'])
@@ -316,39 +357,47 @@ def test_rebin_keeps_unrelated_coords_and_merges_masks() -> None:
     )
 
 
-def test_rebin_raises_if_coord_along_event_time_zero_cannot_be_merged() -> None:
+def test_merge_raises_if_coord_along_event_time_zero_cannot_be_merged() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events.coords['charge'] = sc.arange('event_time_zero', 4.0)
     with pytest.raises(ValueError, match='charge'):
-        rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
 
 
-def test_rebin_raises_if_event_time_offset_overflows() -> None:
+def test_merge_raises_if_event_time_offset_overflows() -> None:
     events = make_events(tick_times(range(60)), sizes=np.ones(60, dtype=int))
     with pytest.raises(ValueError, match='does not fit'):
-        rebin_to_source_pulses(events, stride=60, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=60, reference=REFERENCE)
 
 
-def test_rebin_int64_event_time_offset_does_not_overflow_for_large_stride() -> None:
+def test_merge_int64_event_time_offset_does_not_overflow_for_many_ticks_per_pulse() -> (
+    None
+):
     events = make_events(
         tick_times(range(60)), sizes=np.ones(60, dtype=int), eto_dtype='int64'
     )
-    result = rebin_to_source_pulses(events, stride=60, reference=REFERENCE)
+    result = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=60, reference=REFERENCE
+    )
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
 
-@pytest.mark.parametrize('stride', [0, -1])
-def test_rebin_raises_if_stride_below_1(stride: int) -> None:
+@pytest.mark.parametrize('ticks_per_pulse', [0, -1])
+def test_merge_raises_if_ticks_per_pulse_below_1(ticks_per_pulse: int) -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
-    with pytest.raises(ValueError, match='stride'):
-        rebin_to_source_pulses(events, stride=stride, reference=REFERENCE)
+    with pytest.raises(ValueError, match='ticks_per_pulse'):
+        merge_ticks_to_source_pulses(
+            events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
+        )
 
 
-@pytest.mark.parametrize('stride', [2.0, True])
-def test_rebin_raises_if_stride_not_integer(stride) -> None:
+@pytest.mark.parametrize('ticks_per_pulse', [2.0, True])
+def test_merge_raises_if_ticks_per_pulse_not_integer(ticks_per_pulse) -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
-    with pytest.raises(TypeError, match='stride'):
-        rebin_to_source_pulses(events, stride=stride, reference=REFERENCE)
+    with pytest.raises(TypeError, match='ticks_per_pulse'):
+        merge_ticks_to_source_pulses(
+            events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
+        )
 
 
 @pytest.mark.parametrize(
@@ -359,38 +408,38 @@ def test_rebin_raises_if_stride_not_integer(stride) -> None:
         np.datetime64('2026-03-01T12:00:00', 'ns'),
     ],
 )
-def test_rebin_raises_if_reference_not_datetime_scalar(reference) -> None:
+def test_merge_raises_if_reference_not_datetime_scalar(reference) -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     with pytest.raises(ValueError, match='reference'):
-        rebin_to_source_pulses(events, stride=2, reference=reference)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=reference)
 
 
-def test_rebin_raises_without_event_time_zero_coord() -> None:
+def test_merge_raises_without_event_time_zero_coord() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events = events.drop_coords('event_time_zero')
     with pytest.raises(ValueError, match="Missing coordinate 'event_time_zero'"):
-        rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
 
 
-def test_rebin_raises_if_event_time_zero_not_datetime() -> None:
+def test_merge_raises_if_event_time_zero_not_datetime() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events.coords['event_time_zero'] = sc.arange('event_time_zero', 4, unit='ns')
     with pytest.raises(ValueError, match='datetime64'):
-        rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
 
 
-def test_rebin_raises_without_event_time_offset() -> None:
+def test_merge_raises_without_event_time_offset() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events = events.bins.drop_coords('event_time_offset')
     with pytest.raises(ValueError, match='event_time_offset'):
-        rebin_to_source_pulses(events, stride=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
 
 
-def test_rebin_raises_for_events_grouped_by_pixel() -> None:
+def test_merge_raises_for_events_grouped_by_pixel() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     grouped = events.bins.concat().value.group('event_id')
     with pytest.raises(ValueError, match='NXevent_data layout'):
-        rebin_to_source_pulses(grouped, stride=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(grouped, ticks_per_pulse=2, reference=REFERENCE)
 
 
 def pv_times(ticks, jitter_ns=None) -> np.ndarray:
@@ -398,12 +447,14 @@ def pv_times(ticks, jitter_ns=None) -> np.ndarray:
     return tick_times(ticks, jitter_ns) + 11
 
 
-@pytest.mark.parametrize(('rate', 'stride'), [(1, 14), (7, 2), (14, 1)])
-def test_derive_stride_of_regular_source(rate: int, stride: int) -> None:
-    times = pv_times(np.arange(5) * stride)
+@pytest.mark.parametrize(('rate', 'ticks_per_pulse'), [(1, 14), (7, 2), (14, 1)])
+def test_derive_ticks_per_pulse_of_regular_source(
+    rate: int, ticks_per_pulse: int
+) -> None:
+    times = pv_times(np.arange(5) * ticks_per_pulse)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
-    assert estimate.pattern.stride == stride
+    assert estimate.pattern.ticks_per_pulse == ticks_per_pulse
     assert sc.allclose(estimate.pattern.period, sc.scalar(1 / rate, unit='s'))
 
 
@@ -413,9 +464,9 @@ def test_derive_reference_is_newest_timestamp() -> None:
     assert_identical(pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
 
 
-def test_derive_stride_1_has_no_reference() -> None:
+def test_derive_one_tick_per_pulse_has_no_reference() -> None:
     pattern = derive_source_pulse_pattern(pv_times(range(5))).pattern
-    assert pattern.stride == 1
+    assert pattern.ticks_per_pulse == 1
     assert pattern.reference is None
 
 
@@ -423,13 +474,13 @@ def test_derive_ignores_missed_pulses() -> None:
     times = pv_times(np.cumsum([0, 14, 28, 14, 70, 14]))
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
-    assert estimate.pattern.stride == 14
+    assert estimate.pattern.ticks_per_pulse == 14
 
 
 def test_derive_ignores_missed_pulses_at_14Hz() -> None:
     estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 1, 1, 2, 1])))
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
 def test_derive_tolerates_jitter_of_a_few_ms() -> None:
@@ -437,25 +488,25 @@ def test_derive_tolerates_jitter_of_a_few_ms() -> None:
     times = pv_times(np.arange(6) * 2, jitter_ns=jitter)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
-    assert estimate.pattern.stride == 2
+    assert estimate.pattern.ticks_per_pulse == 2
 
 
-def test_derive_falls_back_to_stride_1_if_a_spacing_is_off_grid() -> None:
+def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_off_grid() -> None:
     times = pv_times(np.arange(6) * 14)
     times[3] += int(TICK_NS / 3)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.OFF_GRID
     assert estimate.evidence.is_contradictory
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
 @pytest.mark.parametrize('ticks', [[0, 14, 14, 28, 42], [0, 14, 28, 21, 35]])
-def test_derive_falls_back_to_stride_1_if_a_spacing_is_shorter_than_a_tick(
+def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_shorter_than_a_tick(
     ticks: list[int],
 ) -> None:
     estimate = derive_source_pulse_pattern(pv_times(ticks))
     assert estimate.evidence == SourcePulseEvidence.OFF_GRID
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
 def test_derive_uses_all_timestamps() -> None:
@@ -465,25 +516,31 @@ def test_derive_uses_all_timestamps() -> None:
     assert estimate.evidence == SourcePulseEvidence.OFF_GRID
 
 
-def test_derive_falls_back_to_stride_1_without_majority_of_single_ticks() -> None:
+def test_derive_falls_back_to_one_tick_per_pulse_without_majority_of_single_ticks() -> (
+    None
+):
     estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 2, 3, 2, 3])))
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
     assert estimate.evidence.is_contradictory
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
 @pytest.mark.parametrize('count', [0, 1, 2, 3])
-def test_derive_falls_back_to_stride_1_with_too_few_spacings(count: int) -> None:
+def test_derive_falls_back_to_one_tick_per_pulse_with_too_few_spacings(
+    count: int,
+) -> None:
     estimate = derive_source_pulse_pattern(pv_times(np.arange(count) * 14))
     assert estimate.evidence == SourcePulseEvidence.INSUFFICIENT
     assert not estimate.evidence.is_contradictory
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
 def test_derive_with_custom_min_spacings() -> None:
     times = pv_times([0, 14])
-    assert derive_source_pulse_pattern(times).pattern.stride == 1
-    assert derive_source_pulse_pattern(times, min_spacings=1).pattern.stride == 14
+    assert derive_source_pulse_pattern(times).pattern.ticks_per_pulse == 1
+    assert (
+        derive_source_pulse_pattern(times, min_spacings=1).pattern.ticks_per_pulse == 14
+    )
     estimate = derive_source_pulse_pattern(pv_times(np.arange(5) * 14), min_spacings=5)
     assert estimate.evidence == SourcePulseEvidence.INSUFFICIENT
 
@@ -500,7 +557,7 @@ def test_derive_with_leading_cached_entry_long_before_the_run() -> None:
     times = pv_times([-three_hours, *(np.arange(5) * 14)])
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
-    assert estimate.pattern.stride == 14
+    assert estimate.pattern.ticks_per_pulse == 14
     assert_identical(estimate.pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
 
 
@@ -509,17 +566,17 @@ def test_derive_with_leading_cached_entry_off_the_pattern_falls_back() -> None:
     times = pv_times([-3 * 3600 * 14 - 5, *(np.arange(5) * 14)])
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
-    assert estimate.pattern.stride == 1
+    assert estimate.pattern.ticks_per_pulse == 1
 
 
-def test_derived_pattern_rebins_ticks_to_source_pulses() -> None:
+def test_derived_pattern_merges_ticks_to_source_pulses() -> None:
     pattern = derive_source_pulse_pattern(pv_times(np.arange(5) * 2)).pattern
     events = make_events(tick_times(range(10)), sizes=np.ones(10, dtype=int))
-    rebinned = rebin_to_source_pulses(
-        events, stride=pattern.stride, reference=pattern.reference
+    merged = merge_ticks_to_source_pulses(
+        events, ticks_per_pulse=pattern.ticks_per_pulse, reference=pattern.reference
     )
-    assert bin_sizes(rebinned) == [2] * 5
+    assert bin_sizes(merged) == [2] * 5
     assert np.array_equal(
-        rebinned.coords['event_time_zero'].values.view(np.int64),
+        merged.coords['event_time_zero'].values.view(np.int64),
         tick_times(np.arange(5) * 2),
     )

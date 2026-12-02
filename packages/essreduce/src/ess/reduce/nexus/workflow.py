@@ -22,7 +22,7 @@ from . import _nexus_loader as nexus
 from ._source_pulses import (
     SourcePulseEvidence,
     derive_source_pulse_pattern,
-    rebin_to_source_pulses,
+    merge_ticks_to_source_pulses,
 )
 from .types import (
     COMPONENT_CONSTRAINTS,
@@ -319,12 +319,14 @@ def load_nexus_data(
     )
 
 
-def rebin_nexus_data_to_source_pulses(
+def merge_nexus_data_ticks_to_source_pulses(
     data: LoadedNeXusData[Component, RunType],
     pattern: SourcePulsePattern[RunType],
 ) -> NeXusData[Component, RunType]:
     """
-    Rebin event data to source pulses, see :func:`rebin_to_source_pulses`.
+    Merge the 14 Hz ticks of event data to source pulses.
+
+    See :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.
 
     Histogram data and data of a source with a pulse on every tick are returned
     unchanged.
@@ -336,10 +338,12 @@ def rebin_nexus_data_to_source_pulses(
     pattern:
         Which 14 Hz ticks carry a source pulse.
     """
-    if pattern.stride == 1 or not data.is_binned:
+    if pattern.ticks_per_pulse == 1 or not data.is_binned:
         return NeXusData[Component, RunType](data)
     return NeXusData[Component, RunType](
-        rebin_to_source_pulses(data, stride=pattern.stride, reference=pattern.reference)
+        merge_ticks_to_source_pulses(
+            data, ticks_per_pulse=pattern.ticks_per_pulse, reference=pattern.reference
+        )
     )
 
 
@@ -1092,7 +1096,7 @@ _common_providers = (
     deny_source_position,
     load_nexus_data,
     load_source_pulse_pattern,
-    rebin_nexus_data_to_source_pulses,
+    merge_nexus_data_ticks_to_source_pulses,
     load_nexus_component,
     load_proton_charge,
     load_multi_nexus_components,

@@ -158,7 +158,7 @@ def assert_wavelengths_recovered(events: sc.DataArray, median_rtol: float) -> No
 def test_reduced_source_rate_without_choppers(
     rate: float, distance: float, detector_or_monitor: str
 ) -> None:
-    stride = round(14 / rate)
+    ticks_per_pulse = round(14 / rate)
     events = label_on_every_tick(*simulate({}, rate, npulses=2, distance=distance))
     assert events.bins.coords['event_time_offset'].max().value < TICK_NS
     # Any source pulse can serve as reference, also one hours before the data.
@@ -167,7 +167,9 @@ def test_reduced_source_rate_without_choppers(
         events,
         choppers={},
         distance=distance,
-        pattern=SourcePulsePattern(stride=stride, reference=reference),
+        pattern=SourcePulsePattern(
+            ticks_per_pulse=ticks_per_pulse, reference=reference
+        ),
     )
 
     assert sc.allclose(
@@ -175,8 +177,8 @@ def test_reduced_source_rate_without_choppers(
         sc.scalar(1 / rate, unit='s'),
     )
     assert wf.compute(unwrap.PulseStride[SampleRun]) == 1
-    rebinned = wf.compute(NeXusData[snx.NXdetector, SampleRun])
-    assert rebinned.bins.coords['event_time_offset'].max().value > TICK_NS
+    merged = wf.compute(NeXusData[snx.NXdetector, SampleRun])
+    assert merged.bins.coords['event_time_offset'].max().value > TICK_NS
     assert_wavelengths_recovered(
         compute_wavelength(wf, detector_or_monitor), median_rtol=0.06
     )
@@ -204,7 +206,7 @@ def test_reduced_source_rate_composes_with_pulse_skipping_choppers(
         events,
         choppers=choppers,
         distance=60.0,
-        pattern=SourcePulsePattern(stride=2, reference=FIRST_TICK),
+        pattern=SourcePulsePattern(ticks_per_pulse=2, reference=FIRST_TICK),
         wavelength_from=wavelength_from,
     )
 

@@ -46,14 +46,15 @@ class SourcePulseEvidence(StrEnum):
     """How :func:`derive_source_pulse_pattern` arrived at its pattern."""
 
     INSUFFICIENT = 'insufficient'
-    """Too few timestamps to tell. Stride 1."""
+    """Too few timestamps to tell. One tick per pulse."""
     CONSISTENT = 'consistent'
-    """The spacings agree on a stride."""
+    """The spacings agree on a number of ticks per pulse."""
     OFF_GRID = 'off_grid'
-    """A spacing is not a whole number of ticks, or shorter than one tick. Stride 1."""
+    """A spacing is not a whole number of ticks, or shorter than one tick.
+    One tick per pulse."""
     NO_MAJORITY = 'no_majority'
-    """The spacings have no common stride above one, but are mostly not single
-    ticks either, so they are not a 14 Hz source. Stride 1."""
+    """The spacings have no common divisor above one tick, but are mostly not single
+    ticks either, so they are not a 14 Hz source. One tick per pulse."""
 
     @property
     def is_contradictory(self) -> bool:
@@ -79,17 +80,17 @@ def derive_source_pulse_pattern(
     target. Each update carries the ETZ of its pulse plus 11 ns, so the spacings of
     the updates are multiples of the source period.
 
-    A wrong stride above one is worse than stride 1, so the rules fall back to
-    stride 1 whenever the evidence is insufficient or unclear:
+    Wrongly merging ticks is worse than not merging them, so the rules fall back to
+    one tick per pulse whenever the evidence is insufficient or unclear:
 
-    - With fewer than ``min_spacings`` spacings, the stride is 1.
+    - With fewer than ``min_spacings`` spacings, there is one tick per pulse.
     - A spacing farther than :data:`GRID_TOLERANCE` from a whole number of ticks,
-      or shorter than one tick, contradicts any pattern: stride 1.
-    - The stride is the largest that all spacings are whole multiples of (their
-      greatest common divisor in ticks). A missed pulse, e.g., after a trip, is a
-      multiple of the stride and does not change it.
+      or shorter than one tick, contradicts any pattern: one tick per pulse.
+    - The ticks per pulse are the largest number that all spacings are whole
+      multiples of (their greatest common divisor in ticks). A missed pulse, e.g.,
+      after a trip, is a multiple of the ticks per pulse and does not change it.
     - A common divisor of one is a 14 Hz source only if most spacings are single
-      ticks. Otherwise the spacings are unclear: stride 1.
+      ticks. Otherwise the spacings are unclear: one tick per pulse.
     - The reference is the newest timestamp.
 
     All timestamps count, so callers choose the window, e.g., the first entries of
@@ -121,11 +122,11 @@ def derive_source_pulse_pattern(
         > GRID_TOLERANCE * _NS_PER_S
     ):
         return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.OFF_GRID)
-    stride = int(np.gcd.reduce(ticks))
-    if stride > 1:
+    ticks_per_pulse = int(np.gcd.reduce(ticks))
+    if ticks_per_pulse > 1:
         reference = sc.datetime(int(times[-1]), unit='ns')
         return SourcePulseEstimate(
-            SourcePulsePattern(stride=stride, reference=reference),
+            SourcePulsePattern(ticks_per_pulse=ticks_per_pulse, reference=reference),
             SourcePulseEvidence.CONSISTENT,
         )
     if 2 * np.count_nonzero(ticks == 1) > len(ticks):
@@ -133,17 +134,18 @@ def derive_source_pulse_pattern(
     return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.NO_MAJORITY)
 
 
-def rebin_to_source_pulses(
-    events: sc.DataArray, *, stride: int, reference: sc.Variable
+def merge_ticks_to_source_pulses(
+    events: sc.DataArray, *, ticks_per_pulse: int, reference: sc.Variable
 ) -> sc.DataArray:
     """Merge the 14 Hz ticks of event data into bins of the real source pulses.
 
-    At a reduced source rate of ``14 / stride`` Hz, ``event_time_zero`` (ETZ) may
-    still mark every tick of the 14 Hz timing system, with ``event_time_offset``
-    (ETO) wrapping at 1/14 s, even though only every ``stride``-th tick carries a
-    source pulse. This function rewrites the data such that ETZ marks the source
-    pulses and ETO runs up to ``stride / 14`` s, as if the data had been recorded
-    at the real source rate.
+    At a reduced source rate of ``14 / ticks_per_pulse`` Hz, ``event_time_zero``
+    (ETZ) may still mark every tick of the 14 Hz timing system, with
+    ``event_time_offset`` (ETO) wrapping at 1/14 s, even though only every
+    ``ticks_per_pulse``-th tick carries a source pulse. This function rewrites the
+    data such that ETZ marks the source pulses and ETO runs up to
+    ``ticks_per_pulse / 14`` s, as if the data had been recorded at the real source
+    rate.
 
     Each tick is assigned to a source pulse with
 
@@ -151,8 +153,8 @@ def rebin_to_source_pulses(
 
         T = 1 / 14 s
         n = round((etz - reference) / T)  # tick number relative to reference
-        k = n % stride                    # ticks since the source pulse
-        pulse = n // stride
+        k = n % ticks_per_pulse           # ticks since the source pulse
+        pulse = n // ticks_per_pulse
 
     Rounding tolerates ETZ jitter of up to half a tick period. Adjacent bins
     (ticks) of the same pulse are merged into one bin. The ETZ of the merged bin
@@ -172,9 +174,9 @@ def rebin_to_source_pulses(
         ``'event_time_zero'`` and an event coordinate ``'event_time_offset'``.
         This is the layout of :func:`ess.reduce.nexus.load_data` for an
         NXevent_data group, for detectors as well as event-mode monitors.
-    stride:
+    ticks_per_pulse:
         Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / source rate``.
-        ``stride == 1`` is a 14 Hz source and returns ``events`` unchanged.
+        ``ticks_per_pulse == 1`` is a 14 Hz source and returns ``events`` unchanged.
     reference:
         ETZ of any one source pulse, as a datetime scalar. It may lie far before
         or after the data.
@@ -199,16 +201,17 @@ def rebin_to_source_pulses(
     Raises
     ------
     TypeError
-        If ``stride`` is not an integer.
+        If ``ticks_per_pulse`` is not an integer.
     ValueError
-        If ``stride < 1``, if ``reference`` is not a datetime scalar, if
+        If ``ticks_per_pulse < 1``, if ``reference`` is not a datetime scalar, if
         ``events`` does not have the NXevent_data layout, or if the shifted
         integer ETO does not fit into its dtype.
     """
-    if isinstance(stride, bool) or not isinstance(stride, int | np.integer):
-        raise TypeError(f"stride must be an integer, got {stride!r}.")
-    if stride < 1:
-        raise ValueError(f"stride must be at least 1, got {stride}.")
+    n = ticks_per_pulse
+    if isinstance(n, bool) or not isinstance(n, int | np.integer):
+        raise TypeError(f"ticks_per_pulse must be an integer, got {n!r}.")
+    if n < 1:
+        raise ValueError(f"ticks_per_pulse must be at least 1, got {n}.")
     if (
         not isinstance(reference, sc.Variable)
         or reference.dtype != sc.DType.datetime64
@@ -218,18 +221,18 @@ def rebin_to_source_pulses(
             f"reference must be a datetime64 scalar variable, got {reference!r}."
         )
     _validate_layout(events)
-    if stride == 1 or events.sizes[_DIM] == 0:
+    if ticks_per_pulse == 1 or events.sizes[_DIM] == 0:
         return events
 
     if not _is_contiguous(events):
         events = events.copy()
     etz = events.coords[_DIM].to(unit='ns', copy=False).values.view(np.int64)
     tick = _ns_to_ticks(etz - reference.to(unit='ns').value.astype(np.int64))
-    pulse = tick // stride
+    pulse = tick // ticks_per_pulse
     starts_pulse = np.r_[True, pulse[1:] != pulse[:-1]]
     first = np.flatnonzero(starts_pulse)
     last = np.r_[first[1:] - 1, len(etz) - 1]
-    new_etz = etz[first] - _ticks_to_ns(tick[first] % stride)
+    new_etz = etz[first] - _ticks_to_ns(tick[first] % ticks_per_pulse)
 
     constituents = events.bins.constituents
     begin = constituents['begin'].values
@@ -286,7 +289,7 @@ def _validate_layout(events: sc.DataArray) -> None:
     if others:
         raise ValueError(
             f"Cannot merge coordinates {others} along '{_DIM}'. "
-            "Drop them before rebinning to source pulses."
+            "Drop them before merging ticks to source pulses."
         )
 
 

@@ -335,7 +335,7 @@ def test_GenericUnwrapWorkflow_pulse_period_from_source_pulse_pattern(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
     )
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        stride=14, reference=REFERENCE
+        ticks_per_pulse=14, reference=REFERENCE
     )
     assert sc.allclose(
         wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
@@ -354,7 +354,7 @@ def test_GenericUnwrapWorkflow_lut_from_file_matching_source_pulse_pattern(
         tmp_path / "lut.h5"
     ).as_posix()
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        stride=2, reference=REFERENCE
+        ticks_per_pulse=2, reference=REFERENCE
     )
     lut = wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])
     assert_identical(lut.pulse_period, sc.scalar(1 / 7, unit='s'))
@@ -371,7 +371,7 @@ def test_GenericUnwrapWorkflow_lut_from_file_raises_if_period_mismatches_pattern
         tmp_path / "lut.h5"
     ).as_posix()
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        stride=2, reference=REFERENCE
+        ticks_per_pulse=2, reference=REFERENCE
     )
     with pytest.raises(ValueError, match="pulse period"):
         wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])

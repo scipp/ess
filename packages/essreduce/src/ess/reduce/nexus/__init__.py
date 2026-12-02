@@ -30,7 +30,7 @@ from ._source_pulses import (
     SourcePulseEstimate,
     SourcePulseEvidence,
     derive_source_pulse_pattern,
-    rebin_to_source_pulses,
+    merge_ticks_to_source_pulses,
 )
 from .workflow import GenericNeXusWorkflow
 
@@ -48,8 +48,8 @@ __all__ = [
     'load_from_path',
     'load_multi_components',
     'load_multi_data',
+    'merge_ticks_to_source_pulses',
     'open_component_group',
     'open_nexus_file',
-    'rebin_to_source_pulses',
     'types',
 ]

@@ -1015,7 +1015,7 @@ def guess_pulse_stride_from_choppers(
 def pulse_period_from_source_pulse_pattern(
     pattern: SourcePulsePattern[RunType],
 ) -> PulsePeriod[RunType]:
-    """Period of the source pulses after rebinning to the source pulse pattern."""
+    """Period of the source pulses after merging ticks to source pulses."""
     return PulsePeriod[RunType](pattern.period)
 
 
