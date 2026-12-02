@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from types import MappingProxyType
 from typing import Literal
 
@@ -341,6 +341,284 @@ def _update_view(figs):
     for f in figs:
         f.view.colormapper.autoscale()
     figs[0].canvas.draw()
+
+
+def _flatten(
+    da: sc.DataArray, horizontal: tuple[str, ...], vertical: tuple[str, ...]
+) -> sc.DataArray:
+    other = [dim for dim in da.dims if dim not in [*horizontal, *vertical]]
+    return (
+        da.transpose([*other, *vertical, *horizontal])
+        .flatten(horizontal, to=" * ".join(horizontal))
+        .flatten(vertical, to=" * ".join(vertical))
+    )
+
+
+class BankViewer(ipw.VBox):
+    def __init__(
+        self,
+        data: sc.DataArray,
+        *,
+        horizontal: Iterable[str],
+        vertical: Iterable[str],
+        instrument: str,
+        figsize: tuple[int, int] = (11, 8),
+        norm: Literal["linear", "log"] | None = None,
+        logc: bool | None = None,
+        **kwargs,
+    ):
+        """GUI to view and mask detector banks.
+
+        Parameters
+        ----------
+        data:
+            DataGroup or DataArray containing detector banks.
+        instrument:
+            Name of the instrument.
+        masks:
+            Dictionary of masks to apply to the data.
+            Keys should match the detector bank names, and inside each bank,
+            the keys should be the mask names.
+            In the case of a single detector bank, the keys should just be the mask
+            names themselves.
+        figsize:
+            Size of the figures in inches (width, height).
+        show_dims:
+            List of dimensions to display. If ``None``, the last two dimensions are
+            displayed.
+        norm:
+            Normalization for the colormap. Can be 'linear' or 'log'. Deprecated, prefer
+            using ``logc`` instead.
+        logc:
+            Boolean indicating whether to use a logarithmic color scale.
+        kwargs:
+            Additional arguments are forwarded to the plotting function.
+        """
+        self._instrument = instrument
+
+        self._original_data = data
+
+        # self.data = _add_missing_coordinates(data)
+
+
+        self.bank_dim_sliders = {}
+
+        if isinstance(horizontal, str):
+            horizontal = [horizontal]
+        if isinstance(vertical, str):
+            vertical = [vertical]
+
+        self.data = _flatten(_add_missing_coordinates(data), horizontal, vertical)
+
+
+        for dim, what in self._dims.items():
+            if what in ("flat", "flatten"):
+                self.data = self.data.flatten(dim)
+
+
+            key: [DimSlider(sizes=self.data[key].sizes, dim=dim) for dim in other_dims]
+            for key in self.data.keys()
+        }
+
+
+
+        self._visible_dims = show_dims
+        if self._visible_dims is None:
+            self._visible_dims = list(self.data.dims)[-2:]
+
+        if len(self._visible_dims) != 2:
+            raise ValueError("Exactly two visible dimensions must be specified.")
+
+        other_dims = [dim for dim in self.data.dims if dim not in self._visible_dims]
+
+        self.bank_dim_sliders = {
+            key: [DimSlider(sizes=self.data[key].sizes, dim=dim) for dim in other_dims]
+            for key in self.data.keys()
+        }
+
+        self.collect_nodes = {
+            key: pp.Node(
+                lambda *args: args,
+                *[pp.widget_node(slider) for slider in self.bank_dim_sliders[key]],
+            )
+            for key in self.data.keys()
+        }
+
+        # We select the individual banks from the data group using separate nodes.
+        # Each bank data is then sliced according to the positions of the dim sliders.
+        self.bank_selection_nodes = {
+            key: pp.Node(lambda dg, key: dg[key], dg=self.data, key=key)
+            for key in self.data.keys()
+        }
+
+        self.apply_masks_nodes = {
+            key: pp.Node(
+                _apply_masks, da=self.bank_selection_nodes[key], masks=self.masks[key]
+            )
+            for key in self.data.keys()
+        }
+        self.slice_data_nodes = {
+            key: pp.Node(
+                _slice_data,
+                da=self.apply_masks_nodes[key],
+                slices=self.collect_nodes[key],
+            )
+            for key in self.data.keys()
+        }
+        self.to_plot_nodes = {
+            key: pp.Node(
+                lambda da: da.transpose(self._visible_dims),
+                da=self.slice_data_nodes[key],
+            )
+            for key in self.data.keys()
+        }
+
+        # There is a significant performance penalty in Matplotlib if we display the
+        # data from the same node on both the 'All detectors' subplots and the
+        # individual bank figures. To avoid this, we have to create separate dim
+        # sliders for the 'All detectors' view. In turn, we need separate nodes in the
+        # node tree below.
+        self.all_dim_sliders = [
+            DimSlider(sizes=self.max_sizes, dim=dim) for dim in other_dims
+        ]
+        self.all_collect_node = pp.Node(
+            lambda *args: args,
+            *[pp.widget_node(slider) for slider in self.all_dim_sliders],
+        )
+        self.all_slice_data_nodes = {
+            key: pp.Node(
+                _slice_data,
+                da=self.apply_masks_nodes[key],
+                slices=self.all_collect_node,
+            )
+            for key in self.data.keys()
+        }
+        self.all_to_plot_nodes = {
+            key: pp.Node(
+                lambda da: da.transpose(self._visible_dims),
+                da=self.all_slice_data_nodes[key],
+            )
+            for key in self.data.keys()
+        }
+
+        nkeys = len(self.data)
+        ncols = min(3, nkeys)
+        nrows = math.ceil(nkeys / ncols)
+        with plt.ioff():
+            self.main_figure = plt.figure(layout="constrained", figsize=figsize)
+        gs = GridSpec(
+            ncols=ncols + 1,
+            nrows=nrows,
+            figure=self.main_figure,
+            width_ratios=[1.0] * ncols + [0.06],
+        )
+        axs = np.array(
+            [
+                self.main_figure.add_subplot(gs[i // ncols, i % ncols])
+                for i in range(nrows * ncols)
+            ]
+        )
+        cax = self.main_figure.add_subplot(gs[:, -1])
+
+        self.subplots = {}
+        self.tab_figs = {}
+        if None not in (logc, norm):
+            raise ValueError("Only one of 'logc' and 'norm' can be specified.")
+        log_norm = {
+            None: False,
+            True: True,
+            False: False,
+            "log": True,
+            "linear": False,
+        }[logc or norm]
+        _kwargs = {
+            **{"hide_log_buttons": True, "autoscale": False, "logc": log_norm},
+            **kwargs,
+        }
+        for i, bank in enumerate(self.data.keys()):
+            self.subplots[bank] = pp.imagefigure(
+                self.all_to_plot_nodes[bank],
+                ax=axs[i],
+                title=bank,
+                cbar=i == nkeys - 1,
+                cax=cax,
+                **_kwargs,
+            )
+            if i % ncols != 0:
+                axs[i].set_ylabel('')
+            if i < (ncols * (nrows - 1)):
+                axs[i].set_xlabel('')
+            axs[i]._bank_explorer_subplot_index = i
+            self.tab_figs[bank] = pp.imagefigure(
+                self.to_plot_nodes[bank],
+                title=bank,
+                cbar=True,
+                # Need to make some horizontal space for the toolbar
+                figsize=(0.96 * figsize[0], figsize[1]),
+                **_kwargs,
+            )
+
+        self.main_figure.canvas.header_visible = False
+        self.main_figure.canvas.mpl_connect('button_press_event', self.switch_to_tab)
+
+        self.tabs = ipw.Tab(
+            layout={'width': f'{figsize[0] * self.main_figure.get_dpi() + 40}px'}
+        )
+        children = [
+            ipw.VBox([_box_of_sliders(self.bank_dim_sliders[key]), f])
+            for key, f in zip(self.data.keys(), self.tab_figs.values(), strict=True)
+        ]
+        if nkeys > 1:
+            children = [
+                ipw.VBox(
+                    [_box_of_sliders(self.all_dim_sliders), self.main_figure.canvas]
+                ),
+                *children,
+            ]
+
+        self.tabs.children = children
+        titles = list(self.data.keys())
+        if nkeys > 1:
+            titles = ["All", *titles]
+        self.tabs.titles = titles
+        self.tabs.observe(self.selected_tab_changed, names='selected_index')
+
+        if masks is not None:
+            self.mask_control = MaskControl(mask_dims=mask_dims)
+            if nkeys == 1:
+                self.mask_control.clear_button.disabled = False
+            self.mask_control.on_clear(self.clear_masks)
+            self.mask_control.on_save(self.save_masks)
+            for f in self.tab_figs.values():
+                f.fig.canvas.mpl_connect('button_press_event', self.toggle_mask)
+        else:
+            self.mask_control = None
+
+        self.color_control = ColorControl(log=log_norm)
+        self.color_control.on_limit_change(self.update_color_range)
+        self.color_control.on_log_toggle(self.toggle_log)
+        self.color_control.on_fit_click(self.fit_cmap_range)
+        vmin, vmax = _find_limits(
+            self.tab_figs.values(), scale="log" if log_norm else "linear"
+        )
+        self.color_control.vmin = vmin
+        self.color_control.vmax = vmax
+
+        top_controls = [self.mask_control or ipw.Label(value=""), self.color_control]
+
+        super().__init__(
+            [
+                ipw.HBox(
+                    top_controls,
+                    layout={
+                        'width': self.tabs.layout.width,
+                        'justify_content': 'space-between',
+                        'align_items': 'center',
+                    },
+                ),
+                self.tabs,
+            ]
+        )
 
 
 class DetectorExplorer(ipw.VBox):
