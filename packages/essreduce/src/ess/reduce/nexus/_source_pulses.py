@@ -53,8 +53,8 @@ class SourcePulseEvidence(StrEnum):
     """A spacing is not a whole number of ticks, or shorter than one tick.
     One tick per pulse."""
     NO_MAJORITY = 'no_majority'
-    """The spacings have no common divisor above one tick, but are mostly not single
-    ticks either, so they are not a 14 Hz source. One tick per pulse."""
+    """Fewer than half of the spacings equal the common divisor of all spacings, so
+    the spacings do not show a regular source. One tick per pulse."""
 
     @property
     def is_contradictory(self) -> bool:
@@ -89,8 +89,10 @@ def derive_source_pulse_pattern(
     - The ticks per pulse are the largest number that all spacings are whole
       multiples of (their greatest common divisor in ticks). A missed pulse, e.g.,
       after a trip, is a multiple of the ticks per pulse and does not change it.
-    - A common divisor of one is a 14 Hz source only if most spacings are single
-      ticks. Otherwise the spacings are unclear: one tick per pulse.
+    - More than half of the spacings must equal the ticks per pulse. Otherwise the
+      spacings are unclear: one tick per pulse. A few irregular pulses, e.g.,
+      single shots, have spacings with an arbitrary common divisor, and would
+      otherwise give an arbitrary number of ticks per pulse.
     - The reference is the newest timestamp.
 
     All timestamps count, so callers choose the window, e.g., the first entries of
@@ -123,15 +125,17 @@ def derive_source_pulse_pattern(
     ):
         return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.OFF_GRID)
     ticks_per_pulse = int(np.gcd.reduce(ticks))
-    if ticks_per_pulse > 1:
-        reference = sc.datetime(int(times[-1]), unit='ns')
+    if 2 * np.count_nonzero(ticks == ticks_per_pulse) <= len(ticks):
         return SourcePulseEstimate(
-            SourcePulsePattern(ticks_per_pulse=ticks_per_pulse, reference=reference),
-            SourcePulseEvidence.CONSISTENT,
+            SourcePulsePattern(), SourcePulseEvidence.NO_MAJORITY
         )
-    if 2 * np.count_nonzero(ticks == 1) > len(ticks):
+    if ticks_per_pulse == 1:
         return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.CONSISTENT)
-    return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.NO_MAJORITY)
+    reference = sc.datetime(int(times[-1]), unit='ns')
+    return SourcePulseEstimate(
+        SourcePulsePattern(ticks_per_pulse=ticks_per_pulse, reference=reference),
+        SourcePulseEvidence.CONSISTENT,
+    )
 
 
 def merge_ticks_to_source_pulses(

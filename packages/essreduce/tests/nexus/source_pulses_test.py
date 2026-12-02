@@ -525,6 +525,18 @@ def test_derive_falls_back_to_one_tick_per_pulse_without_majority_of_single_tick
     assert estimate.pattern.ticks_per_pulse == 1
 
 
+@pytest.mark.parametrize(
+    'spacings', [[2, 3, 2, 3], [4, 6, 10], [14, 28, 42], [2310, 1890, 3024]]
+)
+def test_derive_falls_back_without_majority_of_spacings_equal_to_common_divisor(
+    spacings: list[int],
+) -> None:
+    # E.g., a few isolated pulses, whose spacings share an arbitrary divisor.
+    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, *spacings])))
+    assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
+    assert estimate.pattern.ticks_per_pulse == 1
+
+
 @pytest.mark.parametrize('count', [0, 1, 2, 3])
 def test_derive_falls_back_to_one_tick_per_pulse_with_too_few_spacings(
     count: int,
@@ -561,9 +573,13 @@ def test_derive_with_leading_cached_entry_long_before_the_run() -> None:
     assert_identical(estimate.pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
 
 
-def test_derive_with_leading_cached_entry_off_the_pattern_falls_back() -> None:
-    # The beam restarted on other ticks after the cached entry.
-    times = pv_times([-3 * 3600 * 14 - 5, *(np.arange(5) * 14)])
+@pytest.mark.parametrize('offset', [5, 2, 7])
+def test_derive_with_leading_cached_entry_off_the_pattern_falls_back(
+    offset: int,
+) -> None:
+    # The beam restarted on other ticks after the cached entry. The common divisor
+    # of all spacings is then gcd(offset, 14), which is above one for offset 2 or 7.
+    times = pv_times([-3 * 3600 * 14 - offset, *(np.arange(5) * 14)])
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
     assert estimate.pattern.ticks_per_pulse == 1

@@ -1651,6 +1651,11 @@ def _tick_ns(ticks) -> np.ndarray:
     return FIRST_TICK_NS + (2 * np.asarray(ticks, dtype=np.int64) * 10**9 + 14) // 28
 
 
+def _iso(ns: int) -> str:
+    """ISO 8601 string of ``ns`` since the epoch, as in NXentry/start_time."""
+    return str(np.datetime_as_string(np.datetime64(int(ns), 'ns'), timezone='UTC'))
+
+
 def _write_nx_class(group: h5py.Group, nx_class: str) -> h5py.Group:
     group.attrs['NX_class'] = nx_class
     return group
@@ -1662,11 +1667,17 @@ def _write_time(group: h5py.Group, name: str, ns: np.ndarray) -> None:
 
 
 def write_source_pulse_file(
-    path: Path, *, log_ns: np.ndarray | None, source: bool = True
+    path: Path,
+    *,
+    log_ns: np.ndarray | None,
+    source: bool = True,
+    start_time: str | None = None,
 ) -> Path:
     """NeXus file with one event on each of 28 ticks, and the timing log."""
     with h5py.File(path, 'w') as f:
         entry = _write_nx_class(f.create_group('entry'), 'NXentry')
+        if start_time is not None:
+            entry['start_time'] = start_time
         instrument = _write_nx_class(entry.create_group('instrument'), 'NXinstrument')
         if source:
             nx_source = _write_nx_class(instrument.create_group('source'), 'NXsource')
@@ -1748,19 +1759,53 @@ def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ('log_ns', 'source'),
-    [
-        (None, True),
-        (None, False),
-        (_tick_ns([0]), True),
-        (_tick_ns([0, 1, 5, 7]), True),
-    ],
-    ids=['no-log', 'no-source', 'one-entry', 'no-majority'],
+    [(None, True), (None, False), (_tick_ns([0]), True)],
+    ids=['no-log', 'no-source', 'one-entry'],
 )
-def test_source_pulse_pattern_warns_and_falls_back_to_one_tick_per_pulse(
+def test_source_pulse_pattern_without_enough_log_entries_falls_back_silently(
     tmp_path: Path, log_ns: np.ndarray | None, source: bool
 ) -> None:
+    # Older files have no log. Files recorded without beam on target hold only the
+    # entry cached by the file writer. Warnings are errors in the tests.
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns, source=source)
+    )
+    assert wf.compute(SourcePulsePattern[SampleRun]) == SourcePulsePattern()
+
+
+def test_source_pulse_pattern_without_beam_during_run_falls_back_silently(
+    tmp_path: Path,
+) -> None:
+    # The cached entries precede the run, so no entry is left.
+    log_ns = _tick_ns([-14 * 3600, *range(0, 70, 14)])
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(
+            tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(log_ns[-1] + 1)
+        )
+    )
+    assert wf.compute(SourcePulsePattern[SampleRun]) == SourcePulsePattern()
+
+
+def test_source_pulse_pattern_ignores_log_entries_before_start_time(
+    tmp_path: Path,
+) -> None:
+    # The cached entry is off the pattern of the run. Including it would leave
+    # no majority of spacings equal to their common divisor.
+    log_ns = _tick_ns([-14 * 3600 - 5, *range(0, 70, 14)])
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(
+            tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(FIRST_TICK_NS)
+        )
+    )
+    assert wf.compute(SourcePulsePattern[SampleRun]).ticks_per_pulse == 14
+
+
+def test_source_pulse_pattern_warns_and_falls_back_without_majority(
+    tmp_path: Path,
+) -> None:
+    log_ns = _tick_ns([0, 1, 5, 7])
+    wf = _source_pulse_workflow(
+        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
     with pytest.warns(UserWarning, match='set SourcePulsePattern explicitly'):
         pattern = wf.compute(SourcePulsePattern[SampleRun])

@@ -6,6 +6,7 @@
 import warnings
 from collections.abc import Iterable
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any, Never, TypeVar
 
 import numpy as np
@@ -20,7 +21,6 @@ from scippneutron.metadata import RadiationProbe, SourceType
 
 from . import _nexus_loader as nexus
 from ._source_pulses import (
-    SourcePulseEvidence,
     derive_source_pulse_pattern,
     merge_ticks_to_source_pulses,
 )
@@ -369,12 +369,16 @@ def load_source_pulse_pattern(
 
     Reads only the timestamps of the first entries of :data:`SOURCE_PULSE_LOG`
     and derives the pattern with :func:`ess.reduce.nexus.derive_source_pulse_pattern`.
-    The first entry may be the value cached by the file writer from before the run
-    started. It is still the timestamp of a beam pulse.
+    Entries from before the ``start_time`` of the NXentry are ignored: the file
+    writer stores the value cached from before the run, and its timestamp need not
+    be that of a beam pulse.
 
-    If the log is missing, too short, or does not give a clear pattern, this warns
-    and returns a pattern with a source pulse on every tick. Set
-    :class:`SourcePulsePattern` explicitly in this case.
+    The result is a pattern with a source pulse on every tick if
+
+    - the log is missing or has too few entries, e.g., in older files, or in files
+      recorded without beam on target, or
+    - the timestamps contradict any pattern. This also warns, since the source may
+      have run at a reduced rate. Set :class:`SourcePulsePattern` explicitly then.
 
     Parameters
     ----------
@@ -384,27 +388,32 @@ def load_source_pulse_pattern(
     try:
         with nexus.open_component_group(location, nx_class=snx.NXsource) as source:
             times = source[SOURCE_PULSE_LOG]['time'][: SOURCE_PULSE_LOG_SPACINGS + 1]
-    except (KeyError, ValueError) as err:
-        problem = (
-            f"Cannot read the timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the "
-            f"NXsource ({type(err).__name__}: {err})."
-        )
-    else:
-        estimate = derive_source_pulse_pattern(
-            times.to(unit='ns').values.astype(np.int64)
-        )
-        if estimate.evidence == SourcePulseEvidence.CONSISTENT:
-            return estimate.pattern
-        problem = (
+            start_time = source.parent.parent.get('start_time')
+            start_time = None if start_time is None else start_time[()]
+    except (KeyError, ValueError):
+        return SourcePulsePattern[RunType]()
+    times_ns = times.to(unit='ns').values.astype(np.int64)
+    if start_time is not None:
+        times_ns = times_ns[times_ns >= _datetime_ns(start_time)]
+    estimate = derive_source_pulse_pattern(times_ns)
+    if estimate.evidence.is_contradictory:
+        warnings.warn(
             f"The timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the NXsource give "
-            f"no clear source pulse pattern ({estimate.evidence})."
+            f"no clear source pulse pattern ({estimate.evidence}). Assuming a source "
+            "pulse on every 14 Hz tick. If the source ran at a reduced rate, set "
+            "SourcePulsePattern explicitly.",
+            stacklevel=2,
         )
-    warnings.warn(
-        f"{problem} Assuming a source pulse on every 14 Hz tick. If the source ran at "
-        "a reduced rate, set SourcePulsePattern explicitly.",
-        stacklevel=2,
-    )
-    return SourcePulsePattern[RunType]()
+    return estimate.pattern
+
+
+def _datetime_ns(iso: str) -> int:
+    """Nanoseconds since the epoch of an ISO 8601 date and time, UTC if no zone."""
+    time = datetime.fromisoformat(iso)
+    if time.tzinfo is None:
+        time = time.replace(tzinfo=UTC)
+    utc = time.astimezone(UTC).replace(tzinfo=None)
+    return int(np.datetime64(utc, 'ns').astype(np.int64))
 
 
 def load_multi_nexus_data(
