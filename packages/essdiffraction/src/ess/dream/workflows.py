@@ -30,7 +30,7 @@ from ess.powder.types import (
 )
 from scippneutron.metadata import Software
 
-from ess.reduce.nexus.types import DetectorBankSizes, NeXusName
+from ess.reduce.nexus.types import DetectorBankSizes, NeXusName, SourcePulsePattern
 from ess.reduce.unwrap import GenericUnwrapWorkflow, WavelengthLutMode
 from ess.reduce.workflow import register_workflow
 
@@ -235,6 +235,10 @@ def DreamGeant4Workflow(*, run_norm: RunNormalization, **kwargs) -> sciline.Pipe
             "monitor_bunker": float("inf"),
             "monitor_cave": float("inf"),
         },
+        # GEANT4 simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[SampleRun]: SourcePulsePattern(),
+        SourcePulsePattern[VanadiumRun]: SourcePulsePattern(),
+        SourcePulsePattern[EmptyCanRun]: SourcePulsePattern(),
         # The GEANT4 files do not encode measurement information
         Measurement[SampleRun]: Measurement[SampleRun](title=None),
         Measurement[VanadiumRun]: Measurement[VanadiumRun](title=None),

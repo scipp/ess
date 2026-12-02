@@ -8,6 +8,7 @@ from ess.reduce.nexus.types import (
     NeutronSourcePosition,
     NeXusName,
     RawMonitor,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import fakes
 from ess.reduce.unwrap.types import LookupTableRelativeErrorThreshold, WavelengthMonitor
@@ -55,6 +56,8 @@ def test_instrument_workflow_computes_monitor_wavelength(
         coords={'position': sc.vector([0.0, 0.0, 75.0], unit='m')},
     )
     wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
+    # No run file to read the source pulse pattern from: 14 Hz source.
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[DiskChoppers[SampleRun]] = fakes.psc_choppers()
 
     result = wf.compute(WavelengthMonitor[SampleRun, monitor_type])
