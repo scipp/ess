@@ -28,8 +28,9 @@ class MaskWidget(ipw.HBox):
         self.button = ipw.ToggleButton(
             description=self.name,
             layout={'width': 'max-content'},
+            tooltip=f"({', '.join(dims)})",
         )
-        self.dims = dims
+        # self.dims = dims
         self.delete = ipw.Button(
             icon='times',
             tooltip='Remove mask',
@@ -52,10 +53,16 @@ class EditableMaskWidget(ipw.HBox):
             for dim in dims
         }
         self.add = ipw.Button(
-            description='✅', layout=THIN_BUTTON_STYLE, tooltip='Add mask'
+            icon='check',
+            layout=THIN_BUTTON_STYLE,
+            tooltip='Add mask',
         )
+        self.add.style.button_color = 'lightgreen'
         self.cancel = ipw.Button(
-            description='❌', layout=THIN_BUTTON_STYLE, tooltip='Cancel'
+            icon='times',
+            layout=THIN_BUTTON_STYLE,
+            tooltip='Cancel',
+            button_style='danger',
         )
         super().__init__(
             [self.name, *self.dims.values(), self.add, self.cancel],
@@ -75,7 +82,7 @@ class EditableMaskWidget(ipw.HBox):
 class MaskControl(ipw.HBox):
     def __init__(
         self,
-        masks: Iterable[str],
+        masks: dict[str, Iterable[str]],
         dims: Iterable[str],
         on_add_mask: Callable,
         on_remove_mask: Callable,
@@ -85,13 +92,22 @@ class MaskControl(ipw.HBox):
 
         Parameters
         ----------
+        masks:
+            Dictionary mapping mask names to their associated dimensions.
+        dims:
+            Iterable of all possible dimensions.
+        on_add_mask:
+            Callback function to be called when a new mask is added.
+        on_remove_mask:
+            Callback function to be called when a mask is removed.
         """
         self.dims = dims
         self.on_add_mask = on_add_mask
         self.on_remove_mask = on_remove_mask
 
         self.masks = {
-            name: MaskWidget(name, dims, on_delete=self.remove_mask) for name in masks
+            name: MaskWidget(name, mdims, on_delete=self.remove_mask)
+            for name, mdims in masks.items()
         }
         for widget in self.masks.values():
             widget.button.observe(self.sync, names='value')
@@ -144,8 +160,9 @@ class MaskControl(ipw.HBox):
                 # self.save_button,
             ],
             layout={
-                'border': '1px solid black',
-                'padding': '0px 10px 0px 10px',
+                "width": "60em"
+                # 'border': '1px solid black',
+                # 'padding': '0px 10px 0px 10px',
                 # 'flex': '1 1 0%',
                 # 'flex_flow': 'row wrap',
                 # 'min_width': '0',
@@ -196,7 +213,6 @@ class MaskControl(ipw.HBox):
             dims=self._new_mask_widget.selected_dims,
             on_delete=self.remove_mask,
         )
-        print(f"Adding new mask: {name}", new_mask.dims)
         new_mask.button.observe(self.sync, names='value')
         self.masks[name] = new_mask
         self.children = [self.label, *self.masks.values(), self.add_new_mask_button]
@@ -225,20 +241,22 @@ class ColorControl(ipw.HBox):
         """
         self._vmin = ipw.Text(
             description='Min:',
-            layout={'width': '130px'},
+            layout={'width': '100px'},
             style={"description_width": 'initial'},
             continuous_update=False,
         )
         self._vmax = ipw.Text(
             description='Max:',
-            layout={'width': '130px'},
+            layout={'width': '100px'},
             style={"description_width": 'initial'},
             continuous_update=False,
         )
         self.log_button = ipw.ToggleButton(
             description="log", layout=BUTTON_STYLE, value=log
         )
-        self.fit_button = ipw.Button(description="fit", layout=BUTTON_STYLE)
+        self.fit_button = ipw.Button(
+            icon="arrows-alt-v", tooltip="Autoscale", layout=THIN_BUTTON_STYLE
+        )
 
         super().__init__(
             [
@@ -419,14 +437,14 @@ def _apply_masks(da: sc.DataArray, masks: dict[str, sc.Variable]) -> sc.DataArra
     return da.assign_masks(masks)
 
 
-def _box_of_sliders(sliders: list[DimSlider]) -> ipw.HBox:
-    return ipw.HBox(
-        [
-            widget
-            for dslider in sliders
-            for widget in (dslider, ipw.HTML('<div style="width: 20px;"></div>'))
-        ]
-    )
+# def _box_of_sliders(sliders: list[DimSlider]) -> ipw.HBox:
+#     return ipw.HBox(
+#         [
+#             widget
+#             for dslider in sliders
+#             for widget in (dslider, ipw.HTML('<div style="width: 20px;"></div>'))
+#         ]
+#     )
 
 
 def _find_closest(a: np.ndarray, x: float) -> int:
@@ -562,7 +580,7 @@ class MaskEditor(ipw.VBox):
         # children = , self.fig]
 
         self.mask_control = MaskControl(
-            masks=self.masks.keys(),
+            masks={name: mask.dims for name, mask in self.masks.items()},
             dims=self.data.dims,
             on_add_mask=self.add_new_mask,
             on_remove_mask=self.remove_mask,
@@ -588,20 +606,26 @@ class MaskEditor(ipw.VBox):
         # top_controls = [self.mask_control or ipw.Label(value=""), self.color_control]
         fig_box = ipw.VBox([self.fig])
 
-        super().__init__(
-            [
-                ipw.HBox(
-                    [self.mask_control, self.color_control],
-                    layout={
-                        'width': fig_box.layout.width,
-                        'justify_content': 'space-between',
-                        'align_items': 'center',
-                    },
-                ),
-                _box_of_sliders(self.dim_sliders.values()),
-                fig_box,
-            ]
+        list_of_sliders = list(self.dim_sliders.values())
+        box_children = [
+            list_of_sliders[0] if len(list_of_sliders) > 0 else ipw.Label(value=""),
+            list_of_sliders[1] if len(list_of_sliders) > 1 else ipw.Label(value=""),
+            self.color_control,
+        ]
+        for i in range(2, len(list_of_sliders)):
+            box_children.append(list_of_sliders[i])
+
+        sliders_and_color_box = ipw.GridBox(
+            children=box_children,
+            layout={
+                "width": '87em',
+                "grid_template_columns": '32% 32% 32%',
+                "grid_template_rows": 'auto ' * (len(box_children) // 3 + 1),
+                "grid_gap": '1px 2%',
+            },
         )
+
+        super().__init__([self.mask_control, sliders_and_color_box, fig_box])
 
     def update_colormapper_norm(self) -> None:
         """
@@ -650,7 +674,7 @@ class MaskEditor(ipw.VBox):
         Fit the color map range (vmin and vmax) to the data for all current figures.
         """
         vmin, vmax = _find_limits(
-            [self.fig], scale="log" if self.color_control.log_button.value else "linear"
+            self.fig, scale="log" if self.color_control.log_button.value else "linear"
         )
         current_vmax = self.color_control.vmax
         if current_vmax is None:
