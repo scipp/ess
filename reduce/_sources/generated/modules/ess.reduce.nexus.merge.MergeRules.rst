@@ -30,5 +30,6 @@ ess.reduce.nexus.merge.MergeRules
    
       ~MergeRules.ignore
       ~MergeRules.rules
+      ~MergeRules.strip_padding
    
    

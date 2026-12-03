@@ -12,6 +12,8 @@ ess.reduce.nexus.workflow
    
       origin
       no_offset
+      SOURCE_PULSE_LOG
+      SOURCE_PULSE_LOG_SPACINGS
    
    
 
@@ -28,6 +30,7 @@ ess.reduce.nexus.workflow
       assemble_detector_data
       assemble_monitor_data
       component_spec_by_name
+      compute_detector_pixel_positions
       compute_dynamic_position
       compute_neutron_source_position
       compute_position
@@ -49,6 +52,8 @@ ess.reduce.nexus.workflow
       load_nexus_sample
       load_proton_charge
       load_source_metadata_from_nexus
+      load_source_pulse_pattern
+      merge_nexus_data_ticks_to_source_pulses
       multi_component_spec
       multi_data_spec
       no_detector_position_offset

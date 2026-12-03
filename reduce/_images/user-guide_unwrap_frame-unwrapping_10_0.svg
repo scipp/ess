@@ -7,190 +7,190 @@
 <svg width="1406pt" height="378pt"
  viewBox="0.00 0.00 1406.00 378.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 374.25)">
-<polygon fill="white" stroke="none" points="-4,4 -4,-374.25 1402.45,-374.25 1402.45,4 -4,4"/>
+<polygon fill="white" stroke="none" points="-4,4 -4,-374.25 1402.31,-374.25 1402.31,4 -4,4"/>
 <!-- DiskChoppers[SampleRun] -->
 <g id="node1" class="node">
 <title>DiskChoppers[SampleRun]</title>
-<polygon fill="none" stroke="black" points="811.95,-370.25 603.95,-370.25 603.95,-345 811.95,-345 811.95,-370.25"/>
-<text xml:space="preserve" text-anchor="start" x="611.95" y="-352.95" font-family="Times,serif" font-size="14.00">DiskChoppers[SampleRun]</text>
+<polygon fill="none" stroke="black" points="822.81,-370.25 614.81,-370.25 614.81,-345 822.81,-345 822.81,-370.25"/>
+<text xml:space="preserve" text-anchor="start" x="622.81" y="-352.95" font-family="Times,serif" font-size="14.00">DiskChoppers[SampleRun]</text>
 </g>
 <!-- ActiveDiskChoppers[SampleRun] -->
 <g id="node2" class="node">
 <title>ActiveDiskChoppers[SampleRun]</title>
-<polygon fill="none" stroke="black" points="834.07,-309 581.82,-309 581.82,-276 834.07,-276 834.07,-309"/>
-<text xml:space="preserve" text-anchor="start" x="589.82" y="-292.7" font-family="Times,serif" font-size="14.00">ActiveDiskChoppers[SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="641.2" y="-281.55" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="661.45" y="-281.55" font-family="Times,serif" font-style="italic" font-size="11.00">get_active_choppers</text>
+<polygon fill="none" stroke="black" points="844.93,-309 592.68,-309 592.68,-276 844.93,-276 844.93,-309"/>
+<text xml:space="preserve" text-anchor="start" x="600.68" y="-292.7" font-family="Times,serif" font-size="14.00">ActiveDiskChoppers[SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="652.06" y="-281.55" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="672.31" y="-281.55" font-family="Times,serif" font-style="italic" font-size="11.00">get_active_choppers</text>
 </g>
 <!-- DiskChoppers[SampleRun]&#45;&gt;ActiveDiskChoppers[SampleRun] -->
 <g id="edge1" class="edge">
 <title>DiskChoppers[SampleRun]&#45;&gt;ActiveDiskChoppers[SampleRun]</title>
-<path fill="none" stroke="black" d="M707.95,-344.75C707.95,-337.95 707.95,-329.13 707.95,-320.72"/>
-<polygon fill="black" stroke="black" points="711.45,-320.89 707.95,-310.89 704.45,-320.89 711.45,-320.89"/>
+<path fill="none" stroke="black" d="M718.81,-344.75C718.81,-337.95 718.81,-329.13 718.81,-320.72"/>
+<polygon fill="black" stroke="black" points="722.31,-320.89 718.81,-310.89 715.31,-320.89 722.31,-320.89"/>
 </g>
 <!-- FrameCompatibleDiskChoppers[SampleRun] -->
 <g id="node5" class="node">
 <title>FrameCompatibleDiskChoppers[SampleRun]</title>
-<polygon fill="none" stroke="black" points="780.07,-171 443.82,-171 443.82,-138 780.07,-138 780.07,-171"/>
-<text xml:space="preserve" text-anchor="start" x="451.82" y="-154.7" font-family="Times,serif" font-size="14.00">FrameCompatibleDiskChoppers[SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="510.32" y="-143.55" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="530.57" y="-143.55" font-family="Times,serif" font-style="italic" font-size="11.00">close_non_synced_disk_choppers</text>
+<polygon fill="none" stroke="black" points="779.93,-171 443.68,-171 443.68,-138 779.93,-138 779.93,-171"/>
+<text xml:space="preserve" text-anchor="start" x="451.68" y="-154.7" font-family="Times,serif" font-size="14.00">FrameCompatibleDiskChoppers[SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="510.18" y="-143.55" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="530.43" y="-143.55" font-family="Times,serif" font-style="italic" font-size="11.00">close_non_synced_disk_choppers</text>
 </g>
 <!-- ActiveDiskChoppers[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun] -->
 <g id="edge7" class="edge">
 <title>ActiveDiskChoppers[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun]</title>
-<path fill="none" stroke="black" d="M663.57,-275.7C647.18,-267.58 630.13,-255.97 619.95,-240 609.13,-223.04 607.57,-200.14 608.48,-182.46"/>
-<polygon fill="black" stroke="black" points="611.95,-182.96 609.29,-172.7 604.97,-182.38 611.95,-182.96"/>
+<path fill="none" stroke="black" d="M665.9,-275.57C648.46,-267.67 630.74,-256.23 619.81,-240 608.57,-223.32 607.04,-200.4 608.07,-182.64"/>
+<polygon fill="black" stroke="black" points="611.54,-183.09 608.96,-172.82 604.57,-182.46 611.54,-183.09"/>
 </g>
 <!-- PulseStride[SampleRun] -->
 <g id="node8" class="node">
 <title>PulseStride[SampleRun]</title>
-<polygon fill="none" stroke="black" points="852.82,-240 623.07,-240 623.07,-207 852.82,-207 852.82,-240"/>
-<text xml:space="preserve" text-anchor="start" x="650.2" y="-223.7" font-family="Times,serif" font-size="14.00">PulseStride[SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="631.07" y="-212.55" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="651.32" y="-212.55" font-family="Times,serif" font-style="italic" font-size="11.00">guess_pulse_stride_from_choppers</text>
+<polygon fill="none" stroke="black" points="852.68,-240 622.93,-240 622.93,-207 852.68,-207 852.68,-240"/>
+<text xml:space="preserve" text-anchor="start" x="650.06" y="-223.7" font-family="Times,serif" font-size="14.00">PulseStride[SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="630.93" y="-212.55" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="651.18" y="-212.55" font-family="Times,serif" font-style="italic" font-size="11.00">guess_pulse_stride_from_choppers</text>
 </g>
 <!-- ActiveDiskChoppers[SampleRun]&#45;&gt;PulseStride[SampleRun] -->
 <g id="edge16" class="edge">
 <title>ActiveDiskChoppers[SampleRun]&#45;&gt;PulseStride[SampleRun]</title>
-<path fill="none" stroke="black" d="M715.05,-275.62C718.38,-268.2 722.43,-259.15 726.19,-250.75"/>
-<polygon fill="black" stroke="black" points="729.38,-252.2 730.27,-241.65 722.99,-249.34 729.38,-252.2"/>
+<path fill="none" stroke="black" d="M723.31,-275.62C725.37,-268.36 727.87,-259.56 730.2,-251.32"/>
+<polygon fill="black" stroke="black" points="733.56,-252.3 732.93,-241.72 726.83,-250.39 733.56,-252.3"/>
 </g>
-<!-- PulsePeriod -->
+<!-- PulsePeriod[SampleRun] -->
 <g id="node3" class="node">
-<title>PulsePeriod</title>
-<polygon fill="none" stroke="black" points="514.32,-305.12 413.57,-305.12 413.57,-279.88 514.32,-279.88 514.32,-305.12"/>
-<text xml:space="preserve" text-anchor="start" x="421.57" y="-287.82" font-family="Times,serif" font-size="14.00">PulsePeriod</text>
+<title>PulsePeriod[SampleRun]</title>
+<polygon fill="none" stroke="black" points="548.31,-305.12 355.31,-305.12 355.31,-279.88 548.31,-279.88 548.31,-305.12"/>
+<text xml:space="preserve" text-anchor="start" x="363.31" y="-287.82" font-family="Times,serif" font-size="14.00">PulsePeriod[SampleRun]</text>
 </g>
 <!-- ChopperFrameSequence[SampleRun] -->
 <g id="node4" class="node">
 <title>ChopperFrameSequence[SampleRun]</title>
-<polygon fill="none" stroke="black" points="664.2,-102 379.7,-102 379.7,-69 664.2,-69 664.2,-102"/>
-<text xml:space="preserve" text-anchor="start" x="387.7" y="-85.7" font-family="Times,serif" font-size="14.00">ChopperFrameSequence[SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="439.82" y="-74.55" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="460.07" y="-74.55" font-family="Times,serif" font-style="italic" font-size="11.00">compute_frame_sequence</text>
+<polygon fill="none" stroke="black" points="664.06,-102 379.56,-102 379.56,-69 664.06,-69 664.06,-102"/>
+<text xml:space="preserve" text-anchor="start" x="387.56" y="-85.7" font-family="Times,serif" font-size="14.00">ChopperFrameSequence[SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="439.68" y="-74.55" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="459.93" y="-74.55" font-family="Times,serif" font-style="italic" font-size="11.00">compute_frame_sequence</text>
 </g>
-<!-- PulsePeriod&#45;&gt;ChopperFrameSequence[SampleRun] -->
+<!-- PulsePeriod[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun] -->
 <g id="edge2" class="edge">
-<title>PulsePeriod&#45;&gt;ChopperFrameSequence[SampleRun]</title>
-<path fill="none" stroke="black" d="M457.4,-279.46C443.63,-252.36 415,-185.24 440.95,-138 447.78,-125.55 459.04,-115.69 471.02,-108.06"/>
-<polygon fill="black" stroke="black" points="472.53,-111.24 479.41,-103.18 469.01,-105.19 472.53,-111.24"/>
+<title>PulsePeriod[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun]</title>
+<path fill="none" stroke="black" d="M446.77,-279.4C436.27,-252.18 415.09,-184.84 440.81,-138 447.65,-125.55 458.91,-115.69 470.89,-108.06"/>
+<polygon fill="black" stroke="black" points="472.39,-111.24 479.27,-103.18 468.87,-105.19 472.39,-111.24"/>
 </g>
-<!-- PulsePeriod&#45;&gt;FrameCompatibleDiskChoppers[SampleRun] -->
+<!-- PulsePeriod[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun] -->
 <g id="edge8" class="edge">
-<title>PulsePeriod&#45;&gt;FrameCompatibleDiskChoppers[SampleRun]</title>
-<path fill="none" stroke="black" d="M477.08,-279.43C501.52,-256.97 554.39,-208.39 586.19,-179.16"/>
-<polygon fill="black" stroke="black" points="588.45,-181.84 593.45,-172.5 583.72,-176.69 588.45,-181.84"/>
+<title>PulsePeriod[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun]</title>
+<path fill="none" stroke="black" d="M466.01,-279.43C492.55,-256.87 550.08,-207.97 584.41,-178.79"/>
+<polygon fill="black" stroke="black" points="586.51,-181.6 591.86,-172.45 581.98,-176.26 586.51,-181.6"/>
 </g>
-<!-- PulsePeriod&#45;&gt;PulseStride[SampleRun] -->
+<!-- PulsePeriod[SampleRun]&#45;&gt;PulseStride[SampleRun] -->
 <g id="edge17" class="edge">
-<title>PulsePeriod&#45;&gt;PulseStride[SampleRun]</title>
-<path fill="none" stroke="black" d="M513.25,-279.44C554.47,-269.36 613.97,-254.82 661.38,-243.22"/>
-<polygon fill="black" stroke="black" points="662.19,-246.63 671.07,-240.85 660.52,-239.83 662.19,-246.63"/>
+<title>PulsePeriod[SampleRun]&#45;&gt;PulseStride[SampleRun]</title>
+<path fill="none" stroke="black" d="M503.27,-279.44C546.48,-269.32 608.93,-254.69 658.52,-243.07"/>
+<polygon fill="black" stroke="black" points="659.13,-246.53 668.07,-240.84 657.53,-239.71 659.13,-246.53"/>
 </g>
 <!-- LookupTable[SampleRun, NXdetector] -->
 <g id="node11" class="node">
 <title>LookupTable[SampleRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="994.45,-33 705.45,-33 705.45,0 994.45,0 994.45,-33"/>
-<text xml:space="preserve" text-anchor="start" x="713.45" y="-16.7" font-family="Times,serif" font-size="14.00">LookupTable[SampleRun, NXdetector]</text>
-<text xml:space="preserve" text-anchor="start" x="736.32" y="-5.55" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="756.57" y="-5.55" font-family="Times,serif" font-style="italic" font-size="11.00">make_wavelength_lut_from_polygons</text>
+<polygon fill="none" stroke="black" points="994.31,-33 705.31,-33 705.31,0 994.31,0 994.31,-33"/>
+<text xml:space="preserve" text-anchor="start" x="713.31" y="-16.7" font-family="Times,serif" font-size="14.00">LookupTable[SampleRun, NXdetector]</text>
+<text xml:space="preserve" text-anchor="start" x="736.18" y="-5.55" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="756.43" y="-5.55" font-family="Times,serif" font-style="italic" font-size="11.00">make_wavelength_lut_from_polygons</text>
 </g>
-<!-- PulsePeriod&#45;&gt;LookupTable[SampleRun, NXdetector] -->
+<!-- PulsePeriod[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge13" class="edge">
-<title>PulsePeriod&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M413.08,-291.17C275.18,-288.55 -88.39,-269.34 19.95,-138 62.17,-86.81 465.14,-47.42 693.67,-28.98"/>
-<polygon fill="black" stroke="black" points="693.89,-32.48 703.58,-28.19 693.34,-25.5 693.89,-32.48"/>
+<title>PulsePeriod[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
+<path fill="none" stroke="black" d="M354.87,-289.13C200.37,-281.92 -75.09,-253.05 19.81,-138 62.03,-86.81 465,-47.42 693.53,-28.98"/>
+<polygon fill="black" stroke="black" points="693.76,-32.48 703.45,-28.19 693.2,-25.5 693.76,-32.48"/>
 </g>
 <!-- ChopperFrameSequence[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge15" class="edge">
 <title>ChopperFrameSequence[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M600.09,-68.54C648.36,-58.68 710.45,-46 760.65,-35.74"/>
-<polygon fill="black" stroke="black" points="761.25,-39.19 770.35,-33.76 759.85,-32.33 761.25,-39.19"/>
+<path fill="none" stroke="black" d="M599.96,-68.54C648.22,-58.68 710.31,-46 760.52,-35.74"/>
+<polygon fill="black" stroke="black" points="761.11,-39.19 770.21,-33.76 759.71,-32.33 761.11,-39.19"/>
 </g>
 <!-- FrameCompatibleDiskChoppers[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun] -->
 <g id="edge3" class="edge">
 <title>FrameCompatibleDiskChoppers[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun]</title>
-<path fill="none" stroke="black" d="M590.62,-137.62C579.27,-129.17 565.11,-118.63 552.6,-109.32"/>
-<polygon fill="black" stroke="black" points="554.76,-106.56 544.65,-103.4 550.58,-112.18 554.76,-106.56"/>
+<path fill="none" stroke="black" d="M590.48,-137.62C579.13,-129.17 564.97,-118.63 552.47,-109.32"/>
+<polygon fill="black" stroke="black" points="554.62,-106.56 544.51,-103.4 550.44,-112.18 554.62,-106.56"/>
 </g>
 <!-- NeutronSourcePosition[SampleRun] -->
 <g id="node6" class="node">
 <title>NeutronSourcePosition[SampleRun]</title>
-<polygon fill="none" stroke="black" points="296.95,-167.12 22.95,-167.12 22.95,-141.88 296.95,-141.88 296.95,-167.12"/>
-<text xml:space="preserve" text-anchor="start" x="30.95" y="-149.82" font-family="Times,serif" font-size="14.00">NeutronSourcePosition[SampleRun]</text>
+<polygon fill="none" stroke="black" points="296.81,-167.12 22.81,-167.12 22.81,-141.88 296.81,-141.88 296.81,-167.12"/>
+<text xml:space="preserve" text-anchor="start" x="30.81" y="-149.82" font-family="Times,serif" font-size="14.00">NeutronSourcePosition[SampleRun]</text>
 </g>
 <!-- NeutronSourcePosition[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun] -->
 <g id="edge4" class="edge">
 <title>NeutronSourcePosition[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun]</title>
-<path fill="none" stroke="black" d="M225.08,-141.44C280.58,-131.17 361.14,-116.26 424.35,-104.56"/>
-<polygon fill="black" stroke="black" points="424.85,-108.03 434.05,-102.77 423.58,-101.15 424.85,-108.03"/>
+<path fill="none" stroke="black" d="M224.95,-141.44C280.44,-131.17 361.01,-116.26 424.21,-104.56"/>
+<polygon fill="black" stroke="black" points="424.71,-108.03 433.91,-102.77 423.44,-101.15 424.71,-108.03"/>
 </g>
 <!-- SourceBounds -->
 <g id="node7" class="node">
 <title>SourceBounds</title>
-<polygon fill="none" stroke="black" points="422.32,-167.12 303.57,-167.12 303.57,-141.88 422.32,-141.88 422.32,-167.12"/>
-<text xml:space="preserve" text-anchor="start" x="311.57" y="-149.82" font-family="Times,serif" font-size="14.00">SourceBounds</text>
+<polygon fill="none" stroke="black" points="422.18,-167.12 303.43,-167.12 303.43,-141.88 422.18,-141.88 422.18,-167.12"/>
+<text xml:space="preserve" text-anchor="start" x="311.43" y="-149.82" font-family="Times,serif" font-size="14.00">SourceBounds</text>
 </g>
 <!-- SourceBounds&#45;&gt;ChopperFrameSequence[SampleRun] -->
 <g id="edge5" class="edge">
 <title>SourceBounds&#45;&gt;ChopperFrameSequence[SampleRun]</title>
-<path fill="none" stroke="black" d="M391.37,-141.52C414.24,-131.89 446.89,-118.13 473.81,-106.78"/>
-<polygon fill="black" stroke="black" points="474.95,-110.1 482.8,-102.99 472.23,-103.65 474.95,-110.1"/>
+<path fill="none" stroke="black" d="M391.24,-141.52C414.1,-131.89 446.75,-118.13 473.68,-106.78"/>
+<polygon fill="black" stroke="black" points="474.81,-110.1 482.67,-102.99 472.09,-103.65 474.81,-110.1"/>
 </g>
 <!-- PulseStride[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun] -->
 <g id="edge6" class="edge">
 <title>PulseStride[SampleRun]&#45;&gt;ChopperFrameSequence[SampleRun]</title>
-<path fill="none" stroke="black" d="M756.87,-206.74C776.05,-188.87 800.57,-159.44 782.95,-138 768.01,-119.84 723.67,-107.97 675.68,-100.27"/>
-<polygon fill="black" stroke="black" points="676.32,-96.83 665.9,-98.78 675.26,-103.75 676.32,-96.83"/>
+<path fill="none" stroke="black" d="M756.74,-206.74C775.91,-188.87 800.43,-159.44 782.81,-138 767.88,-119.84 723.54,-107.97 675.54,-100.27"/>
+<polygon fill="black" stroke="black" points="676.18,-96.83 665.77,-98.78 675.12,-103.75 676.18,-96.83"/>
 </g>
 <!-- PulseStride[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun] -->
 <g id="edge9" class="edge">
 <title>PulseStride[SampleRun]&#45;&gt;FrameCompatibleDiskChoppers[SampleRun]</title>
-<path fill="none" stroke="black" d="M708.08,-206.62C691.34,-197.72 670.22,-186.49 652.05,-176.83"/>
-<polygon fill="black" stroke="black" points="653.84,-173.81 643.36,-172.21 650.55,-179.99 653.84,-173.81"/>
+<path fill="none" stroke="black" d="M707.95,-206.62C691.2,-197.72 670.09,-186.49 651.92,-176.83"/>
+<polygon fill="black" stroke="black" points="653.7,-173.81 643.23,-172.21 650.41,-179.99 653.7,-173.81"/>
 </g>
 <!-- PulseStride[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge14" class="edge">
 <title>PulseStride[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M759.48,-206.61C770.49,-197.4 783.17,-184.88 790.95,-171 813.66,-130.46 795.17,-111.51 813.95,-69 818.02,-59.78 823.84,-50.5 829.62,-42.41"/>
-<polygon fill="black" stroke="black" points="832.41,-44.53 835.62,-34.43 826.82,-40.32 832.41,-44.53"/>
+<path fill="none" stroke="black" d="M759.35,-206.61C770.35,-197.4 783.03,-184.88 790.81,-171 813.53,-130.46 795.03,-111.51 813.81,-69 817.88,-59.78 823.71,-50.5 829.49,-42.41"/>
+<polygon fill="black" stroke="black" points="832.28,-44.53 835.49,-34.43 826.68,-40.32 832.28,-44.53"/>
 </g>
 <!-- DistanceResolution -->
 <g id="node9" class="node">
 <title>DistanceResolution</title>
-<polygon fill="none" stroke="black" points="970.95,-98.12 816.95,-98.12 816.95,-72.88 970.95,-72.88 970.95,-98.12"/>
-<text xml:space="preserve" text-anchor="start" x="824.95" y="-80.83" font-family="Times,serif" font-size="14.00">DistanceResolution</text>
+<polygon fill="none" stroke="black" points="970.81,-98.12 816.81,-98.12 816.81,-72.88 970.81,-72.88 970.81,-98.12"/>
+<text xml:space="preserve" text-anchor="start" x="824.81" y="-80.83" font-family="Times,serif" font-size="14.00">DistanceResolution</text>
 </g>
 <!-- DistanceResolution&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge11" class="edge">
 <title>DistanceResolution&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M886.08,-72.52C880.61,-64.19 873.12,-52.79 866.37,-42.52"/>
-<polygon fill="black" stroke="black" points="869.47,-40.86 861.06,-34.42 863.62,-44.7 869.47,-40.86"/>
+<path fill="none" stroke="black" d="M885.94,-72.52C880.47,-64.19 872.98,-52.79 866.24,-42.52"/>
+<polygon fill="black" stroke="black" points="869.34,-40.86 860.92,-34.42 863.49,-44.7 869.34,-40.86"/>
 </g>
 <!-- LtotalRange[SampleRun, NXdetector] -->
 <g id="node10" class="node">
 <title>LtotalRange[SampleRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="1263.95,-98.12 977.95,-98.12 977.95,-72.88 1263.95,-72.88 1263.95,-98.12"/>
-<text xml:space="preserve" text-anchor="start" x="985.95" y="-80.83" font-family="Times,serif" font-size="14.00">LtotalRange[SampleRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="1263.81,-98.12 977.81,-98.12 977.81,-72.88 1263.81,-72.88 1263.81,-98.12"/>
+<text xml:space="preserve" text-anchor="start" x="985.81" y="-80.83" font-family="Times,serif" font-size="14.00">LtotalRange[SampleRun, NXdetector]</text>
 </g>
 <!-- LtotalRange[SampleRun, NXdetector]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge10" class="edge">
 <title>LtotalRange[SampleRun, NXdetector]&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M1072.18,-72.44C1031.41,-62.36 972.56,-47.82 925.67,-36.22"/>
-<polygon fill="black" stroke="black" points="926.65,-32.86 916.1,-33.86 924.97,-39.65 926.65,-32.86"/>
+<path fill="none" stroke="black" d="M1072.05,-72.44C1031.28,-62.36 972.43,-47.82 925.53,-36.22"/>
+<polygon fill="black" stroke="black" points="926.51,-32.86 915.97,-33.86 924.83,-39.65 926.51,-32.86"/>
 </g>
 <!-- TimeResolution -->
 <g id="node12" class="node">
 <title>TimeResolution</title>
-<polygon fill="none" stroke="black" points="1398.45,-98.12 1271.45,-98.12 1271.45,-72.88 1398.45,-72.88 1398.45,-98.12"/>
-<text xml:space="preserve" text-anchor="start" x="1279.45" y="-80.83" font-family="Times,serif" font-size="14.00">TimeResolution</text>
+<polygon fill="none" stroke="black" points="1398.31,-98.12 1271.31,-98.12 1271.31,-72.88 1398.31,-72.88 1398.31,-98.12"/>
+<text xml:space="preserve" text-anchor="start" x="1279.31" y="-80.83" font-family="Times,serif" font-size="14.00">TimeResolution</text>
 </g>
 <!-- TimeResolution&#45;&gt;LookupTable[SampleRun, NXdetector] -->
 <g id="edge12" class="edge">
 <title>TimeResolution&#45;&gt;LookupTable[SampleRun, NXdetector]</title>
-<path fill="none" stroke="black" d="M1285.3,-72.41C1279.47,-71.17 1273.59,-70 1267.95,-69 1181.64,-53.74 1084.52,-41.48 1005.63,-32.76"/>
-<polygon fill="black" stroke="black" points="1006.45,-29.33 996.13,-31.72 1005.69,-36.29 1006.45,-29.33"/>
+<path fill="none" stroke="black" d="M1285.17,-72.41C1279.34,-71.17 1273.45,-70 1267.81,-69 1181.51,-53.74 1084.38,-41.48 1005.49,-32.76"/>
+<polygon fill="black" stroke="black" points="1006.31,-29.33 995.99,-31.72 1005.55,-36.29 1006.31,-29.33"/>
 </g>
 </g>
 </svg>

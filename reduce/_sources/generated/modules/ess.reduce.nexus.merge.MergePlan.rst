@@ -30,5 +30,6 @@ ess.reduce.nexus.merge.MergePlan
       ~MergePlan.files
       ~MergePlan.issues
       ~MergePlan.stamps
+      ~MergePlan.strip_padding
    
    

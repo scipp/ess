@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../../_static/documentation_options.js?v=a0d4136d"></script>
+    <script src="../../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -492,7 +492,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -993,6 +993,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">MonitorType</span><span class="p">,</span>
     <span class="n">NeutronSourcePosition</span><span class="p">,</span>
     <span class="n">RunType</span><span class="p">,</span>
+    <span class="n">SourcePulsePattern</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.types</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">DetectorLtotal</span><span class="p">,</span>
@@ -1124,10 +1125,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">smaller if the pulse period is not an integer multiple of the time resolution.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
-<span class="n">PulsePeriod</span> <span class="o">=</span> <span class="n">NewType</span><span class="p">(</span><span class="s2">&quot;PulsePeriod&quot;</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">)</span>
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Period of the source pulses, i.e., time between consecutive pulse starts.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="PulsePeriod">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.PulsePeriod.html#ess.reduce.unwrap.lut.PulsePeriod">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PulsePeriod</span><span class="p">(</span><span class="n">sl</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Period of the source pulses, i.e., time between consecutive pulse starts.</span>
+
+<span class="sd">    Derived from :class:`ess.reduce.nexus.types.SourcePulsePattern` by default.</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
+
 
 
 <div class="viewcode-block" id="PulseStride">
@@ -1302,7 +1309,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ltotal_range</span><span class="p">:</span> <span class="n">LtotalRange</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">],</span>
     <span class="n">distance_resolution</span><span class="p">:</span> <span class="n">DistanceResolution</span><span class="p">,</span>
     <span class="n">time_resolution</span><span class="p">:</span> <span class="n">TimeResolution</span><span class="p">,</span>
-    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">,</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">pulse_stride</span><span class="p">:</span> <span class="n">PulseStride</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LookupTable</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -1539,7 +1546,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.close_non_synced_disk_choppers.html#ess.reduce.unwrap.lut.close_non_synced_disk_choppers">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">close_non_synced_disk_choppers</span><span class="p">(</span>
     <span class="n">choppers</span><span class="p">:</span> <span class="n">ActiveDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
-    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">,</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">pulse_stride</span><span class="p">:</span> <span class="n">PulseStride</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FrameCompatibleDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
@@ -1597,6 +1604,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">choppers</span><span class="p">:</span> <span class="n">FrameCompatibleDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">source_position</span><span class="p">:</span> <span class="n">NeutronSourcePosition</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">neutrons</span><span class="p">:</span> <span class="n">NumberOfSimulatedNeutrons</span><span class="p">,</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">pulse_stride</span><span class="p">:</span> <span class="n">PulseStride</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">seed</span><span class="p">:</span> <span class="n">SimulationSeed</span><span class="p">,</span>
     <span class="n">facility</span><span class="p">:</span> <span class="n">SimulationFacility</span><span class="p">,</span>
@@ -1618,6 +1626,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Must be in the same coordinate system as the choppers&#39; axle positions.</span>
 <span class="sd">    neutrons:</span>
 <span class="sd">        Number of neutrons to simulate.</span>
+<span class="sd">    pulse_period:</span>
+<span class="sd">        Period of the source pulses, i.e., time between consecutive pulse starts.</span>
 <span class="sd">    pulse_stride:</span>
 <span class="sd">        The pulse strinde; we need to simulate at least enough pulses to cover the</span>
 <span class="sd">        requested stride.</span>
@@ -1642,6 +1652,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">facility</span><span class="o">=</span><span class="n">facility</span><span class="p">,</span>
         <span class="n">neutrons</span><span class="o">=</span><span class="n">neutrons</span><span class="p">,</span>
         <span class="n">pulses</span><span class="o">=</span><span class="n">pulse_stride</span><span class="p">,</span>
+        <span class="n">frequency</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">pulse_period</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s1">&#39;Hz&#39;</span><span class="p">),</span>
         <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
         <span class="n">wmin</span><span class="o">=</span><span class="n">wmin</span><span class="p">,</span>
         <span class="n">wmax</span><span class="o">=</span><span class="n">wmax</span><span class="p">,</span>
@@ -1791,7 +1802,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="compute_frame_sequence">
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.compute_frame_sequence.html#ess.reduce.unwrap.lut.compute_frame_sequence">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_frame_sequence</span><span class="p">(</span>
-    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">,</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">disk_choppers</span><span class="p">:</span> <span class="n">FrameCompatibleDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">source_position</span><span class="p">:</span> <span class="n">NeutronSourcePosition</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">source_bounds</span><span class="p">:</span> <span class="n">SourceBounds</span><span class="p">,</span>
@@ -1821,6 +1832,14 @@ window.runMermaid = runMermaid;</script>
         <span class="n">chopper_distance</span> <span class="o">=</span> <span class="n">chopper_distance_along_beam</span><span class="p">(</span>
             <span class="n">ch</span><span class="o">.</span><span class="n">axle_position</span><span class="p">,</span> <span class="n">source_position</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">chopper_distance</span><span class="o">.</span><span class="n">value</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Chopper </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> is located before the source along the beam: the source&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot; is located at </span><span class="si">{</span><span class="n">source_position</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">source_position</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">, while &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;the chopper is at </span><span class="si">{</span><span class="n">ch</span><span class="o">.</span><span class="n">axle_position</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">ch</span><span class="o">.</span><span class="n">axle_position</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">. &quot;</span>
+                <span class="s2">&quot;If this chopper is unused, consider removing it from the &quot;</span>
+                <span class="s2">&quot;configuration.&quot;</span>
+            <span class="p">)</span>
 
         <span class="c1"># The `pulse_frequency` parameter in time_offset_open and time_offset_close</span>
         <span class="c1"># below decides how many rotations the chopper will perform when computing</span>
@@ -1872,7 +1891,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ltotal_range</span><span class="p">:</span> <span class="n">LtotalRange</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">],</span>
     <span class="n">distance_resolution</span><span class="p">:</span> <span class="n">DistanceResolution</span><span class="p">,</span>
     <span class="n">time_resolution</span><span class="p">:</span> <span class="n">TimeResolution</span><span class="p">,</span>
-    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">,</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">pulse_stride</span><span class="p">:</span> <span class="n">PulseStride</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">frames</span><span class="p">:</span> <span class="n">ChopperFrameSequence</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LookupTable</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">]:</span>
@@ -2007,7 +2026,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="guess_pulse_stride_from_choppers">
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.guess_pulse_stride_from_choppers.html#ess.reduce.unwrap.lut.guess_pulse_stride_from_choppers">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">guess_pulse_stride_from_choppers</span><span class="p">(</span>
-    <span class="n">choppers</span><span class="p">:</span> <span class="n">ActiveDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span> <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span>
+    <span class="n">choppers</span><span class="p">:</span> <span class="n">ActiveDiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span> <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PulseStride</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    If the pulse stride is not provided, we try to guess it from the chopper parameters.</span>
@@ -2030,12 +2049,26 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="pulse_period_from_source_pulse_pattern">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.pulse_period_from_source_pulse_pattern.html#ess.reduce.unwrap.lut.pulse_period_from_source_pulse_pattern">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pulse_period_from_source_pulse_pattern</span><span class="p">(</span>
+    <span class="n">pattern</span><span class="p">:</span> <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Period of the source pulses after merging ticks to source pulses.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">pattern</span><span class="o">.</span><span class="n">period</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="load_lookup_table_from_file">
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.unwrap.lut.load_lookup_table_from_file.html#ess.reduce.unwrap.lut.load_lookup_table_from_file">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_lookup_table_from_file</span><span class="p">(</span>
     <span class="n">filename</span><span class="p">:</span> <span class="n">LookupTableFilename</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">],</span>
+    <span class="n">pulse_period</span><span class="p">:</span> <span class="n">PulsePeriod</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LookupTable</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load a wavelength lookup table from an HDF5 file.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load a wavelength lookup table from an HDF5 file.</span>
+
+<span class="sd">    Raises if the table&#39;s pulse period does not match ``pulse_period``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">load_hdf5</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
 
     <span class="c1"># Support old format where the metadata were stored as coordinates of the DataArray.</span>
@@ -2062,6 +2095,14 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="s2">&quot;error_threshold&quot;</span> <span class="ow">in</span> <span class="n">table</span><span class="p">:</span>
         <span class="k">del</span> <span class="n">table</span><span class="p">[</span><span class="s2">&quot;error_threshold&quot;</span><span class="p">]</span>
 
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">sc</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">[</span><span class="s2">&quot;pulse_period&quot;</span><span class="p">],</span> <span class="n">pulse_period</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="n">table</span><span class="p">[</span><span class="s2">&quot;pulse_period&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;The lookup table in &#39;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">&#39; was built for a pulse period of &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">table</span><span class="p">[</span><span class="s1">&#39;pulse_period&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">c</span><span class="si">}</span><span class="s2">, but the source pulses have a period of &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">pulse_period</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s1">&#39;ms&#39;</span><span class="p">)</span><span class="si">:</span><span class="s2">c</span><span class="si">}</span><span class="s2">.&quot;</span>
+        <span class="p">)</span>
     <span class="k">return</span> <span class="n">LookupTable</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">Component</span><span class="p">](</span><span class="o">**</span><span class="n">table</span><span class="p">)</span></div>
 
 
@@ -2072,7 +2113,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">wavelength_from</span><span class="p">:</span> <span class="n">WavelengthLutMode</span> <span class="o">=</span> <span class="s2">&quot;analytical&quot;</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Callable</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
     <span class="k">if</span> <span class="n">wavelength_from</span> <span class="o">==</span> <span class="s2">&quot;file&quot;</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">load_lookup_table_from_file</span><span class="p">,)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">load_lookup_table_from_file</span><span class="p">,</span> <span class="n">pulse_period_from_source_pulse_pattern</span><span class="p">)</span>
 
     <span class="n">common</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">get_active_choppers</span><span class="p">,</span>
@@ -2080,6 +2121,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">ltotal_range_from_ltotal_detector</span><span class="p">,</span>
         <span class="n">ltotal_range_from_ltotal_monitor</span><span class="p">,</span>
         <span class="n">guess_pulse_stride_from_choppers</span><span class="p">,</span>
+        <span class="n">pulse_period_from_source_pulse_pattern</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">wavelength_from</span> <span class="o">==</span> <span class="s2">&quot;analytical&quot;</span><span class="p">:</span>
@@ -2114,7 +2156,6 @@ window.runMermaid = runMermaid;</script>
 
     <span class="n">params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
         <span class="p">{</span>
-            <span class="n">PulsePeriod</span><span class="p">:</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">14.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;Hz&quot;</span><span class="p">),</span>
             <span class="n">DistanceResolution</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;m&quot;</span><span class="p">),</span>
             <span class="n">TimeResolution</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">250.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;us&#39;</span><span class="p">),</span>
             <span class="n">SourceBounds</span><span class="p">:</span> <span class="n">SourceBounds</span><span class="p">(</span>
@@ -2205,7 +2246,7 @@ window.runMermaid = runMermaid;</script>
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreduce version: 26.11.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+Current ESSreduce version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

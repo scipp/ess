@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=a0d4136d"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,11 +55,11 @@
     <link rel="icon" href="../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="ess.reduce.unwrap.lut.SimulationSeed" href="ess.reduce.unwrap.lut.SimulationSeed.html" />
-    <link rel="prev" title="ess.reduce.unwrap.lut.TimeResolution" href="ess.reduce.unwrap.lut.TimeResolution.html" />
+    <link rel="next" title="ess.reduce.unwrap.lut.PulseStride" href="ess.reduce.unwrap.lut.PulseStride.html" />
+    <link rel="prev" title="ess.reduce.unwrap.lut.LtotalRange" href="ess.reduce.unwrap.lut.LtotalRange.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -591,12 +591,15 @@
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.COMPONENT_CONSTRAINTS.html">ess.reduce.nexus.types.COMPONENT_CONSTRAINTS</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.UniqueComponent.html">ess.reduce.nexus.types.UniqueComponent</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.NeXusDetectorName.html">ess.reduce.nexus.types.NeXusDetectorName</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.TICK_FREQUENCY.html">ess.reduce.nexus.types.TICK_FREQUENCY</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.DetectorPixelPositions.html">ess.reduce.nexus.types.DetectorPixelPositions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.DetectorPositionOffset.html">ess.reduce.nexus.types.DetectorPositionOffset</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.DiskChoppers.html">ess.reduce.nexus.types.DiskChoppers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.DynamicPosition.html">ess.reduce.nexus.types.DynamicPosition</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.EmptyDetector.html">ess.reduce.nexus.types.EmptyDetector</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.EmptyMonitor.html">ess.reduce.nexus.types.EmptyMonitor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.Filename.html">ess.reduce.nexus.types.Filename</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.LoadedNeXusData.html">ess.reduce.nexus.types.LoadedNeXusData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.MonitorPositionOffset.html">ess.reduce.nexus.types.MonitorPositionOffset</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.NeXusClass.html">ess.reduce.nexus.types.NeXusClass</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.NeXusComponent.html">ess.reduce.nexus.types.NeXusComponent</a></li>
@@ -622,6 +625,7 @@
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.RawChoppers.html">ess.reduce.nexus.types.RawChoppers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.RawDetector.html">ess.reduce.nexus.types.RawDetector</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.RawMonitor.html">ess.reduce.nexus.types.RawMonitor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.SourcePulsePattern.html">ess.reduce.nexus.types.SourcePulsePattern</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.TimeInterval.html">ess.reduce.nexus.types.TimeInterval</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.TransformationOverrides.html">ess.reduce.nexus.types.TransformationOverrides</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.types.TransformationTimeFilter.html">ess.reduce.nexus.types.TransformationTimeFilter</a></li>
@@ -631,12 +635,15 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="ess.reduce.nexus.workflow.html">ess.reduce.nexus.workflow</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.origin.html">ess.reduce.nexus.workflow.origin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.no_offset.html">ess.reduce.nexus.workflow.no_offset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.SOURCE_PULSE_LOG.html">ess.reduce.nexus.workflow.SOURCE_PULSE_LOG</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.SOURCE_PULSE_LOG_SPACINGS.html">ess.reduce.nexus.workflow.SOURCE_PULSE_LOG_SPACINGS</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.GenericNeXusWorkflow.html">ess.reduce.nexus.workflow.GenericNeXusWorkflow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.LoadDetectorWorkflow.html">ess.reduce.nexus.workflow.LoadDetectorWorkflow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.LoadMonitorWorkflow.html">ess.reduce.nexus.workflow.LoadMonitorWorkflow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.assemble_detector_data.html">ess.reduce.nexus.workflow.assemble_detector_data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.assemble_monitor_data.html">ess.reduce.nexus.workflow.assemble_monitor_data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.component_spec_by_name.html">ess.reduce.nexus.workflow.component_spec_by_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.compute_detector_pixel_positions.html">ess.reduce.nexus.workflow.compute_detector_pixel_positions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.compute_dynamic_position.html">ess.reduce.nexus.workflow.compute_dynamic_position</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.compute_neutron_source_position.html">ess.reduce.nexus.workflow.compute_neutron_source_position</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.compute_position.html">ess.reduce.nexus.workflow.compute_position</a></li>
@@ -658,6 +665,8 @@
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.load_nexus_sample.html">ess.reduce.nexus.workflow.load_nexus_sample</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.load_proton_charge.html">ess.reduce.nexus.workflow.load_proton_charge</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.load_source_metadata_from_nexus.html">ess.reduce.nexus.workflow.load_source_metadata_from_nexus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.load_source_pulse_pattern.html">ess.reduce.nexus.workflow.load_source_pulse_pattern</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.merge_nexus_data_ticks_to_source_pulses.html">ess.reduce.nexus.workflow.merge_nexus_data_ticks_to_source_pulses</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.multi_component_spec.html">ess.reduce.nexus.workflow.multi_component_spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.multi_data_spec.html">ess.reduce.nexus.workflow.multi_data_spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.nexus.workflow.no_detector_position_offset.html">ess.reduce.nexus.workflow.no_detector_position_offset</a></li>
@@ -831,7 +840,6 @@
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.NumberOfSimulatedNeutrons.html">ess.reduce.unwrap.lut.NumberOfSimulatedNeutrons</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.DistanceResolution.html">ess.reduce.unwrap.lut.DistanceResolution</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.TimeResolution.html">ess.reduce.unwrap.lut.TimeResolution</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">ess.reduce.unwrap.lut.PulsePeriod</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.SimulationSeed.html">ess.reduce.unwrap.lut.SimulationSeed</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.SimulationFacility.html">ess.reduce.unwrap.lut.SimulationFacility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.SimulationMinWavelength.html">ess.reduce.unwrap.lut.SimulationMinWavelength</a></li>
@@ -848,12 +856,14 @@
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.make_wavelength_lut_from_polygons.html">ess.reduce.unwrap.lut.make_wavelength_lut_from_polygons</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.make_wavelength_lut_from_simulation.html">ess.reduce.unwrap.lut.make_wavelength_lut_from_simulation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.providers.html">ess.reduce.unwrap.lut.providers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.pulse_period_from_source_pulse_pattern.html">ess.reduce.unwrap.lut.pulse_period_from_source_pulse_pattern</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.simulate_chopper_cascade_using_tof.html">ess.reduce.unwrap.lut.simulate_chopper_cascade_using_tof</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.ActiveDiskChoppers.html">ess.reduce.unwrap.lut.ActiveDiskChoppers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.BeamlineComponentReading.html">ess.reduce.unwrap.lut.BeamlineComponentReading</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.ChopperFrameSequence.html">ess.reduce.unwrap.lut.ChopperFrameSequence</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.FrameCompatibleDiskChoppers.html">ess.reduce.unwrap.lut.FrameCompatibleDiskChoppers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.LtotalRange.html">ess.reduce.unwrap.lut.LtotalRange</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">ess.reduce.unwrap.lut.PulsePeriod</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.PulseStride.html">ess.reduce.unwrap.lut.PulseStride</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.SimulationResults.html">ess.reduce.unwrap.lut.SimulationResults</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ess.reduce.unwrap.lut.SourceBounds.html">ess.reduce.unwrap.lut.SourceBounds</a></li>
@@ -927,7 +937,10 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.reduce.unwrap.lut.PulsePeriod"><code class="docutils literal notranslate"><span class="pre">PulsePeriod</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.reduce.unwrap.lut.PulsePeriod"><code class="docutils literal notranslate"><span class="pre">PulsePeriod</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.reduce.unwrap.lut.PulsePeriod.__init__"><code class="docutils literal notranslate"><span class="pre">PulsePeriod.__init__()</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
     </div>
@@ -998,10 +1011,223 @@
                   
   <section id="ess-reduce-unwrap-lut-pulseperiod">
 <h1>ess.reduce.unwrap.lut.PulsePeriod<a class="headerlink" href="#ess-reduce-unwrap-lut-pulseperiod" title="Link to this heading">#</a></h1>
-<dl class="py data">
+<dl class="py class">
 <dt class="sig sig-object py" id="ess.reduce.unwrap.lut.PulsePeriod">
-<span class="sig-prename descclassname"><span class="pre">ess.reduce.unwrap.lut.</span></span><span class="sig-name descname"><span class="pre">PulsePeriod</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">ess.reduce.unwrap.lut.PulsePeriod</span></em><a class="headerlink" href="#ess.reduce.unwrap.lut.PulsePeriod" title="Link to this definition">#</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">ess.reduce.unwrap.lut.</span></span><span class="sig-name descname"><span class="pre">PulsePeriod</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">SUPER</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/reduce/unwrap/lut.html#PulsePeriod"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.reduce.unwrap.lut.PulsePeriod" title="Link to this definition">#</a></dt>
 <dd><p>Period of the source pulses, i.e., time between consecutive pulse starts.</p>
+<p>Derived from <a class="reference internal" href="ess.reduce.nexus.types.SourcePulsePattern.html#ess.reduce.nexus.types.SourcePulsePattern" title="ess.reduce.nexus.types.SourcePulsePattern"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.reduce.nexus.types.SourcePulsePattern</span></code></a> by default.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="ess.reduce.unwrap.lut.PulsePeriod.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self:</span> <span class="pre">scipp._scipp.core.Variable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dims:</span> <span class="pre">object</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values:</span> <span class="pre">object</span> <span class="pre">=</span> <span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variances:</span> <span class="pre">object</span> <span class="pre">=</span> <span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unit:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">scipp._scipp.core.Unit</span> <span class="pre">|</span> <span class="pre">None</span> <span class="pre">|</span> <span class="pre">scipp._scipp.core.DefaultUnit</span> <span class="pre">=</span> <span class="pre">&lt;automatically</span> <span class="pre">deduced</span> <span class="pre">unit&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype:</span> <span class="pre">object</span> <span class="pre">=</span> <span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aligned:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#ess.reduce.unwrap.lut.PulsePeriod.__init__" title="Link to this definition">#</a></dt>
+<dd><p>Initialize a variable with values and/or variances.</p>
+<p>At least one argument of <code class="docutils literal notranslate"><span class="pre">values</span></code> and <code class="docutils literal notranslate"><span class="pre">variances</span></code> must be used.
+if you want to preallocate memory to fill later, use <a class="reference external" href="https://scipp.github.io/generated/functions/scipp.empty.html#scipp.empty" title="(in Scipp v26.11.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipp.empty()</span></code></a>.</p>
+<div class="admonition attention">
+<p class="admonition-title">Attention</p>
+<p>This constructor is meant primarily for internal use.
+Use one of the Specialized
+<a class="reference external" href="https://scipp.github.io/reference/creation-functions.html">creation functions</a> instead.
+See in particular <a class="reference external" href="https://scipp.github.io/generated/functions/scipp.array.html#scipp.array" title="(in Scipp v26.11.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipp.array()</span></code></a> and <a class="reference external" href="https://scipp.github.io/generated/functions/scipp.scalar.html#scipp.scalar" title="(in Scipp v26.11.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipp.scalar()</span></code></a>.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dims</strong> – Dimension labels.</p></li>
+<li><p><strong>values</strong> – Sequence of values for constructing an array variable.</p></li>
+<li><p><strong>variances</strong> – Sequence of variances for constructing an array variable.</p></li>
+<li><p><strong>unit</strong> – Physical unit, defaults to <code class="docutils literal notranslate"><span class="pre">scipp.units.dimensionless</span></code>.</p></li>
+<li><p><strong>dtype</strong> – Type of the variable’s elements. Is deduced from other arguments
+in most cases. Defaults to <code class="docutils literal notranslate"><span class="pre">sc.DType.float64</span></code> if no deduction is
+possible.</p></li>
+<li><p><strong>aligned</strong> – Initial value for the alignment flag.</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<p>Use <a class="reference external" href="https://scipp.github.io/generated/functions/scipp.array.html#scipp.array" title="(in Scipp v26.11.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipp.array()</span></code></a> for 1-D or higher-dimensional data:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">scipp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sc</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;x&#39;</span><span class="p">],</span> <span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;m&#39;</span><span class="p">)</span>
+<span class="go">&lt;scipp.Variable&gt; (x: 3)      int64  [m]  [1, 2, 3]</span>
+</pre></div>
+</div>
+<p>Use <a class="reference external" href="https://scipp.github.io/generated/functions/scipp.scalar.html#scipp.scalar" title="(in Scipp v26.11.0)"><code class="xref py py-func docutils literal notranslate"><span class="pre">scipp.scalar()</span></code></a> for 0-D (scalar) data:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">3.14</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;rad&#39;</span><span class="p">)</span>
+<span class="go">&lt;scipp.Variable&gt; ()    float64  [rad]  3.14</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<p class="rubric">Methods</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ess.reduce.unwrap.lut.PulsePeriod.__init__" title="ess.reduce.unwrap.lut.PulsePeriod.__init__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__init__</span></code></a>(self, *, dims, values, variances, ...)</p></td>
+<td><p>Initialize a variable with values and/or variances.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">all</span></code>([dim])</p></td>
+<td><p>Logical AND over input values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">any</span></code>([dim])</p></td>
+<td><p>Logical OR over input values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">astype</span></code>(self, type, *[, copy])</p></td>
+<td><p>Converts a Variable or DataArray to a different dtype.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">bin</span></code>([arg_dict, dim])</p></td>
+<td><p>Create binned data by binning input along all dimensions given by edges.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">broadcast</span></code>(*[, dims, shape, sizes])</p></td>
+<td><p>Broadcast a Variable or a DataArray.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">ceil</span></code>(*[, out])</p></td>
+<td><p>Round up to the nearest integer of all values passed in x.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy</span></code>(self[, deep])</p></td>
+<td><p>Return a (by default deep) copy.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">cumsum</span></code>([dim, mode])</p></td>
+<td><p>Return the cumulative sum along the specified dimension.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">flatten</span></code>([dims, to])</p></td>
+<td><p>Flatten multiple dimensions into a single dimension.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">floor</span></code>(*[, out])</p></td>
+<td><p>Round down to the nearest integer of all values passed in x.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">fold</span></code>(dim, *[, dims, shape, sizes])</p></td>
+<td><p>Fold a single dimension of a variable or data array into multiple dims.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">hist</span></code>([arg_dict, dim])</p></td>
+<td><p>Compute a histogram.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">max</span></code>([dim])</p></td>
+<td><p>Maximum of elements in the input.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">mean</span></code>([dim])</p></td>
+<td><p>Arithmetic mean of elements in the input.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">median</span></code>([dim])</p></td>
+<td><p>Compute the median of the input values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">min</span></code>([dim])</p></td>
+<td><p>Minimum of elements in the input.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanhist</span></code>([arg_dict, dim])</p></td>
+<td><p>Compute a histogram, skipping NaN values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanmax</span></code>([dim])</p></td>
+<td><p>Maximum of elements in the input ignoring NaN's.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanmean</span></code>([dim])</p></td>
+<td><p>Arithmetic mean of elements in the input ignoring NaN's.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanmedian</span></code>([dim])</p></td>
+<td><p>Compute the median of the input values ignoring NaN's.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanmin</span></code>([dim])</p></td>
+<td><p>Minimum of elements in the input ignoring NaN's.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanstd</span></code>([dim])</p></td>
+<td><p>Compute the standard deviation of the input values ignoring NaN's.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nansum</span></code>([dim])</p></td>
+<td><p>Sum of elements in the input ignoring NaN's.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">nanvar</span></code>([dim])</p></td>
+<td><p>Compute the variance of the input values ignoring NaN's.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot</span></code>(**kwargs)</p></td>
+<td><p>Wrapper function to plot data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename</span></code>([dims_dict])</p></td>
+<td><p>Rename dimension labels.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_dims</span></code>([dims_dict])</p></td>
+<td><p>Rename dimensions.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">round</span></code>(*[, decimals, out])</p></td>
+<td><p>Round to the given number of decimals.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">save_hdf5</span></code>(filename)</p></td>
+<td><p>Write an object out to file in HDF5 format.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">squeeze</span></code>([dim])</p></td>
+<td><p>Remove dimensions of length 1.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">std</span></code>([dim])</p></td>
+<td><p>Compute the standard deviation of the input values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">sum</span></code>([dim])</p></td>
+<td><p>Sum of elements in the input.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">to</span></code>(*[, unit, dtype, copy])</p></td>
+<td><p>Converts a Variable or DataArray to a different dtype and/or a different unit.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">transpose</span></code>([dims])</p></td>
+<td><p>Transpose dimensions of the input.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">underlying_size</span></code>(self)</p></td>
+<td><p>Return the size of the object in bytes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">var</span></code>([dim])</p></td>
+<td><p>Compute the variance of the input values.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Attributes</p>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">aligned</span></code></p></td>
+<td><p>Alignment flag for coordinates.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">bins</span></code></p></td>
+<td><p>Returns helper <a class="reference external" href="https://scipp.github.io/generated/classes/scipp.Bins.html#scipp.Bins" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.Bins</span></code></a> for bin-wise operations.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">dim</span></code></p></td>
+<td><p>The only dimension label for 1-dimensional data, raising an exception if the data is not 1-dimensional.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">dims</span></code></p></td>
+<td><p>Dimension labels of the data (read-only).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">dtype</span></code></p></td>
+<td><p>Data type contained in the variable.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">fields</span></code></p></td>
+<td><p>Provides access to fields of structured types such as vectors or matrices.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_binned</span></code></p></td>
+<td><p>Return True if the object is binned.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">ndim</span></code></p></td>
+<td><p>Number of dimensions of the data (read-only).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape</span></code></p></td>
+<td><p>Shape of the data (read-only).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">size</span></code></p></td>
+<td><p>Number of elements in the data (read-only).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">sizes</span></code></p></td>
+<td><p>dict mapping dimension labels to dimension sizes (read-only).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">unit</span></code></p></td>
+<td><p>Physical unit of the data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">value</span></code></p></td>
+<td><p>The only value for 0-dimensional data, raising an exception if the data is not 0-dimensional.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">values</span></code></p></td>
+<td><p>Array of values of the data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">variance</span></code></p></td>
+<td><p>The only variance for 0-dimensional data, raising an exception if the data is not 0-dimensional.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">variances</span></code></p></td>
+<td><p>Array of variances of the data.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </dd></dl>
 
 </section>
@@ -1018,20 +1244,20 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="ess.reduce.unwrap.lut.TimeResolution.html"
+       href="ess.reduce.unwrap.lut.LtotalRange.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ess.reduce.unwrap.lut.TimeResolution</p>
+        <p class="prev-next-title">ess.reduce.unwrap.lut.LtotalRange</p>
       </div>
     </a>
     <a class="right-next"
-       href="ess.reduce.unwrap.lut.SimulationSeed.html"
+       href="ess.reduce.unwrap.lut.PulseStride.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ess.reduce.unwrap.lut.SimulationSeed</p>
+        <p class="prev-next-title">ess.reduce.unwrap.lut.PulseStride</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -1086,7 +1312,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreduce version: 26.11.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+Current ESSreduce version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

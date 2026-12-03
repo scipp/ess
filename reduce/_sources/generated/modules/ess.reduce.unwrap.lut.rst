@@ -13,7 +13,6 @@ ess.reduce.unwrap.lut
       NumberOfSimulatedNeutrons
       DistanceResolution
       TimeResolution
-      PulsePeriod
       SimulationSeed
       SimulationFacility
       SimulationMinWavelength
@@ -40,6 +39,7 @@ ess.reduce.unwrap.lut
       make_wavelength_lut_from_polygons
       make_wavelength_lut_from_simulation
       providers
+      pulse_period_from_source_pulse_pattern
       simulate_chopper_cascade_using_tof
    
    
@@ -57,6 +57,7 @@ ess.reduce.unwrap.lut
       ChopperFrameSequence
       FrameCompatibleDiskChoppers
       LtotalRange
+      PulsePeriod
       PulseStride
       SimulationResults
       SourceBounds

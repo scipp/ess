@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../../_static/documentation_options.js?v=a0d4136d"></script>
+    <script src="../../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -492,7 +492,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -978,6 +978,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Never</span><span class="p">,</span> <span class="n">TypeVar</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -991,11 +992,16 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scippneutron.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">RadiationProbe</span><span class="p">,</span> <span class="n">SourceType</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_nexus_loader</span> <span class="k">as</span> <span class="n">nexus</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._source_pulses</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">derive_source_pulse_pattern</span><span class="p">,</span>
+    <span class="n">merge_ticks_to_source_pulses</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.types</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">COMPONENT_CONSTRAINTS</span><span class="p">,</span>
     <span class="n">Beamline</span><span class="p">,</span>
     <span class="n">Component</span><span class="p">,</span>
     <span class="n">DetectorBankSizes</span><span class="p">,</span>
+    <span class="n">DetectorPixelPositions</span><span class="p">,</span>
     <span class="n">DetectorPositionOffset</span><span class="p">,</span>
     <span class="n">DiskChoppers</span><span class="p">,</span>
     <span class="n">DynamicPosition</span><span class="p">,</span>
@@ -1003,6 +1009,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">EmptyMonitor</span><span class="p">,</span>
     <span class="n">Filename</span><span class="p">,</span>
     <span class="n">GravityVector</span><span class="p">,</span>
+    <span class="n">LoadedNeXusData</span><span class="p">,</span>
     <span class="n">Measurement</span><span class="p">,</span>
     <span class="n">MonitorPositionOffset</span><span class="p">,</span>
     <span class="n">MonitorType</span><span class="p">,</span>
@@ -1031,6 +1038,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">RawMonitor</span><span class="p">,</span>
     <span class="n">RunType</span><span class="p">,</span>
     <span class="n">Source</span><span class="p">,</span>
+    <span class="n">SourcePulsePattern</span><span class="p">,</span>
     <span class="n">TimeInterval</span><span class="p">,</span>
     <span class="n">TransformationOverrides</span><span class="p">,</span>
     <span class="n">TransformationTimeFilter</span><span class="p">,</span>
@@ -1326,7 +1334,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.load_nexus_data.html#ess.reduce.nexus.workflow.load_nexus_data">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_nexus_data</span><span class="p">(</span>
     <span class="n">location</span><span class="p">:</span> <span class="n">NeXusDataLocationSpec</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">]:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LoadedNeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Load event or histogram data from a NeXus detector group.</span>
 
@@ -1335,7 +1343,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    location:</span>
 <span class="sd">        Location spec for the detector group.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="n">NeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">](</span>
+    <span class="k">return</span> <span class="n">LoadedNeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">](</span>
         <span class="n">nexus</span><span class="o">.</span><span class="n">load_data</span><span class="p">(</span>
             <span class="n">file_path</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">filename</span><span class="p">,</span>
             <span class="n">entry_name</span><span class="o">=</span><span class="n">location</span><span class="o">.</span><span class="n">entry_name</span><span class="p">,</span>
@@ -1345,6 +1353,105 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
     <span class="p">)</span></div>
 
+
+
+<div class="viewcode-block" id="merge_nexus_data_ticks_to_source_pulses">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.merge_nexus_data_ticks_to_source_pulses.html#ess.reduce.nexus.workflow.merge_nexus_data_ticks_to_source_pulses">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">merge_nexus_data_ticks_to_source_pulses</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">LoadedNeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
+    <span class="n">pattern</span><span class="p">:</span> <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Merge the 14 Hz ticks of event data to source pulses.</span>
+
+<span class="sd">    See :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.</span>
+
+<span class="sd">    Histogram data and data of a source with a pulse on every tick are returned</span>
+<span class="sd">    unchanged.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    data:</span>
+<span class="sd">        Event or histogram data as loaded from the file.</span>
+<span class="sd">    pattern:</span>
+<span class="sd">        Which 14 Hz ticks carry a source pulse.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">pattern</span><span class="o">.</span><span class="n">ticks_per_pulse</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">is_binned</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">NeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">](</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">NeXusData</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">](</span><span class="n">merge_ticks_to_source_pulses</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pattern</span><span class="p">))</span></div>
+
+
+
+<span class="n">SOURCE_PULSE_LOG</span> <span class="o">=</span> <span class="s1">&#39;ni_acq_start_event_counter&#39;</span>
+<span class="sd">&quot;&quot;&quot;NXlog in the NXsource of the timing PV ``TD-M:Ctrl-EVR-1:EvtNiAcqStCnt-I``.</span>
+
+<span class="sd">It counts the beam pulses sent to the target, see</span>
+<span class="sd">:func:`ess.reduce.nexus.derive_source_pulse_pattern`.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="n">SOURCE_PULSE_LOG_SPACINGS</span> <span class="o">=</span> <span class="mi">1000</span>
+<span class="sd">&quot;&quot;&quot;Number of spacings of :data:`SOURCE_PULSE_LOG` read to derive the pattern.</span>
+
+<span class="sd">The first ``SOURCE_PULSE_LOG_SPACINGS + 1`` entries of the log are read.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+
+<div class="viewcode-block" id="load_source_pulse_pattern">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.load_source_pulse_pattern.html#ess.reduce.nexus.workflow.load_source_pulse_pattern">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_source_pulse_pattern</span><span class="p">(</span>
+    <span class="n">location</span><span class="p">:</span> <span class="n">NeXusComponentLocationSpec</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXsource</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Derive the source pulse pattern from the accelerator timing log of the source.</span>
+
+<span class="sd">    Reads only the timestamps of the first entries of :data:`SOURCE_PULSE_LOG`</span>
+<span class="sd">    and derives the pattern with :func:`ess.reduce.nexus.derive_source_pulse_pattern`.</span>
+<span class="sd">    Entries from before the ``start_time`` of the NXentry are ignored: the file</span>
+<span class="sd">    writer stores the value cached from before the run, and its timestamp need not</span>
+<span class="sd">    be that of a beam pulse.</span>
+
+<span class="sd">    The result is a pattern with a source pulse on every tick if</span>
+
+<span class="sd">    - the log is missing or has too few entries, e.g., in older files, or in files</span>
+<span class="sd">      recorded without beam on target, or</span>
+<span class="sd">    - the timestamps contradict any pattern. This also warns, since the source may</span>
+<span class="sd">      have run at a reduced rate. Set :class:`SourcePulsePattern` explicitly then.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    location:</span>
+<span class="sd">        Location spec for the source group.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">nexus</span><span class="o">.</span><span class="n">open_component_group</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">nx_class</span><span class="o">=</span><span class="n">snx</span><span class="o">.</span><span class="n">NXsource</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">:</span>
+            <span class="n">times</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span><span class="n">SOURCE_PULSE_LOG</span><span class="p">][</span><span class="s1">&#39;time&#39;</span><span class="p">][:</span> <span class="n">SOURCE_PULSE_LOG_SPACINGS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+            <span class="n">start_time</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;start_time&#39;</span><span class="p">)</span>
+            <span class="n">start_time</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">start_time</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">start_time</span><span class="p">[()]</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">RunType</span><span class="p">]()</span>
+    <span class="n">times_ns</span> <span class="o">=</span> <span class="n">times</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s1">&#39;ns&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">start_time</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">times_ns</span> <span class="o">=</span> <span class="n">times_ns</span><span class="p">[</span><span class="n">times_ns</span> <span class="o">&gt;=</span> <span class="n">_datetime_ns</span><span class="p">(</span><span class="n">start_time</span><span class="p">)]</span>
+    <span class="n">estimate</span> <span class="o">=</span> <span class="n">derive_source_pulse_pattern</span><span class="p">(</span><span class="n">times_ns</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">estimate</span><span class="o">.</span><span class="n">evidence</span><span class="o">.</span><span class="n">is_contradictory</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;The timestamps of the NXlog &#39;</span><span class="si">{</span><span class="n">SOURCE_PULSE_LOG</span><span class="si">}</span><span class="s2">&#39; of the NXsource give &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;no clear source pulse pattern (</span><span class="si">{</span><span class="n">estimate</span><span class="o">.</span><span class="n">evidence</span><span class="si">}</span><span class="s2">). Assuming a source &quot;</span>
+            <span class="s2">&quot;pulse on every 14 Hz tick. If the source ran at a reduced rate, set &quot;</span>
+            <span class="s2">&quot;SourcePulsePattern explicitly.&quot;</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">estimate</span><span class="o">.</span><span class="n">pattern</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_datetime_ns</span><span class="p">(</span><span class="n">iso</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Nanoseconds since the epoch of an ISO 8601 date and time, UTC if no zone.&quot;&quot;&quot;</span>
+    <span class="n">time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">iso</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">tzinfo</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">)</span>
+    <span class="n">utc</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">UTC</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tzinfo</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">(</span><span class="n">utc</span><span class="p">,</span> <span class="s1">&#39;ns&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">))</span>
 
 
 <div class="viewcode-block" id="load_multi_nexus_data">
@@ -1620,14 +1727,14 @@ window.runMermaid = runMermaid;</script>
         <span class="s2">&quot;neutron production (accelerator, target, etc.).</span><span class="se">\n\n</span><span class="s2">&quot;</span>
         <span class="s2">&quot;Use NeutronSourcePosition[RunType] or equivalently &quot;</span>
         <span class="s2">&quot;Position[scippnexus.NXmoderator, RunType]. If this does not work for you, &quot;</span>
-        <span class="s2">&quot;insert your providd er to override the one that produced this error.&quot;</span>
+        <span class="s2">&quot;insert your provider to override the one that produced this error.&quot;</span>
     <span class="p">)</span></div>
 
 
 
-<div class="viewcode-block" id="get_calibrated_detector">
-<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.get_calibrated_detector.html#ess.reduce.nexus.workflow.get_calibrated_detector">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_calibrated_detector</span><span class="p">(</span>
+<div class="viewcode-block" id="compute_detector_pixel_positions">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.compute_detector_pixel_positions.html#ess.reduce.nexus.workflow.compute_detector_pixel_positions">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_detector_pixel_positions</span><span class="p">(</span>
     <span class="n">detector</span><span class="p">:</span> <span class="n">NeXusComponent</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXdetector</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">transform</span><span class="p">:</span> <span class="n">NeXusTransformation</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXdetector</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
@@ -1639,16 +1746,12 @@ window.runMermaid = runMermaid;</script>
     <span class="c1"># all.</span>
     <span class="n">offset</span><span class="p">:</span> <span class="n">DetectorPositionOffset</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
     <span class="n">bank_sizes</span><span class="p">:</span> <span class="n">DetectorBankSizes</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmptyDetector</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DetectorPixelPositions</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Extract the data array corresponding to a detector&#39;s signal field.</span>
+<span class="sd">    Compute the positions of the detector pixels from ``transform`` and ``offset``.</span>
 
-<span class="sd">    The data array is reshaped to the logical detector shape, by folding the data</span>
-<span class="sd">    array along the detector_number dimension.</span>
-
-<span class="sd">    The output contains pixel positions computed from ``transform`` and ``offset``.</span>
-<span class="sd">    If ``transform`` is time-dependent, the output contains a &#39;time&#39; dimension</span>
-<span class="sd">    and coordinate corresponding to the time coordinate of ``transform``.</span>
+<span class="sd">    The positions have the logical detector shape, i.e., the same dims as</span>
+<span class="sd">    :class:`EmptyDetector`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1666,16 +1769,40 @@ window.runMermaid = runMermaid;</script>
         <span class="n">sizes</span> <span class="o">:=</span> <span class="p">(</span><span class="n">bank_sizes</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">detector</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;nexus_component_name&#39;</span><span class="p">))</span>
     <span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="s2">&quot;detector_number&quot;</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">sizes</span><span class="p">)</span>
-
     <span class="n">position</span> <span class="o">=</span> <span class="n">nexus</span><span class="o">.</span><span class="n">compute_detector_position</span><span class="p">(</span><span class="n">da</span><span class="p">,</span> <span class="n">transform</span><span class="o">=</span><span class="n">transform</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="n">offset</span><span class="p">)</span>
-
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">position</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>  <span class="c1"># time-dependent transform</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="s2">&quot;Time-dependent positions are not supported by default. Either select a &quot;</span>
-            <span class="s2">&quot;time interval or override `get_calibrated_detector`.&quot;</span>
+            <span class="s2">&quot;time interval or override `compute_detector_pixel_positions`.&quot;</span>
         <span class="p">)</span>
+    <span class="k">return</span> <span class="n">DetectorPixelPositions</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">position</span><span class="p">)</span></div>
 
-    <span class="k">return</span> <span class="n">EmptyDetector</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">da</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">position</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="get_calibrated_detector">
+<a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.get_calibrated_detector.html#ess.reduce.nexus.workflow.get_calibrated_detector">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_calibrated_detector</span><span class="p">(</span>
+    <span class="n">detector</span><span class="p">:</span> <span class="n">NeXusComponent</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXdetector</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">positions</span><span class="p">:</span> <span class="n">DetectorPixelPositions</span><span class="p">[</span><span class="n">RunType</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmptyDetector</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Extract the data array corresponding to a detector&#39;s signal field.</span>
+
+<span class="sd">    The data array is reshaped to the logical detector shape, i.e., the shape of</span>
+<span class="sd">    ``positions``, by folding the data array along the detector_number dimension.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    detector:</span>
+<span class="sd">        NeXus detector group.</span>
+<span class="sd">    positions:</span>
+<span class="sd">        Pixel positions, assigned as the &#39;position&#39; coordinate.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">da</span> <span class="o">=</span> <span class="n">nexus</span><span class="o">.</span><span class="n">extract_signal_data_array</span><span class="p">(</span><span class="n">detector</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">da</span><span class="o">.</span><span class="n">sizes</span> <span class="o">!=</span> <span class="n">positions</span><span class="o">.</span><span class="n">sizes</span><span class="p">:</span>
+        <span class="n">da</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="s1">&#39;detector_number&#39;</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">positions</span><span class="o">.</span><span class="n">sizes</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">EmptyDetector</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">da</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span><span class="n">position</span><span class="o">=</span><span class="n">positions</span><span class="p">))</span></div>
 
 
 
@@ -1789,8 +1916,18 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../generated/modules/ess.reduce.nexus.workflow.parse_raw_choppers.html#ess.reduce.nexus.workflow.parse_raw_choppers">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_raw_choppers</span><span class="p">(</span>
     <span class="n">choppers</span><span class="p">:</span> <span class="n">NeXusMultiComponent</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXdisk_chopper</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
+    <span class="n">chains</span><span class="p">:</span> <span class="n">NeXusMultiTransformationChain</span><span class="p">[</span><span class="n">snx</span><span class="o">.</span><span class="n">NXdisk_chopper</span><span class="p">,</span> <span class="n">RunType</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RawChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert the NeXus representation of a chopper to ours.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    choppers:</span>
+<span class="sd">        Loaded NeXus chopper groups.</span>
+<span class="sd">    chains:</span>
+<span class="sd">        Transformation chains of the choppers, with</span>
+<span class="sd">        :class:`ess.reduce.nexus.types.TransformationOverrides` applied.</span>
+<span class="sd">        They replace the chains stored in ``choppers``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -1801,10 +1938,15 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :class:`ess.reduce.nexus.types.DiskChoppers`.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">RawChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span>
-        <span class="n">choppers</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
-            <span class="k">lambda</span> <span class="n">chopper</span><span class="p">:</span> <span class="n">extract_chopper_from_nexus</span><span class="p">(</span>
-                <span class="n">nexus</span><span class="o">.</span><span class="n">compute_component_position</span><span class="p">(</span><span class="n">chopper</span><span class="p">)</span>
-            <span class="p">)</span>
+        <span class="n">sc</span><span class="o">.</span><span class="n">DataGroup</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="n">name</span><span class="p">:</span> <span class="n">extract_chopper_from_nexus</span><span class="p">(</span>
+                    <span class="n">nexus</span><span class="o">.</span><span class="n">compute_component_position</span><span class="p">(</span>
+                        <span class="n">sc</span><span class="o">.</span><span class="n">DataGroup</span><span class="p">({</span><span class="o">**</span><span class="n">chopper</span><span class="p">,</span> <span class="s1">&#39;depends_on&#39;</span><span class="p">:</span> <span class="n">chains</span><span class="p">[</span><span class="n">name</span><span class="p">]})</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">chopper</span> <span class="ow">in</span> <span class="n">choppers</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">}</span>
         <span class="p">)</span>
     <span class="p">)</span></div>
 
@@ -2080,6 +2222,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">compute_neutron_source_position</span><span class="p">,</span>
     <span class="n">deny_source_position</span><span class="p">,</span>
     <span class="n">load_nexus_data</span><span class="p">,</span>
+    <span class="n">load_source_pulse_pattern</span><span class="p">,</span>
+    <span class="n">merge_nexus_data_ticks_to_source_pulses</span><span class="p">,</span>
     <span class="n">load_nexus_component</span><span class="p">,</span>
     <span class="n">load_proton_charge</span><span class="p">,</span>
     <span class="n">load_multi_nexus_components</span><span class="p">,</span>
@@ -2103,6 +2247,7 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_detector_providers</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">no_detector_position_offset</span><span class="p">,</span>
     <span class="n">load_nexus_sample</span><span class="p">,</span>
+    <span class="n">compute_detector_pixel_positions</span><span class="p">,</span>
     <span class="n">get_calibrated_detector</span><span class="p">,</span>
     <span class="n">assemble_detector_data</span><span class="p">,</span>
 <span class="p">)</span>
@@ -2294,7 +2439,7 @@ window.runMermaid = runMermaid;</script>
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreduce version: 26.11.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+Current ESSreduce version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

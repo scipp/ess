@@ -30,6 +30,7 @@ ess.reduce.nexus.types
       COMPONENT_CONSTRAINTS
       UniqueComponent
       NeXusDetectorName
+      TICK_FREQUENCY
    
    
 
@@ -45,12 +46,14 @@ ess.reduce.nexus.types
       :toctree:
       :template: class-template.rst
    
+      DetectorPixelPositions
       DetectorPositionOffset
       DiskChoppers
       DynamicPosition
       EmptyDetector
       EmptyMonitor
       Filename
+      LoadedNeXusData
       MonitorPositionOffset
       NeXusClass
       NeXusComponent
@@ -76,6 +79,7 @@ ess.reduce.nexus.types
       RawChoppers
       RawDetector
       RawMonitor
+      SourcePulsePattern
       TimeInterval
       TransformationOverrides
       TransformationTimeFilter
