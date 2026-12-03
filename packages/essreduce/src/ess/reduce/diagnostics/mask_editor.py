@@ -464,6 +464,10 @@ class MaskEditor(ipw.VBox):
         figsize: tuple[int, int] = (11, 8),
         norm: Literal["linear", "log"] | None = None,
         logc: bool | None = None,
+        vmin: float | None = None,
+        vmax: float | None = None,
+        cmin: float | None = None,
+        cmax: float | None = None,
         **kwargs,
     ):
         """GUI to view and mask detector banks.
@@ -485,6 +489,14 @@ class MaskEditor(ipw.VBox):
             using ``logc`` instead.
         logc:
             Boolean indicating whether to use a logarithmic color scale.
+        vmin:
+            Minimum value for the colormap.
+        vmax:
+            Maximum value for the colormap.
+        cmin:
+            Minimum value for the color scale.
+        cmax:
+            Maximum value for the color scale.
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
@@ -563,9 +575,15 @@ class MaskEditor(ipw.VBox):
         self.color_control.on_limit_change(self.update_color_range)
         self.color_control.on_log_toggle(self.toggle_log)
         self.color_control.on_fit_click(self.fit_cmap_range)
-        vmin, vmax = _find_limits(self.fig, scale="log" if log_norm else "linear")
-        self.color_control.vmin = vmin
-        self.color_control.vmax = vmax
+        color_min, color_max = _find_limits(
+            self.fig, scale="log" if log_norm else "linear"
+        )
+        if (vmin is not None) and (cmin is not None):
+            raise ValueError("Cannot specify both 'vmin' and 'cmin'.")
+        if (vmax is not None) and (cmax is not None):
+            raise ValueError("Cannot specify both 'vmax' and 'cmax'.")
+        self.color_control.vmin = vmin or cmin or color_min
+        self.color_control.vmax = vmax or cmax or color_max
 
         # top_controls = [self.mask_control or ipw.Label(value=""), self.color_control]
         fig_box = ipw.VBox([self.fig])
