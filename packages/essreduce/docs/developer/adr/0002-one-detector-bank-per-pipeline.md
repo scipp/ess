@@ -48,9 +48,8 @@ The prototypes showed:
   For a merge after the wavelength conversion this includes the providers of ess.reduce for loading, positions and wavelength, which are part of every instrument workflow.
 - Run time is equal.
 - The loop holds the pixel × wavelength arrays of one bank at a time, the group those of all banks.
-- When one bank moves, the loop recomputes that bank, the group all banks.
 - For chunks and for a merge in esslivedata, the group works with `StreamProcessor` as it is.
-  The loop needs a driver around it.
+  The loop needs more than is decided here, see item 5.
 
 ## Decision
 
@@ -62,37 +61,43 @@ The group does not have these two properties, see [Alternatives considered](#alt
    Providers take and return the data of one bank, at every instrument.
    `RawDetector[SampleRun]` is a `DataArray` everywhere.
 
-2. **A result over several banks is computed by a function outside the graph**, built from `sciline.Stage` as described in [sciline ADR 0003](https://github.com/scipp/sciline/blob/main/docs/developer/adr/0003-replace-map-reduce-with-stages-outside-the-graph.md):
+2. **A result over several banks is computed by a loop outside the graph**, around a `StreamProcessor` with the bank name as its dynamic key:
 
    ```python
-   stages = {bank: sciline.Stage(with_bank(workflow, bank), inputs=inputs, outputs=merge_keys)
-             for bank in banks}
-   final = sciline.Stage(workflow, inputs=(*inputs, *merge_keys), outputs=outputs)
+   processor = StreamProcessor(workflow, dynamic_keys=(NeXusDetectorName,), context_keys=inputs,
+                               accumulators=merge_keys, target_keys=outputs)
 
    def run(values):
-       merged = merge(stage.run(values) for stage in stages.values())
-       return final.run({**values, **merged})
+       p = processor.copy()
+       p.set_context(values)
+       for bank in banks:
+           p.accumulate({NeXusDetectorName: bank})
+       return p.finalize()
    ```
 
-   Each stage holds what depends on its bank only, such as geometry and the denominator.
-   Values that do not depend on the bank are computed once and passed to every stage.
+   The processor runs the unchanged workflow of one bank up to the merge keys, accumulates there, and computes the outputs from the accumulated values.
+   What depends on neither the bank nor the inputs is computed once, when the processor is built.
+   Each call works on a copy, which shares this with the processor, so `run` may be called from several threads.
 
-   `ess.reduce.streaming.StreamProcessor` has the same structure: stages that run per iteration, a sum, and a final stage.
-   It has one stage for all chunks, since chunks differ only in their data.
-   Banks differ in geometry and normalization, so here each bank has a stage of its own.
+   `StreamProcessor` gains two things for this and is otherwise unchanged:
+   - `copy`, which returns a processor with the same stages and with accumulators and context of its own.
+   - A `scheduler` argument, since sciline's default, the threaded dask scheduler, is slower for the NeXus loaders.
 
-3. **The merge key and the merge operation belong to the technique.**
+   This is a loop outside the graph as in [sciline ADR 0003](https://github.com/scipp/sciline/blob/main/docs/developer/adr/0003-replace-map-reduce-with-stages-outside-the-graph.md), and `StreamProcessor` is built from the stages described there.
+
+3. **The merge keys and their accumulators belong to the technique.**
    For SANS the banks are summed at `BinnedQ[RunType, IofQPart]`, before the monitor term, so that the variance of the monitor enters once.
-   The first implementation is `iofq_over_banks` ([scipp/essapps#298](https://github.com/scipp/essapps/pull/298)), to be moved to esssans.
+   The accumulator of the numerator histograms it in wavelength.
+   `iofq_over_banks` in esssans implements this.
+   It replaces the function of the same name in [scipp/essapps#298](https://github.com/scipp/essapps/pull/298), which builds a stage per bank.
 
 4. **Intermediates of several banks come from a helper** that runs a stage cut at `NeXusDetectorName` per bank and returns a `DataGroup` over banks.
 
-5. **Chunking and a merge in esslivedata are not built now.**
-   Both were prototyped on top of the per-bank stages and need no change to this decision:
-   - Chunks: the stage of a bank takes the events (`NeXusData[NXdetector, RunType]`) as its per-call input, and an inner loop sums the contributions of the chunks.
-     `TimeInterval[RunType]` cannot be the chunk key, since geometry and the monitor term depend on it.
-   - esslivedata: the per-bank stages reduce each chunk to the merge key, and an unchanged `StreamProcessor` takes that key as its dynamic key.
-     The sum of the denominators over banks is a context key, updated when a bank moves.
+5. **Chunking and a merge in esslivedata are not decided here.**
+   Both need the geometry and the denominator of a bank held across chunks.
+   The processor of item 2 does not hold them, since its one stage serves all banks.
+   The prototypes in [#920](https://github.com/scipp/ess/issues/920) used a `sciline.Stage` per bank in front of an unchanged `StreamProcessor`.
+   Items 1, 3 and 4 hold for them as well.
 
 6. **Banks of equal shape may still be concatenated into one detector.**
    Bifrost does this with the `NeXusMulti*` keys, which stay as they are.
@@ -120,28 +125,14 @@ The group does not have these two properties, see [Alternatives considered](#alt
   - The conversion cannot rely on errors to find what is left to do.
     Most providers on the LoKI path raise when called with a group, but some return something else without an error.
   - `NeXusComponent` is a `DataGroup` already, so a group over banks needs a type of its own.
-  - Each key holds all banks, which costs peak memory and recomputes all banks when one of them moves.
-- **`StreamProcessor` with the bank name as its dynamic key.**
-
-  ```python
-  processor = StreamProcessor(workflow, dynamic_keys=(NeXusDetectorName,),
-                              accumulators=merge_keys, target_keys=outputs)
-  for bank in banks:
-      processor.accumulate({NeXusDetectorName: bank})
-  result = processor.finalize()
-  ```
-
-  This is also a loop outside the graph and changes no provider.
-  For one pass over the banks of LoKI it gives the same result in the same time.
-  It has one stage for all banks, so it holds nothing that depends on the bank:
-  - A call where only a parameter such as `QBins` changes recomputes every bank in full.
-    With a stage per bank, the geometry and the Q conversion of the denominator are kept.
-  - The accumulators hold the sum over banks only.
-    When one bank moves, all banks are computed again.
-  - Chunks and a merge in esslivedata need the bank's values held across chunks (item 5).
-    With the bank name and the events both dynamic, they are recomputed for every chunk.
-
-  A function for a technique that needs none of this may be written this way.
+  - Each key holds all banks, which costs peak memory.
+- **A `sciline.Stage` per bank**, as `iofq_over_banks` in scipp/essapps#298.
+  Each stage holds what depends on its bank only.
+  A call where only an input changes that the banks do not depend on, such as `QBins`, then recomputes less.
+  The results are the same, so this is an optimization.
+  It is not needed now: essapps calls the function with the run file as input, and everything per bank depends on that file, since the geometry is read from it.
+  It costs code for building the stages, for sharing values between them and for the sum, all of which `StreamProcessor` has.
+  Chunking would need it (item 5).
 - **Concatenate the banks at `RawDetector`**, as Bifrost does.
   The banks of LoKI and DREAM differ in shape, so they concatenate only when flattened to one pixel dimension.
   This removes the logical dimensions that masks refer to ([ADR 0001](0001-pixel-mask-file-format.md)), and what is per bank then needs a bank index inside the providers.
@@ -160,18 +151,15 @@ Positive:
 - The decision can be revisited.
   Since no key and no provider changes, each alternative remains possible later.
 - One bank's pixel × wavelength arrays exist at a time.
-- What depends on one bank is recomputed for that bank only.
 - A subset of banks is a shorter list.
+- The loop over banks is a few lines per technique.
+  Building the stages, sharing values between them and accumulating are done by `StreamProcessor`.
 
 Negative:
 
 - The result over several banks is a function, not a `sciline.Pipeline`.
   It cannot be asked for an arbitrary key or drawn as one graph.
-- Each technique writes its own function over banks.
-  A generic one is deferred until two exist, as in sciline ADR 0003.
-- Chunking needs an inner loop in that function.
-- A merge in esslivedata needs a job that takes all detector streams and runs the per-bank stages before its `StreamProcessor`.
-  For a bank that moves, this part repeats the context handling that `StreamProcessor` has.
-  One job then pays the per-pixel cost of all banks for every chunk.
-- Providers must not modify their inputs, since a stage holds values between calls.
+- Every call computes each bank in full, also when only an input changes that the banks do not depend on.
+- Chunking and a merge in esslivedata need a stage per bank in addition, see item 5.
+- Providers must not modify their inputs, since a `StreamProcessor` holds values between calls.
   `_normalize` in esssans divides its numerator in place and has to change.
