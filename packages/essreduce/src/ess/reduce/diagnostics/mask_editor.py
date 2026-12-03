@@ -1,19 +1,15 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 
-import math
 from collections.abc import Callable, Iterable
 from functools import partial
-from types import MappingProxyType
 from typing import Literal
 
 import ipywidgets as ipw
-import matplotlib.pyplot as plt
 import numpy as np
 import plopp as pp
 import scipp as sc
 from matplotlib.backend_bases import MouseEvent
-from matplotlib.gridspec import GridSpec
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
@@ -610,8 +606,8 @@ class MaskEditor(ipw.VBox):
             list_of_sliders[1] if len(list_of_sliders) > 1 else ipw.Label(value=""),
             self.color_control,
         ]
-        for i in range(2, len(list_of_sliders)):
-            box_children.append(list_of_sliders[i])
+        if len(list_of_sliders) > 2:
+            box_children.extend(list_of_sliders[2:])
 
         sliders_and_color_box = ipw.GridBox(
             children=box_children,
