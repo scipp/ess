@@ -354,7 +354,7 @@ It counts the beam pulses sent to the target, see
 :func:`ess.reduce.nexus.derive_source_pulse_pattern`.
 """
 
-SOURCE_PULSE_LOG_SPACINGS = 100
+SOURCE_PULSE_LOG_SPACINGS = 1000
 """Number of spacings of :data:`SOURCE_PULSE_LOG` read to derive the pattern.
 
 The first ``SOURCE_PULSE_LOG_SPACINGS + 1`` entries of the log are read.

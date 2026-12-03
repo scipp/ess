@@ -451,7 +451,7 @@ def pv_times(ticks, jitter_ns=None) -> np.ndarray:
 def test_derive_ticks_per_pulse_of_regular_source(
     rate: int, ticks_per_pulse: int
 ) -> None:
-    times = pv_times(np.arange(5) * ticks_per_pulse)
+    times = pv_times(np.arange(12) * ticks_per_pulse)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
     assert estimate.pattern.ticks_per_pulse == ticks_per_pulse
@@ -459,40 +459,63 @@ def test_derive_ticks_per_pulse_of_regular_source(
 
 
 def test_derive_reference_is_newest_timestamp() -> None:
-    times = pv_times(np.arange(5) * 14)
+    times = pv_times(np.arange(12) * 14)
     pattern = derive_source_pulse_pattern(times).pattern
     assert_identical(pattern.reference, sc.datetime(int(times[-1]), unit='ns'))
 
 
 def test_derive_one_tick_per_pulse_has_no_reference() -> None:
-    pattern = derive_source_pulse_pattern(pv_times(range(5))).pattern
+    pattern = derive_source_pulse_pattern(pv_times(range(12))).pattern
     assert pattern.ticks_per_pulse == 1
     assert pattern.reference is None
 
 
 def test_derive_ignores_missed_pulses() -> None:
-    times = pv_times(np.cumsum([0, 14, 28, 14, 70, 14]))
+    spacings = np.tile([14, 28, 14, 70, 14], 2)
+    times = pv_times(np.cumsum([0, *spacings]))
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
     assert estimate.pattern.ticks_per_pulse == 14
 
 
+@pytest.mark.parametrize(
+    ('n_single', 'evidence', 'ticks_per_pulse'),
+    [
+        (51, SourcePulseEvidence.CONSISTENT, 14),
+        (50, SourcePulseEvidence.NO_MAJORITY, 1),
+    ],
+)
+def test_derive_at_1Hz_needs_majority_of_spacings_without_missed_pulse(
+    n_single: int, evidence: SourcePulseEvidence, ticks_per_pulse: int
+) -> None:
+    # 100 spacings, ``n_single`` of them a single pulse period (14 ticks) and the
+    # others one or two missed pulses. With too many missed pulses, the pattern
+    # cannot be told from irregular pulses.
+    missed = np.tile([28, 42], 50)[: 100 - n_single]
+    spacings = np.concatenate([np.full(n_single, 14), missed])
+    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, *spacings])))
+    assert estimate.evidence == evidence
+    assert estimate.pattern.ticks_per_pulse == ticks_per_pulse
+
+
 def test_derive_ignores_missed_pulses_at_14Hz() -> None:
-    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 1, 1, 2, 1])))
+    estimate = derive_source_pulse_pattern(
+        pv_times(np.cumsum([0, *np.tile([1, 1, 2, 1], 3)]))
+    )
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
     assert estimate.pattern.ticks_per_pulse == 1
 
 
 def test_derive_tolerates_jitter_of_a_few_ms() -> None:
-    jitter = np.array([0, 3, -3, 2, -2, 3]) * 1_000_000
-    times = pv_times(np.arange(6) * 2, jitter_ns=jitter)
+    jitter = np.tile([0, 3, -3, 2, -2, 3], 2) * 1_000_000
+    times = pv_times(np.arange(12) * 2, jitter_ns=jitter)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
     assert estimate.pattern.ticks_per_pulse == 2
 
 
 def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_off_grid() -> None:
-    times = pv_times(np.arange(6) * 14)
+    times = pv_times(np.arange(12) * 14)
     times[3] += int(TICK_NS / 3)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.OFF_GRID
@@ -500,7 +523,13 @@ def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_off_grid() -> N
     assert estimate.pattern.ticks_per_pulse == 1
 
 
-@pytest.mark.parametrize('ticks', [[0, 14, 14, 28, 42], [0, 14, 28, 21, 35]])
+@pytest.mark.parametrize(
+    'ticks',
+    [
+        [0, 14, 14, *range(28, 28 + 14 * 9, 14)],
+        [0, 14, 28, 21, *range(35, 35 + 14 * 8, 14)],
+    ],
+)
 def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_shorter_than_a_tick(
     ticks: list[int],
 ) -> None:
@@ -510,7 +539,7 @@ def test_derive_falls_back_to_one_tick_per_pulse_if_a_spacing_is_shorter_than_a_
 
 
 def test_derive_uses_all_timestamps() -> None:
-    times = pv_times(np.arange(10) * 14)
+    times = pv_times(np.arange(12) * 14)
     times[0] -= int(TICK_NS / 2)
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.OFF_GRID
@@ -519,7 +548,9 @@ def test_derive_uses_all_timestamps() -> None:
 def test_derive_falls_back_to_one_tick_per_pulse_without_majority_of_single_ticks() -> (
     None
 ):
-    estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, 2, 3, 2, 3])))
+    estimate = derive_source_pulse_pattern(
+        pv_times(np.cumsum([0, *np.tile([2, 3], 5)]))
+    )
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
     assert estimate.evidence.is_contradictory
     assert estimate.pattern.ticks_per_pulse == 1
@@ -532,12 +563,13 @@ def test_derive_falls_back_without_majority_of_spacings_equal_to_common_divisor(
     spacings: list[int],
 ) -> None:
     # E.g., a few isolated pulses, whose spacings share an arbitrary divisor.
+    spacings = np.tile(spacings, 12 // len(spacings) + 1)
     estimate = derive_source_pulse_pattern(pv_times(np.cumsum([0, *spacings])))
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
     assert estimate.pattern.ticks_per_pulse == 1
 
 
-@pytest.mark.parametrize('count', [0, 1, 2, 3])
+@pytest.mark.parametrize('count', [0, 1, 9, 10])
 def test_derive_falls_back_to_one_tick_per_pulse_with_too_few_spacings(
     count: int,
 ) -> None:
@@ -553,7 +585,9 @@ def test_derive_with_custom_min_spacings() -> None:
     assert (
         derive_source_pulse_pattern(times, min_spacings=1).pattern.ticks_per_pulse == 14
     )
-    estimate = derive_source_pulse_pattern(pv_times(np.arange(5) * 14), min_spacings=5)
+    estimate = derive_source_pulse_pattern(
+        pv_times(np.arange(12) * 14), min_spacings=12
+    )
     assert estimate.evidence == SourcePulseEvidence.INSUFFICIENT
 
 
@@ -566,7 +600,7 @@ def test_derive_with_leading_cached_entry_long_before_the_run() -> None:
     # The file writer records the value cached from before the run, here from a
     # pulse of the same pattern three hours earlier.
     three_hours = 3 * 3600 * 14
-    times = pv_times([-three_hours, *(np.arange(5) * 14)])
+    times = pv_times([-three_hours, *(np.arange(12) * 14)])
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.CONSISTENT
     assert estimate.pattern.ticks_per_pulse == 14
@@ -579,20 +613,20 @@ def test_derive_with_leading_cached_entry_off_the_pattern_falls_back(
 ) -> None:
     # The beam restarted on other ticks after the cached entry. The common divisor
     # of all spacings is then gcd(offset, 14), which is above one for offset 2 or 7.
-    times = pv_times([-3 * 3600 * 14 - offset, *(np.arange(5) * 14)])
+    times = pv_times([-3 * 3600 * 14 - offset, *(np.arange(12) * 14)])
     estimate = derive_source_pulse_pattern(times)
     assert estimate.evidence == SourcePulseEvidence.NO_MAJORITY
     assert estimate.pattern.ticks_per_pulse == 1
 
 
 def test_derived_pattern_merges_ticks_to_source_pulses() -> None:
-    pattern = derive_source_pulse_pattern(pv_times(np.arange(5) * 2)).pattern
-    events = make_events(tick_times(range(10)), sizes=np.ones(10, dtype=int))
+    pattern = derive_source_pulse_pattern(pv_times(np.arange(12) * 2)).pattern
+    events = make_events(tick_times(range(24)), sizes=np.ones(24, dtype=int))
     merged = merge_ticks_to_source_pulses(
         events, ticks_per_pulse=pattern.ticks_per_pulse, reference=pattern.reference
     )
-    assert bin_sizes(merged) == [2] * 5
+    assert bin_sizes(merged) == [2] * 12
     assert np.array_equal(
         merged.coords['event_time_zero'].values.view(np.int64),
-        tick_times(np.arange(5) * 2),
+        tick_times(np.arange(12) * 2),
     )

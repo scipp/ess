@@ -1646,6 +1646,10 @@ FIRST_TICK_NS = int(
 )
 
 
+# Beam pulses of a 1 Hz source: enough spacings for the pattern to be derived.
+LOG_TICKS_1HZ = range(0, 14 * 12, 14)
+
+
 def _tick_ns(ticks) -> np.ndarray:
     """ETZ in ns since the epoch of the given 14 Hz ticks after ``FIRST_TICK_NS``."""
     return FIRST_TICK_NS + (2 * np.asarray(ticks, dtype=np.int64) * 10**9 + 14) // 28
@@ -1707,7 +1711,7 @@ def _source_pulse_workflow(path: Path) -> sl.Pipeline:
 
 def test_source_pulse_pattern_is_read_from_file(tmp_path: Path) -> None:
     # The first entry is cached from long before the run, on the same pattern.
-    log_ns = _tick_ns([-14 * 3600, *range(0, 70, 14)]) + 11
+    log_ns = _tick_ns([-14 * 3600, *LOG_TICKS_1HZ]) + 11
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
@@ -1726,7 +1730,7 @@ def test_source_pulse_pattern_is_read_from_file(tmp_path: Path) -> None:
 def test_source_pulse_pattern_from_file_at_14Hz_leaves_data_unchanged(
     tmp_path: Path,
 ) -> None:
-    log_ns = _tick_ns(range(10)) + 11
+    log_ns = _tick_ns(range(12)) + 11
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
@@ -1749,7 +1753,7 @@ def test_source_pulse_pattern_reads_only_first_entries_of_log(tmp_path: Path) ->
 
 
 def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
-    log_ns = _tick_ns(range(0, 70, 14))
+    log_ns = _tick_ns(LOG_TICKS_1HZ)
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
@@ -1777,7 +1781,7 @@ def test_source_pulse_pattern_without_beam_during_run_falls_back_silently(
     tmp_path: Path,
 ) -> None:
     # The cached entries precede the run, so no entry is left.
-    log_ns = _tick_ns([-14 * 3600, *range(0, 70, 14)])
+    log_ns = _tick_ns([-14 * 3600, *LOG_TICKS_1HZ])
     wf = _source_pulse_workflow(
         write_source_pulse_file(
             tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(log_ns[-1] + 1)
@@ -1791,7 +1795,7 @@ def test_source_pulse_pattern_ignores_log_entries_before_start_time(
 ) -> None:
     # The cached entry is off the pattern of the run. Including it would leave
     # no majority of spacings equal to their common divisor.
-    log_ns = _tick_ns([-14 * 3600 - 5, *range(0, 70, 14)])
+    log_ns = _tick_ns([-14 * 3600 - 5, *LOG_TICKS_1HZ])
     wf = _source_pulse_workflow(
         write_source_pulse_file(
             tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(FIRST_TICK_NS)
@@ -1803,7 +1807,7 @@ def test_source_pulse_pattern_ignores_log_entries_before_start_time(
 def test_source_pulse_pattern_warns_and_falls_back_without_majority(
     tmp_path: Path,
 ) -> None:
-    log_ns = _tick_ns([0, 1, 5, 7])
+    log_ns = _tick_ns(np.cumsum([0, *np.tile([1, 4, 2], 4)]))
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
@@ -1813,7 +1817,7 @@ def test_source_pulse_pattern_warns_and_falls_back_without_majority(
 
 
 def test_source_pulse_pattern_set_explicitly_overrides_file(tmp_path: Path) -> None:
-    log_ns = _tick_ns(range(0, 70, 14))
+    log_ns = _tick_ns(LOG_TICKS_1HZ)
     wf = _source_pulse_workflow(
         write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )

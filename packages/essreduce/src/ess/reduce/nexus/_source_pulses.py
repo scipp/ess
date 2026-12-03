@@ -71,7 +71,7 @@ class SourcePulseEstimate:
 
 
 def derive_source_pulse_pattern(
-    times_ns: Sequence[int] | np.ndarray, *, min_spacings: int = 3
+    times_ns: Sequence[int] | np.ndarray, *, min_spacings: int = 10
 ) -> SourcePulseEstimate:
     """Derive the source pulse pattern from timestamps of beam pulses.
 
@@ -104,6 +104,8 @@ def derive_source_pulse_pattern(
         Timestamps in ns since the epoch, oldest first.
     min_spacings:
         Minimum number of spacings, i.e., one less than the number of timestamps.
+        With few spacings, missed pulses can by chance make all spacings multiples
+        of twice the ticks per pulse, which would merge pairs of real pulses.
 
     Returns
     -------

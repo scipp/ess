@@ -315,7 +315,7 @@ def test_GenericUnwrapWorkflow_pulse_period_from_file(
 ):
     start = REFERENCE.value.astype(np.int64)
     _write_source_pulse_log(
-        tmp_path / "run.nxs", start + np.arange(5) * 1_000_000_000 + 11
+        tmp_path / "run.nxs", start + np.arange(12) * 1_000_000_000 + 11
     )
     wf = GenericUnwrapWorkflow(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
