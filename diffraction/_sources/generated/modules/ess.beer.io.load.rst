@@ -22,6 +22,7 @@ ess.beer.io.load
       mcstas_detector_ltotal
       mcstas_sample_position
       mcstas_source_position
+      mcstas_source_pulse_pattern
    
    
 

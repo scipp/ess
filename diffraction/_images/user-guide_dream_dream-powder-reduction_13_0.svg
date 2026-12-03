@@ -10,24 +10,24 @@
 <polygon fill="white" stroke="none" points="-4,4 -4,-1035.62 4530,-1035.62 4530,4 -4,4"/>
 <g id="clust1" class="cluster">
 <title>cluster_AllRawDetectors</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="229.75,-538.62 229.75,-661.62 365,-661.62 365,-538.62 229.75,-538.62"/>
-<text xml:space="preserve" text-anchor="start" x="237.75" y="-645.33" font-family="Times,serif" font-size="14.00">AllRawDetectors</text>
-<text xml:space="preserve" text-anchor="start" x="241.88" y="-634.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="262.12" y="-634.18" font-family="Times,serif" font-style="italic" font-size="11.00">load_geant4_csv</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="229.75,-277.62 229.75,-400.62 365,-400.62 365,-277.62 229.75,-277.62"/>
+<text xml:space="preserve" text-anchor="start" x="237.75" y="-384.32" font-family="Times,serif" font-size="14.00">AllRawDetectors</text>
+<text xml:space="preserve" text-anchor="start" x="241.88" y="-373.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="262.12" y="-373.18" font-family="Times,serif" font-style="italic" font-size="11.00">load_geant4_csv</text>
 </g>
 <g id="clust7" class="cluster">
 <title>cluster_CorrectedDetector</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2168.38,-322.62 2168.38,-445.62 2360.62,-445.62 2360.62,-322.62 2168.38,-322.62"/>
-<text xml:space="preserve" text-anchor="start" x="2197.75" y="-429.32" font-family="Times,serif" font-size="14.00">CorrectedDetector</text>
-<text xml:space="preserve" text-anchor="start" x="2176.38" y="-418.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="2196.62" y="-418.18" font-family="Times,serif" font-style="italic" font-size="11.00">add_masks_and_corrections</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2168.38,-309.62 2168.38,-432.62 2360.62,-432.62 2360.62,-309.62 2168.38,-309.62"/>
+<text xml:space="preserve" text-anchor="start" x="2197.75" y="-416.32" font-family="Times,serif" font-size="14.00">CorrectedDetector</text>
+<text xml:space="preserve" text-anchor="start" x="2176.38" y="-405.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="2196.62" y="-405.18" font-family="Times,serif" font-style="italic" font-size="11.00">add_masks_and_corrections</text>
 </g>
 <g id="clust8" class="cluster">
 <title>cluster_CorrectedDspacing</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2427.25,-453.62 2427.25,-576.62 2663.75,-576.62 2663.75,-453.62 2427.25,-453.62"/>
-<text xml:space="preserve" text-anchor="start" x="2476.88" y="-560.33" font-family="Times,serif" font-size="14.00">CorrectedDspacing</text>
-<text xml:space="preserve" text-anchor="start" x="2435.25" y="-549.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="2455.5" y="-549.18" font-family="Times,serif" font-style="italic" font-size="11.00">focus_data_dspacing_and_two_theta</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2427.25,-440.62 2427.25,-563.62 2663.75,-563.62 2663.75,-440.62 2427.25,-440.62"/>
+<text xml:space="preserve" text-anchor="start" x="2476.88" y="-547.33" font-family="Times,serif" font-size="14.00">CorrectedDspacing</text>
+<text xml:space="preserve" text-anchor="start" x="2435.25" y="-536.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="2455.5" y="-536.18" font-family="Times,serif" font-style="italic" font-size="11.00">focus_data_dspacing_and_two_theta</text>
 </g>
 <g id="clust9" class="cluster">
 <title>cluster_DetectorLtotal</title>
@@ -73,46 +73,46 @@
 </g>
 <g id="clust19" class="cluster">
 <title>cluster_Filename</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="8,-538.62 8,-653.62 136,-653.62 136,-538.62 8,-538.62"/>
-<text xml:space="preserve" text-anchor="middle" x="72" y="-636.33" font-family="Times,serif" font-size="14.00">Filename</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="8,-277.62 8,-392.62 136,-392.62 136,-277.62 8,-277.62"/>
+<text xml:space="preserve" text-anchor="middle" x="72" y="-375.32" font-family="Times,serif" font-size="14.00">Filename</text>
 </g>
 <g id="clust20" class="cluster">
 <title>cluster_FocussedDataDspacing</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="3006,-453.62 3006,-576.62 3187.75,-576.62 3187.75,-453.62 3006,-453.62"/>
-<text xml:space="preserve" text-anchor="start" x="3014" y="-560.33" font-family="Times,serif" font-size="14.00">FocussedDataDspacing</text>
-<text xml:space="preserve" text-anchor="start" x="3030.5" y="-549.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3050.75" y="-549.18" font-family="Times,serif" font-style="italic" font-size="11.00">integrate_two_theta</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="3006,-440.62 3006,-563.62 3187.75,-563.62 3187.75,-440.62 3006,-440.62"/>
+<text xml:space="preserve" text-anchor="start" x="3014" y="-547.33" font-family="Times,serif" font-size="14.00">FocussedDataDspacing</text>
+<text xml:space="preserve" text-anchor="start" x="3030.5" y="-536.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3050.75" y="-536.18" font-family="Times,serif" font-style="italic" font-size="11.00">integrate_two_theta</text>
 </g>
 <g id="clust24" class="cluster">
 <title>cluster_IntensityDspacing</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="3243.75,-453.62 3243.75,-550.62 3468.25,-550.62 3468.25,-453.62 3243.75,-453.62"/>
-<text xml:space="preserve" text-anchor="start" x="3291.12" y="-534.33" font-family="Times,serif" font-size="14.00">IntensityDspacing</text>
-<text xml:space="preserve" text-anchor="start" x="3251.75" y="-523.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3272" y="-523.18" font-family="Times,serif" font-style="italic" font-size="11.00">normalize_by_vanadium_dspacing</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="3243.75,-440.62 3243.75,-537.62 3468.25,-537.62 3468.25,-440.62 3243.75,-440.62"/>
+<text xml:space="preserve" text-anchor="start" x="3291.12" y="-521.33" font-family="Times,serif" font-size="14.00">IntensityDspacing</text>
+<text xml:space="preserve" text-anchor="start" x="3251.75" y="-510.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3272" y="-510.18" font-family="Times,serif" font-style="italic" font-size="11.00">normalize_by_vanadium_dspacing</text>
 </g>
 <g id="clust26" class="cluster">
 <title>cluster_KeepEvents</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2200,-453.62 2200,-568.62 2328,-568.62 2328,-453.62 2200,-453.62"/>
-<text xml:space="preserve" text-anchor="middle" x="2264" y="-551.33" font-family="Times,serif" font-size="14.00">KeepEvents</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2200,-440.62 2200,-555.62 2328,-555.62 2328,-440.62 2200,-440.62"/>
+<text xml:space="preserve" text-anchor="middle" x="2264" y="-538.33" font-family="Times,serif" font-size="14.00">KeepEvents</text>
 </g>
 <g id="clust27" class="cluster">
 <title>cluster_LookupTableFilename</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="457.75,-699.62 457.75,-900.62 758.75,-900.62 758.75,-699.62 457.75,-699.62"/>
-<text xml:space="preserve" text-anchor="start" x="530.25" y="-884.33" font-family="Times,serif" font-size="14.00">LookupTableFilename</text>
-<text xml:space="preserve" text-anchor="start" x="465.75" y="-873.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="486" y="-873.18" font-family="Times,serif" font-style="italic" font-size="11.00">_get_lookup_table_filename_from_configuration</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="457.75,-691.62 457.75,-892.62 758.75,-892.62 758.75,-691.62 457.75,-691.62"/>
+<text xml:space="preserve" text-anchor="start" x="530.25" y="-876.33" font-family="Times,serif" font-size="14.00">LookupTableFilename</text>
+<text xml:space="preserve" text-anchor="start" x="465.75" y="-865.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="486" y="-865.18" font-family="Times,serif" font-style="italic" font-size="11.00">_get_lookup_table_filename_from_configuration</text>
 </g>
 <g id="clust29" class="cluster">
 <title>cluster_LookupTable</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="853,-699.62 853,-900.62 1067.25,-900.62 1067.25,-699.62 853,-699.62"/>
-<text xml:space="preserve" text-anchor="start" x="915.12" y="-884.33" font-family="Times,serif" font-size="14.00">LookupTable</text>
-<text xml:space="preserve" text-anchor="start" x="872.38" y="-873.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="892.62" y="-873.18" font-family="Times,serif" font-style="italic" font-size="11.00">load_lookup_table_from_file</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="853,-691.62 853,-892.62 1067.25,-892.62 1067.25,-691.62 853,-691.62"/>
+<text xml:space="preserve" text-anchor="start" x="915.12" y="-876.33" font-family="Times,serif" font-size="14.00">LookupTable</text>
+<text xml:space="preserve" text-anchor="start" x="872.38" y="-865.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="892.62" y="-865.18" font-family="Times,serif" font-style="italic" font-size="11.00">load_lookup_table_from_file</text>
 </g>
 <g id="clust31" class="cluster">
 <title>cluster_MonitorFilename</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="227.88,-669.62 227.88,-784.62 366.88,-784.62 366.88,-669.62 227.88,-669.62"/>
-<text xml:space="preserve" text-anchor="middle" x="297.38" y="-767.33" font-family="Times,serif" font-size="14.00">MonitorFilename</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="227.88,-408.62 227.88,-523.62 366.88,-523.62 366.88,-408.62 227.88,-408.62"/>
+<text xml:space="preserve" text-anchor="middle" x="297.38" y="-506.32" font-family="Times,serif" font-size="14.00">MonitorFilename</text>
 </g>
 <g id="clust32" class="cluster">
 <title>cluster_MonitorLtotal</title>
@@ -123,13 +123,13 @@
 </g>
 <g id="clust33" class="cluster">
 <title>cluster_NeXusComponent</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="501.38,-443.62 501.38,-691.62 714.12,-691.62 714.12,-443.62 501.38,-443.62"/>
-<text xml:space="preserve" text-anchor="middle" x="607.75" y="-674.33" font-family="Times,serif" font-size="14.00">NeXusComponent</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="501.38,-301.62 501.38,-549.62 714.12,-549.62 714.12,-301.62 501.38,-301.62"/>
+<text xml:space="preserve" text-anchor="middle" x="607.75" y="-532.33" font-family="Times,serif" font-size="14.00">NeXusComponent</text>
 </g>
 <g id="clust34" class="cluster">
 <title>cluster_NeXusName</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="237,-896.62 237,-985.62 356.75,-985.62 356.75,-896.62 237,-896.62"/>
-<text xml:space="preserve" text-anchor="middle" x="296.88" y="-968.33" font-family="Times,serif" font-size="14.00">NeXusName</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="237,-888.62 237,-977.62 356.75,-977.62 356.75,-888.62 237,-888.62"/>
+<text xml:space="preserve" text-anchor="middle" x="296.88" y="-960.33" font-family="Times,serif" font-size="14.00">NeXusName</text>
 </g>
 <g id="clust35" class="cluster">
 <title>cluster_NeutronSourcePosition</title>
@@ -138,173 +138,185 @@
 </g>
 <g id="clust36" class="cluster">
 <title>cluster_NormalizedDspacing</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2727.75,-453.62 2727.75,-576.62 2950,-576.62 2950,-453.62 2727.75,-453.62"/>
-<text xml:space="preserve" text-anchor="start" x="2764.62" y="-560.33" font-family="Times,serif" font-size="14.00">NormalizedDspacing</text>
-<text xml:space="preserve" text-anchor="start" x="2735.75" y="-549.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="2756" y="-549.18" font-family="Times,serif" font-style="italic" font-size="11.00">normalize_by_monitor_histogram</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="2727.75,-440.62 2727.75,-563.62 2950,-563.62 2950,-440.62 2727.75,-440.62"/>
+<text xml:space="preserve" text-anchor="start" x="2764.62" y="-547.33" font-family="Times,serif" font-size="14.00">NormalizedDspacing</text>
+<text xml:space="preserve" text-anchor="start" x="2735.75" y="-536.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="2756" y="-536.18" font-family="Times,serif" font-style="italic" font-size="11.00">normalize_by_monitor_histogram</text>
 </g>
 <g id="clust40" class="cluster">
 <title>cluster_Position</title>
 <polygon fill="#f0f0ff" stroke="#f0f0ff" points="861.62,-258.62 861.62,-373.62 1058.62,-373.62 1058.62,-258.62 861.62,-258.62"/>
 <text xml:space="preserve" text-anchor="middle" x="960.12" y="-356.32" font-family="Times,serif" font-size="14.00">Position</text>
 </g>
-<g id="clust42" class="cluster">
+<g id="clust41" class="cluster">
+<title>cluster_PulsePeriod</title>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="476.5,-560.62 476.5,-683.62 740,-683.62 740,-560.62 476.5,-560.62"/>
+<text xml:space="preserve" text-anchor="start" x="565.88" y="-667.33" font-family="Times,serif" font-size="14.00">PulsePeriod</text>
+<text xml:space="preserve" text-anchor="start" x="484.5" y="-656.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="504.75" y="-656.18" font-family="Times,serif" font-style="italic" font-size="11.00">pulse_period_from_source_pulse_pattern</text>
+</g>
+<g id="clust43" class="cluster">
 <title>cluster_RawDetector</title>
 <polygon fill="#f0f0ff" stroke="#f0f0ff" points="1239.62,-33.62 1239.62,-156.62 1411.62,-156.62 1411.62,-33.62 1239.62,-33.62"/>
 <text xml:space="preserve" text-anchor="start" x="1279.12" y="-140.32" font-family="Times,serif" font-size="14.00">RawDetector</text>
 <text xml:space="preserve" text-anchor="start" x="1247.62" y="-129.17" font-family="Times,serif" font-size="11.00">via:</text>
 <text xml:space="preserve" text-anchor="start" x="1267.88" y="-129.17" font-family="Times,serif" font-style="italic" font-size="11.00">assemble_detector_data</text>
 </g>
-<g id="clust43" class="cluster">
+<g id="clust44" class="cluster">
 <title>cluster_RawMonitor</title>
 <polygon fill="#f0f0ff" stroke="#f0f0ff" points="1218,-691.62 1218,-814.62 1432.25,-814.62 1432.25,-691.62 1218,-691.62"/>
 <text xml:space="preserve" text-anchor="start" x="1281.25" y="-798.33" font-family="Times,serif" font-size="14.00">RawMonitor</text>
 <text xml:space="preserve" text-anchor="start" x="1248.62" y="-787.18" font-family="Times,serif" font-size="11.00">via:</text>
 <text xml:space="preserve" text-anchor="start" x="1268.88" y="-787.18" font-family="Times,serif" font-style="italic" font-size="11.00">assemble_monitor_data</text>
 </g>
-<g id="clust51" class="cluster">
+<g id="clust47" class="cluster">
+<title>cluster_SourcePulsePattern</title>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="218.5,-565.62 218.5,-680.62 376.25,-680.62 376.25,-565.62 218.5,-565.62"/>
+<text xml:space="preserve" text-anchor="middle" x="297.38" y="-663.33" font-family="Times,serif" font-size="14.00">SourcePulsePattern</text>
+</g>
+<g id="clust53" class="cluster">
 <title>cluster_WavelengthDetector</title>
 <polygon fill="#f0f0ff" stroke="#f0f0ff" points="1561.75,-391.62 1561.75,-514.62 1745,-514.62 1745,-391.62 1561.75,-391.62"/>
 <text xml:space="preserve" text-anchor="start" x="1580.25" y="-498.32" font-family="Times,serif" font-size="14.00">WavelengthDetector</text>
 <text xml:space="preserve" text-anchor="start" x="1569.75" y="-487.18" font-family="Times,serif" font-size="11.00">via:</text>
 <text xml:space="preserve" text-anchor="start" x="1590" y="-487.18" font-family="Times,serif" font-style="italic" font-size="11.00">detector_wavelength_data</text>
 </g>
-<g id="clust53" class="cluster">
+<g id="clust55" class="cluster">
 <title>cluster_WavelengthMonitor</title>
-<polygon fill="#f0f0ff" stroke="#f0f0ff" points="1545.75,-574.62 1545.75,-697.62 1760,-697.62 1760,-574.62 1545.75,-574.62"/>
-<text xml:space="preserve" text-anchor="start" x="1582.38" y="-681.33" font-family="Times,serif" font-size="14.00">WavelengthMonitor</text>
-<text xml:space="preserve" text-anchor="start" x="1570.75" y="-670.18" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="1591" y="-670.18" font-family="Times,serif" font-style="italic" font-size="11.00">monitor_wavelength_data</text>
+<polygon fill="#f0f0ff" stroke="#f0f0ff" points="1545.75,-561.62 1545.75,-684.62 1760,-684.62 1760,-561.62 1545.75,-561.62"/>
+<text xml:space="preserve" text-anchor="start" x="1582.38" y="-668.33" font-family="Times,serif" font-size="14.00">WavelengthMonitor</text>
+<text xml:space="preserve" text-anchor="start" x="1570.75" y="-657.18" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="1591" y="-657.18" font-family="Times,serif" font-style="italic" font-size="11.00">monitor_wavelength_data</text>
 </g>
 <!-- Filename[EmptyCanRun] -->
 <g id="node1" class="node">
 <title>Filename[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="128,-594.75 16,-594.75 16,-572.5 128,-572.5 128,-594.75"/>
-<text xml:space="preserve" text-anchor="start" x="24" y="-579.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="128,-333.75 16,-333.75 16,-311.5 128,-311.5 128,-333.75"/>
+<text xml:space="preserve" text-anchor="start" x="24" y="-318.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- AllRawDetectors[EmptyCanRun] -->
 <g id="node2" class="node">
 <title>AllRawDetectors[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="352.88,-594.75 240.88,-594.75 240.88,-572.5 352.88,-572.5 352.88,-594.75"/>
-<text xml:space="preserve" text-anchor="start" x="248.88" y="-579.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="352.88,-333.75 240.88,-333.75 240.88,-311.5 352.88,-311.5 352.88,-333.75"/>
+<text xml:space="preserve" text-anchor="start" x="248.88" y="-318.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- Filename[EmptyCanRun]&#45;&gt;AllRawDetectors[EmptyCanRun] -->
 <g id="edge1" class="edge">
 <title>Filename[EmptyCanRun]:e&#45;&gt;AllRawDetectors[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M129,-583.62C174.24,-583.62 188.33,-583.62 228.45,-583.62"/>
-<polygon fill="black" stroke="black" points="228.36,-587.13 238.36,-583.63 228.36,-580.13 228.36,-587.13"/>
+<path fill="none" stroke="black" d="M129,-322.62C174.24,-322.62 188.33,-322.62 228.45,-322.62"/>
+<polygon fill="black" stroke="black" points="228.36,-326.13 238.36,-322.63 228.36,-319.13 228.36,-326.13"/>
 </g>
 <!-- NeXusComponent[NXdetector, EmptyCanRun] -->
 <g id="node55" class="node">
 <title>NeXusComponent[NXdetector, EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="701.25,-623.12 514.25,-623.12 514.25,-592.12 701.25,-592.12 701.25,-623.12"/>
-<text xml:space="preserve" text-anchor="start" x="522.25" y="-608.73" font-family="Times,serif" font-size="12.00">[NXdetector, EmptyCanRun]</text>
-<text xml:space="preserve" text-anchor="start" x="529.75" y="-597.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="550" y="-597.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
+<polygon fill="none" stroke="black" points="701.25,-376.12 514.25,-376.12 514.25,-345.12 701.25,-345.12 701.25,-376.12"/>
+<text xml:space="preserve" text-anchor="start" x="522.25" y="-361.73" font-family="Times,serif" font-size="12.00">[NXdetector, EmptyCanRun]</text>
+<text xml:space="preserve" text-anchor="start" x="529.75" y="-350.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="550" y="-350.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
 </g>
 <!-- AllRawDetectors[EmptyCanRun]&#45;&gt;NeXusComponent[NXdetector, EmptyCanRun] -->
-<g id="edge98" class="edge">
+<g id="edge104" class="edge">
 <title>AllRawDetectors[EmptyCanRun]:e&#45;&gt;NeXusComponent[NXdetector, EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M353.88,-583.62C421.59,-583.62 439.69,-605.07 501.98,-607.42"/>
-<polygon fill="black" stroke="black" points="501.67,-610.91 511.74,-607.6 501.8,-603.91 501.67,-610.91"/>
+<path fill="none" stroke="black" d="M353.88,-322.62C422.71,-322.62 438.75,-356.58 501.81,-360.3"/>
+<polygon fill="black" stroke="black" points="501.64,-363.79 511.74,-360.58 501.84,-356.8 501.64,-363.79"/>
 </g>
 <!-- Filename[SampleRun] -->
 <g id="node3" class="node">
 <title>Filename[SampleRun]</title>
-<polygon fill="none" stroke="black" points="119,-568.75 25,-568.75 25,-546.5 119,-546.5 119,-568.75"/>
-<text xml:space="preserve" text-anchor="start" x="33" y="-553.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="119,-307.75 25,-307.75 25,-285.5 119,-285.5 119,-307.75"/>
+<text xml:space="preserve" text-anchor="start" x="33" y="-292.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- AllRawDetectors[SampleRun] -->
 <g id="node4" class="node">
 <title>AllRawDetectors[SampleRun]</title>
-<polygon fill="none" stroke="black" points="343.88,-568.75 249.88,-568.75 249.88,-546.5 343.88,-546.5 343.88,-568.75"/>
-<text xml:space="preserve" text-anchor="start" x="257.88" y="-553.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="343.88,-307.75 249.88,-307.75 249.88,-285.5 343.88,-285.5 343.88,-307.75"/>
+<text xml:space="preserve" text-anchor="start" x="257.88" y="-292.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- Filename[SampleRun]&#45;&gt;AllRawDetectors[SampleRun] -->
 <g id="edge2" class="edge">
 <title>Filename[SampleRun]:e&#45;&gt;AllRawDetectors[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M120,-557.62C173.25,-557.62 189.37,-557.62 237.4,-557.62"/>
-<polygon fill="black" stroke="black" points="237.36,-561.13 247.36,-557.63 237.36,-554.13 237.36,-561.13"/>
+<path fill="none" stroke="black" d="M120,-296.62C173.25,-296.62 189.37,-296.62 237.4,-296.62"/>
+<polygon fill="black" stroke="black" points="237.36,-300.13 247.36,-296.63 237.36,-293.13 237.36,-300.13"/>
 </g>
 <!-- NeXusComponent[NXdetector, SampleRun] -->
 <g id="node56" class="node">
 <title>NeXusComponent[NXdetector, SampleRun]</title>
-<polygon fill="none" stroke="black" points="693.75,-588.12 521.75,-588.12 521.75,-557.12 693.75,-557.12 693.75,-588.12"/>
-<text xml:space="preserve" text-anchor="start" x="531.25" y="-573.73" font-family="Times,serif" font-size="12.00">[NXdetector, SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="529.75" y="-562.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="550" y="-562.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
+<polygon fill="none" stroke="black" points="693.75,-341.12 521.75,-341.12 521.75,-310.12 693.75,-310.12 693.75,-341.12"/>
+<text xml:space="preserve" text-anchor="start" x="531.25" y="-326.73" font-family="Times,serif" font-size="12.00">[NXdetector, SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="529.75" y="-315.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="550" y="-315.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
 </g>
 <!-- AllRawDetectors[SampleRun]&#45;&gt;NeXusComponent[NXdetector, SampleRun] -->
-<g id="edge100" class="edge">
+<g id="edge106" class="edge">
 <title>AllRawDetectors[SampleRun]:e&#45;&gt;NeXusComponent[NXdetector, SampleRun]:w</title>
-<path fill="none" stroke="black" d="M344.88,-557.62C419.34,-557.62 440.22,-571.14 509.24,-572.51"/>
-<polygon fill="black" stroke="black" points="509.2,-576.01 519.24,-572.61 509.27,-569.01 509.2,-576.01"/>
+<path fill="none" stroke="black" d="M344.88,-296.62C420.23,-296.62 439.68,-322.86 509.57,-325.42"/>
+<polygon fill="black" stroke="black" points="509.18,-328.92 519.24,-325.6 509.3,-321.92 509.18,-328.92"/>
 </g>
 <!-- Filename[VanadiumRun] -->
 <g id="node5" class="node">
 <title>Filename[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="126.5,-620.75 17.5,-620.75 17.5,-598.5 126.5,-598.5 126.5,-620.75"/>
-<text xml:space="preserve" text-anchor="start" x="25.5" y="-605.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="126.5,-359.75 17.5,-359.75 17.5,-337.5 126.5,-337.5 126.5,-359.75"/>
+<text xml:space="preserve" text-anchor="start" x="25.5" y="-344.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- AllRawDetectors[VanadiumRun] -->
 <g id="node6" class="node">
 <title>AllRawDetectors[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="351.38,-620.75 242.38,-620.75 242.38,-598.5 351.38,-598.5 351.38,-620.75"/>
-<text xml:space="preserve" text-anchor="start" x="250.38" y="-605.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="351.38,-359.75 242.38,-359.75 242.38,-337.5 351.38,-337.5 351.38,-359.75"/>
+<text xml:space="preserve" text-anchor="start" x="250.38" y="-344.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- Filename[VanadiumRun]&#45;&gt;AllRawDetectors[VanadiumRun] -->
 <g id="edge3" class="edge">
 <title>Filename[VanadiumRun]:e&#45;&gt;AllRawDetectors[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M127.5,-609.62C174.06,-609.62 188.49,-609.62 229.91,-609.62"/>
-<polygon fill="black" stroke="black" points="229.86,-613.13 239.86,-609.63 229.86,-606.13 229.86,-613.13"/>
+<path fill="none" stroke="black" d="M127.5,-348.62C174.06,-348.62 188.49,-348.62 229.91,-348.62"/>
+<polygon fill="black" stroke="black" points="229.86,-352.13 239.86,-348.63 229.86,-345.13 229.86,-352.13"/>
 </g>
 <!-- NeXusComponent[NXdetector, VanadiumRun] -->
 <g id="node57" class="node">
 <title>NeXusComponent[NXdetector, VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="699.75,-658.12 515.75,-658.12 515.75,-627.12 699.75,-627.12 699.75,-658.12"/>
-<text xml:space="preserve" text-anchor="start" x="523.75" y="-643.73" font-family="Times,serif" font-size="12.00">[NXdetector, VanadiumRun]</text>
-<text xml:space="preserve" text-anchor="start" x="529.75" y="-632.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="550" y="-632.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
+<polygon fill="none" stroke="black" points="699.75,-411.12 515.75,-411.12 515.75,-380.12 699.75,-380.12 699.75,-411.12"/>
+<text xml:space="preserve" text-anchor="start" x="523.75" y="-396.73" font-family="Times,serif" font-size="12.00">[NXdetector, VanadiumRun]</text>
+<text xml:space="preserve" text-anchor="start" x="529.75" y="-385.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="550" y="-385.68" font-family="Times,serif" font-style="italic" font-size="11.00">extract_geant4_detector</text>
 </g>
 <!-- AllRawDetectors[VanadiumRun]&#45;&gt;NeXusComponent[NXdetector, VanadiumRun] -->
-<g id="edge102" class="edge">
+<g id="edge108" class="edge">
 <title>AllRawDetectors[VanadiumRun]:e&#45;&gt;NeXusComponent[NXdetector, VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M352.38,-609.62C422.13,-609.62 439.35,-639.24 503.57,-642.36"/>
-<polygon fill="black" stroke="black" points="503.16,-645.85 513.24,-642.59 503.32,-638.85 503.16,-645.85"/>
+<path fill="none" stroke="black" d="M352.38,-348.62C423.54,-348.62 438.17,-390.8 503.37,-395.25"/>
+<polygon fill="black" stroke="black" points="503.13,-398.74 513.24,-395.57 503.36,-391.74 503.13,-398.74"/>
 </g>
 <!-- Beamline[NewType] -->
 <g id="node7" class="node">
 <title>Beamline[NewType]</title>
-<polygon fill="none" stroke="black" points="4087,-332.12 3927,-332.12 3927,-299.12 4087,-299.12 4087,-332.12"/>
-<text xml:space="preserve" text-anchor="start" x="3935" y="-315.82" font-family="Times,serif" font-size="14.00">Beamline[NewType]</text>
-<text xml:space="preserve" text-anchor="start" x="3950.38" y="-304.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3970.62" y="-304.68" font-family="Times,serif" font-style="italic" font-size="11.00">dream_beamline</text>
+<polygon fill="none" stroke="black" points="4087,-336.12 3927,-336.12 3927,-303.12 4087,-303.12 4087,-336.12"/>
+<text xml:space="preserve" text-anchor="start" x="3935" y="-319.82" font-family="Times,serif" font-size="14.00">Beamline[NewType]</text>
+<text xml:space="preserve" text-anchor="start" x="3950.38" y="-308.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3970.62" y="-308.68" font-family="Times,serif" font-style="italic" font-size="11.00">dream_beamline</text>
 </g>
 <!-- ReducedEmptyCanSubtractedTofCIF -->
-<g id="node113" class="node">
+<g id="node119" class="node">
 <title>ReducedEmptyCanSubtractedTofCIF</title>
-<polygon fill="none" stroke="black" points="4526,-242.12 4226.5,-242.12 4226.5,-209.12 4526,-209.12 4526,-242.12"/>
-<text xml:space="preserve" text-anchor="start" x="4244.62" y="-225.82" font-family="Times,serif" font-size="14.00">ReducedEmptyCanSubtractedTofCIF</text>
-<text xml:space="preserve" text-anchor="start" x="4234.5" y="-214.67" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="4254.75" y="-214.67" font-family="Times,serif" font-style="italic" font-size="11.00">prepare_reduced_empty_can_subtracted_tof_cif</text>
+<polygon fill="none" stroke="black" points="4526,-246.12 4226.5,-246.12 4226.5,-213.12 4526,-213.12 4526,-246.12"/>
+<text xml:space="preserve" text-anchor="start" x="4244.62" y="-229.82" font-family="Times,serif" font-size="14.00">ReducedEmptyCanSubtractedTofCIF</text>
+<text xml:space="preserve" text-anchor="start" x="4234.5" y="-218.67" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="4254.75" y="-218.67" font-family="Times,serif" font-style="italic" font-size="11.00">prepare_reduced_empty_can_subtracted_tof_cif</text>
 </g>
 <!-- Beamline[NewType]&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge122" class="edge">
+<g id="edge131" class="edge">
 <title>Beamline[NewType]:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4088,-315.62C4118.86,-315.62 4127.9,-311.27 4154.5,-295.62 4189.36,-275.12 4183.51,-234.29 4215.33,-226.81"/>
-<polygon fill="black" stroke="black" points="4215.42,-230.32 4224.99,-225.79 4214.68,-223.36 4215.42,-230.32"/>
+<path fill="none" stroke="black" d="M4088,-319.62C4118.86,-319.62 4127.9,-315.27 4154.5,-299.62 4189.36,-279.12 4183.51,-238.29 4215.33,-230.81"/>
+<polygon fill="black" stroke="black" points="4215.42,-234.32 4224.99,-229.79 4214.68,-227.36 4215.42,-234.32"/>
 </g>
 <!-- CIFAuthors -->
 <g id="node8" class="node">
 <title>CIFAuthors</title>
-<polygon fill="none" stroke="black" points="4055.12,-295.25 3958.88,-295.25 3958.88,-270 4055.12,-270 4055.12,-295.25"/>
-<text xml:space="preserve" text-anchor="start" x="3966.88" y="-277.95" font-family="Times,serif" font-size="14.00">CIFAuthors</text>
+<polygon fill="none" stroke="black" points="4055.12,-299.25 3958.88,-299.25 3958.88,-274 4055.12,-274 4055.12,-299.25"/>
+<text xml:space="preserve" text-anchor="start" x="3966.88" y="-281.95" font-family="Times,serif" font-size="14.00">CIFAuthors</text>
 </g>
 <!-- CIFAuthors&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge121" class="edge">
+<g id="edge130" class="edge">
 <title>CIFAuthors:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4056.12,-282.62C4100.5,-282.62 4112.66,-280.38 4154.5,-265.62 4185.11,-254.83 4189.26,-231.73 4215.33,-226.63"/>
-<polygon fill="black" stroke="black" points="4215.35,-230.15 4224.99,-225.76 4214.72,-223.17 4215.35,-230.15"/>
+<path fill="none" stroke="black" d="M4056.12,-286.62C4100.5,-286.62 4112.66,-284.38 4154.5,-269.62 4185.11,-258.83 4189.26,-235.73 4215.33,-230.63"/>
+<polygon fill="black" stroke="black" points="4215.35,-234.15 4224.99,-229.76 4214.72,-227.17 4215.35,-234.15"/>
 </g>
 <!-- CalibrationFilename -->
 <g id="node9" class="node">
@@ -315,16 +327,16 @@
 <!-- CalibrationData -->
 <g id="node10" class="node">
 <title>CalibrationData</title>
-<polygon fill="none" stroke="black" points="1737.75,-102.12 1568,-102.12 1568,-69.12 1737.75,-69.12 1737.75,-102.12"/>
-<text xml:space="preserve" text-anchor="start" x="1596.25" y="-85.83" font-family="Times,serif" font-size="14.00">CalibrationData</text>
-<text xml:space="preserve" text-anchor="start" x="1576" y="-74.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="1596.25" y="-74.68" font-family="Times,serif" font-style="italic" font-size="11.00">geant4_load_calibration</text>
+<polygon fill="none" stroke="black" points="1737.75,-222.12 1568,-222.12 1568,-189.12 1737.75,-189.12 1737.75,-222.12"/>
+<text xml:space="preserve" text-anchor="start" x="1596.25" y="-205.82" font-family="Times,serif" font-size="14.00">CalibrationData</text>
+<text xml:space="preserve" text-anchor="start" x="1576" y="-194.67" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="1596.25" y="-194.67" font-family="Times,serif" font-style="italic" font-size="11.00">geant4_load_calibration</text>
 </g>
 <!-- CalibrationFilename&#45;&gt;CalibrationData -->
 <g id="edge4" class="edge">
 <title>CalibrationFilename:e&#45;&gt;CalibrationData:w</title>
-<path fill="none" stroke="black" d="M1406.88,-12.62C1441.32,-12.63 1450.14,-18.94 1481.75,-32.62 1518.85,-48.69 1522.08,-79.17 1555.57,-84.74"/>
-<polygon fill="black" stroke="black" points="1555.25,-88.22 1565.49,-85.51 1555.79,-81.25 1555.25,-88.22"/>
+<path fill="none" stroke="black" d="M1406.88,-12.62C1441.32,-12.63 1455.12,-10.78 1481.75,-32.62 1544.92,-84.44 1487.25,-194.64 1555.92,-204.86"/>
+<polygon fill="black" stroke="black" points="1555.27,-208.33 1565.49,-205.52 1555.75,-201.34 1555.27,-208.33"/>
 </g>
 <!-- DspacingDetector[EmptyCanRun] -->
 <g id="node12" class="node">
@@ -335,80 +347,80 @@
 <!-- CalibrationData&#45;&gt;DspacingDetector[EmptyCanRun] -->
 <g id="edge36" class="edge">
 <title>CalibrationData:e&#45;&gt;DspacingDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M1738.75,-85.62C1850.39,-85.62 1748.45,-239.83 1821.85,-328.24"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="1819.15,-330.48 1828.53,-335.41 1824.27,-325.71 1819.15,-330.48"/>
+<path fill="none" stroke="black" stroke-width="2" d="M1738.75,-205.62C1802.53,-205.62 1773.47,-281.97 1822.66,-329.42"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="1820.19,-331.91 1830.09,-335.68 1824.7,-326.56 1820.19,-331.91"/>
 </g>
 <!-- CaveMonitorPosition -->
 <g id="node11" class="node">
 <title>CaveMonitorPosition</title>
-<polygon fill="none" stroke="black" points="379.5,-515.25 214.25,-515.25 214.25,-490 379.5,-490 379.5,-515.25"/>
-<text xml:space="preserve" text-anchor="start" x="222.25" y="-497.95" font-family="Times,serif" font-size="14.00">CaveMonitorPosition</text>
+<polygon fill="none" stroke="black" points="379.5,-557.25 214.25,-557.25 214.25,-532 379.5,-532 379.5,-557.25"/>
+<text xml:space="preserve" text-anchor="start" x="222.25" y="-539.95" font-family="Times,serif" font-size="14.00">CaveMonitorPosition</text>
 </g>
 <!-- NeXusComponent[CaveMonitor, EmptyCanRun] -->
 <g id="node58" class="node">
 <title>NeXusComponent[CaveMonitor, EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="706.12,-483.12 509.38,-483.12 509.38,-452.12 706.12,-452.12 706.12,-483.12"/>
-<text xml:space="preserve" text-anchor="start" x="517.38" y="-468.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, EmptyCanRun]</text>
-<text xml:space="preserve" text-anchor="start" x="538.38" y="-457.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="558.62" y="-457.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
+<polygon fill="none" stroke="black" points="706.12,-446.12 509.38,-446.12 509.38,-415.12 706.12,-415.12 706.12,-446.12"/>
+<text xml:space="preserve" text-anchor="start" x="517.38" y="-431.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, EmptyCanRun]</text>
+<text xml:space="preserve" text-anchor="start" x="538.38" y="-420.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="558.62" y="-420.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
 </g>
 <!-- CaveMonitorPosition&#45;&gt;NeXusComponent[CaveMonitor, EmptyCanRun] -->
-<g id="edge93" class="edge">
+<g id="edge99" class="edge">
 <title>CaveMonitorPosition:e&#45;&gt;NeXusComponent[CaveMonitor, EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M380.5,-502.62C435.4,-502.62 447.85,-472.25 496.95,-468.09"/>
-<polygon fill="black" stroke="black" points="497.01,-471.59 506.86,-467.69 496.73,-464.6 497.01,-471.59"/>
+<path fill="none" stroke="black" d="M380.5,-544.62C434.58,-544.62 414.04,-482.46 457.75,-450.62 473.94,-438.83 481.44,-432.85 497.28,-431.15"/>
+<polygon fill="black" stroke="black" points="497.04,-434.66 506.86,-430.7 496.71,-427.67 497.04,-434.66"/>
 </g>
 <!-- NeXusComponent[CaveMonitor, SampleRun] -->
 <g id="node60" class="node">
 <title>NeXusComponent[CaveMonitor, SampleRun]</title>
-<polygon fill="none" stroke="black" points="697.12,-553.12 518.38,-553.12 518.38,-522.12 697.12,-522.12 697.12,-553.12"/>
-<text xml:space="preserve" text-anchor="start" x="526.38" y="-538.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, SampleRun]</text>
-<text xml:space="preserve" text-anchor="start" x="538.38" y="-527.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="558.62" y="-527.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
+<polygon fill="none" stroke="black" points="697.12,-516.12 518.38,-516.12 518.38,-485.12 697.12,-485.12 697.12,-516.12"/>
+<text xml:space="preserve" text-anchor="start" x="526.38" y="-501.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, SampleRun]</text>
+<text xml:space="preserve" text-anchor="start" x="538.38" y="-490.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="558.62" y="-490.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
 </g>
 <!-- CaveMonitorPosition&#45;&gt;NeXusComponent[CaveMonitor, SampleRun] -->
-<g id="edge95" class="edge">
+<g id="edge101" class="edge">
 <title>CaveMonitorPosition:e&#45;&gt;NeXusComponent[CaveMonitor, SampleRun]:w</title>
-<path fill="none" stroke="black" d="M380.5,-502.62C439.37,-502.62 452.97,-533.39 506.18,-537.23"/>
-<polygon fill="black" stroke="black" points="505.75,-540.72 515.86,-537.57 505.99,-533.72 505.75,-540.72"/>
+<path fill="none" stroke="black" d="M380.5,-544.62C440.41,-544.62 452.13,-505.95 506.01,-501.12"/>
+<polygon fill="black" stroke="black" points="506.02,-504.62 515.86,-500.69 505.72,-497.63 506.02,-504.62"/>
 </g>
 <!-- NeXusComponent[CaveMonitor, VanadiumRun] -->
 <g id="node62" class="node">
 <title>NeXusComponent[CaveMonitor, VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="704.62,-518.12 510.88,-518.12 510.88,-487.12 704.62,-487.12 704.62,-518.12"/>
-<text xml:space="preserve" text-anchor="start" x="518.88" y="-503.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, VanadiumRun]</text>
-<text xml:space="preserve" text-anchor="start" x="538.38" y="-492.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="558.62" y="-492.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
+<polygon fill="none" stroke="black" points="704.62,-481.12 510.88,-481.12 510.88,-450.12 704.62,-450.12 704.62,-481.12"/>
+<text xml:space="preserve" text-anchor="start" x="518.88" y="-466.73" font-family="Times,serif" font-size="12.00">[CaveMonitor, VanadiumRun]</text>
+<text xml:space="preserve" text-anchor="start" x="538.38" y="-455.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="558.62" y="-455.68" font-family="Times,serif" font-style="italic" font-size="11.00">load_mcstas_monitor</text>
 </g>
 <!-- CaveMonitorPosition&#45;&gt;NeXusComponent[CaveMonitor, VanadiumRun] -->
-<g id="edge97" class="edge">
+<g id="edge103" class="edge">
 <title>CaveMonitorPosition:e&#45;&gt;NeXusComponent[CaveMonitor, VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M380.5,-502.62C434.07,-502.62 450.21,-502.62 498.66,-502.62"/>
-<polygon fill="black" stroke="black" points="498.36,-506.13 508.36,-502.63 498.36,-499.13 498.36,-506.13"/>
+<path fill="none" stroke="black" d="M380.5,-544.62C423.7,-544.62 420.03,-506.69 457.75,-485.62 475.69,-475.61 482.65,-468.47 498.6,-466.31"/>
+<polygon fill="black" stroke="black" points="498.59,-469.81 508.36,-465.72 498.17,-462.83 498.59,-469.81"/>
 </g>
 <!-- CorrectedDetector[EmptyCanRun] -->
 <g id="node13" class="node">
 <title>CorrectedDetector[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="2320,-352.75 2208,-352.75 2208,-330.5 2320,-330.5 2320,-352.75"/>
-<text xml:space="preserve" text-anchor="start" x="2216" y="-337.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="2320,-339.75 2208,-339.75 2208,-317.5 2320,-317.5 2320,-339.75"/>
+<text xml:space="preserve" text-anchor="start" x="2216" y="-324.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- DspacingDetector[EmptyCanRun]&#45;&gt;CorrectedDetector[EmptyCanRun] -->
 <g id="edge5" class="edge">
 <title>DspacingDetector[EmptyCanRun]:e&#45;&gt;CorrectedDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M2019.38,-356.62C2099.11,-356.62 2121.3,-343 2195.64,-341.72"/>
-<polygon fill="black" stroke="black" points="2195.52,-345.22 2205.49,-341.64 2195.46,-338.22 2195.52,-345.22"/>
+<path fill="none" stroke="black" d="M2019.38,-356.62C2099.74,-356.62 2120.76,-331.19 2195.56,-328.8"/>
+<polygon fill="black" stroke="black" points="2195.54,-332.3 2205.49,-328.65 2195.43,-325.31 2195.54,-332.3"/>
 </g>
 <!-- CorrectedDspacing[EmptyCanRun] -->
 <g id="node22" class="node">
 <title>CorrectedDspacing[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="2601,-483.75 2489,-483.75 2489,-461.5 2601,-461.5 2601,-483.75"/>
-<text xml:space="preserve" text-anchor="start" x="2497" y="-468.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="2601,-470.75 2489,-470.75 2489,-448.5 2601,-448.5 2601,-470.75"/>
+<text xml:space="preserve" text-anchor="start" x="2497" y="-455.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- CorrectedDetector[EmptyCanRun]&#45;&gt;CorrectedDspacing[EmptyCanRun] -->
 <g id="edge12" class="edge">
 <title>CorrectedDetector[EmptyCanRun]:e&#45;&gt;CorrectedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M2321,-341.62C2387.7,-341.62 2374.74,-406.49 2427.25,-447.62 2446.91,-463.03 2456.02,-470.37 2476.53,-472.17"/>
-<polygon fill="black" stroke="black" points="2476.36,-475.67 2486.49,-472.57 2476.63,-468.68 2476.36,-475.67"/>
+<path fill="none" stroke="black" d="M2321,-328.62C2387.7,-328.62 2374.74,-393.49 2427.25,-434.62 2446.91,-450.03 2456.02,-457.37 2476.53,-459.17"/>
+<polygon fill="black" stroke="black" points="2476.36,-462.67 2486.49,-459.57 2476.63,-455.68 2476.36,-462.67"/>
 </g>
 <!-- PixelMasks -->
 <g id="node14" class="node">
@@ -421,8 +433,8 @@
 <!-- PixelMasks&#45;&gt;CorrectedDetector[EmptyCanRun] -->
 <g id="edge6" class="edge">
 <title>PixelMasks:e&#45;&gt;CorrectedDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2031,-510.62C2118.13,-510.62 2108.86,-401.54 2158.09,-358.65"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2159.86,-361.69 2165.92,-353 2155.76,-356.01 2159.86,-361.69"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2031,-510.62C2122.11,-510.62 2107.29,-391.3 2158.09,-345.89"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2159.96,-348.86 2165.94,-340.11 2155.81,-343.22 2159.96,-348.86"/>
 </g>
 <!-- TofMask -->
 <g id="node15" class="node">
@@ -433,8 +445,8 @@
 <!-- TofMask&#45;&gt;CorrectedDetector[EmptyCanRun] -->
 <g id="edge7" class="edge">
 <title>TofMask:e&#45;&gt;CorrectedDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2001.38,-316.62C2073.4,-316.62 2102.24,-331.93 2155.46,-338.59"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2155.05,-342.06 2165.37,-339.65 2155.8,-335.1 2155.05,-342.06"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2001.38,-316.62C2072.94,-316.62 2102.33,-323.96 2155.49,-327.16"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2155.19,-330.65 2165.36,-327.67 2155.55,-323.66 2155.19,-330.65"/>
 </g>
 <!-- WavelengthMask -->
 <g id="node16" class="node">
@@ -445,8 +457,8 @@
 <!-- WavelengthMask&#45;&gt;CorrectedDetector[EmptyCanRun] -->
 <g id="edge8" class="edge">
 <title>WavelengthMask:e&#45;&gt;CorrectedDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2032.5,-287.62C2092.94,-287.62 2115.11,-317.55 2155.99,-332.85"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2154.9,-336.18 2165.5,-335.9 2157.04,-329.51 2154.9,-336.18"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2032.5,-287.62C2091.51,-287.62 2115.13,-310.12 2155.79,-321.78"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2154.89,-325.17 2165.44,-324.17 2156.57,-318.37 2154.89,-325.17"/>
 </g>
 <!-- TwoThetaMask -->
 <g id="node17" class="node">
@@ -457,8 +469,8 @@
 <!-- TwoThetaMask&#45;&gt;CorrectedDetector[EmptyCanRun] -->
 <g id="edge9" class="edge">
 <title>TwoThetaMask:e&#45;&gt;CorrectedDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2025.38,-258.62C2060.15,-258.62 2069.58,-262.42 2101.75,-275.62 2131.09,-287.67 2143.23,-307.65 2158.72,-322.48"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2156.12,-324.88 2166.05,-328.58 2160.6,-319.49 2156.12,-324.88"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2025.38,-258.62C2060.15,-258.62 2069,-263.94 2101.75,-275.62 2129.16,-285.41 2142.43,-300.68 2157.8,-312.32"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2155.59,-315.06 2165.85,-317.68 2159.47,-309.23 2155.59,-315.06"/>
 </g>
 <!-- DspacingDetector[SampleRun] -->
 <g id="node18" class="node">
@@ -469,26 +481,26 @@
 <!-- CorrectedDetector[SampleRun] -->
 <g id="node19" class="node">
 <title>CorrectedDetector[SampleRun]</title>
-<polygon fill="none" stroke="black" points="2311,-378.75 2217,-378.75 2217,-356.5 2311,-356.5 2311,-378.75"/>
-<text xml:space="preserve" text-anchor="start" x="2225" y="-363.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="2311,-391.75 2217,-391.75 2217,-369.5 2311,-369.5 2311,-391.75"/>
+<text xml:space="preserve" text-anchor="start" x="2225" y="-376.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- DspacingDetector[SampleRun]&#45;&gt;CorrectedDetector[SampleRun] -->
 <g id="edge10" class="edge">
 <title>DspacingDetector[SampleRun]:e&#45;&gt;CorrectedDetector[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M2010.38,-382.62C2098.07,-382.62 2122.32,-368.89 2204.56,-367.71"/>
-<polygon fill="black" stroke="black" points="2204.51,-371.21 2214.49,-367.64 2204.46,-364.21 2204.51,-371.21"/>
+<path fill="none" stroke="black" d="M2010.38,-382.62C2097.84,-382.62 2122.52,-380.79 2204.59,-380.64"/>
+<polygon fill="black" stroke="black" points="2204.49,-384.14 2214.49,-380.63 2204.48,-377.14 2204.49,-384.14"/>
 </g>
 <!-- CorrectedDspacing[SampleRun] -->
 <g id="node26" class="node">
 <title>CorrectedDspacing[SampleRun]</title>
-<polygon fill="none" stroke="black" points="2592,-535.75 2498,-535.75 2498,-513.5 2592,-513.5 2592,-535.75"/>
-<text xml:space="preserve" text-anchor="start" x="2506" y="-520.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="2592,-522.75 2498,-522.75 2498,-500.5 2592,-500.5 2592,-522.75"/>
+<text xml:space="preserve" text-anchor="start" x="2506" y="-507.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- CorrectedDetector[SampleRun]&#45;&gt;CorrectedDspacing[SampleRun] -->
 <g id="edge16" class="edge">
 <title>CorrectedDetector[SampleRun]:e&#45;&gt;CorrectedDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M2312,-367.62C2334.62,-367.62 2343.23,-368.17 2360.62,-382.62 2409.64,-423.37 2376.5,-471.06 2427.25,-509.62 2449.24,-526.34 2461.79,-525.32 2485.61,-524.77"/>
-<polygon fill="black" stroke="black" points="2485.53,-528.28 2495.49,-524.64 2485.44,-521.28 2485.53,-528.28"/>
+<path fill="none" stroke="black" d="M2312,-380.62C2384.68,-380.62 2363.48,-461.77 2427.25,-496.62 2451.49,-509.87 2462.36,-511.42 2485.73,-511.6"/>
+<polygon fill="black" stroke="black" points="2485.48,-515.1 2495.49,-511.62 2485.49,-508.1 2485.48,-515.1"/>
 </g>
 <!-- DspacingDetector[VanadiumRun] -->
 <g id="node20" class="node">
@@ -499,122 +511,122 @@
 <!-- CorrectedDetector[VanadiumRun] -->
 <g id="node21" class="node">
 <title>CorrectedDetector[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="2318.5,-404.75 2209.5,-404.75 2209.5,-382.5 2318.5,-382.5 2318.5,-404.75"/>
-<text xml:space="preserve" text-anchor="start" x="2217.5" y="-389.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="2318.5,-365.75 2209.5,-365.75 2209.5,-343.5 2318.5,-343.5 2318.5,-365.75"/>
+<text xml:space="preserve" text-anchor="start" x="2217.5" y="-350.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- DspacingDetector[VanadiumRun]&#45;&gt;CorrectedDetector[VanadiumRun] -->
 <g id="edge11" class="edge">
 <title>DspacingDetector[VanadiumRun]:e&#45;&gt;CorrectedDetector[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M2017.88,-408.62C2099.04,-408.62 2121.53,-394.94 2197.42,-393.71"/>
-<polygon fill="black" stroke="black" points="2197.01,-397.22 2206.99,-393.64 2196.96,-390.22 2197.01,-397.22"/>
+<path fill="none" stroke="black" d="M2017.88,-408.62C2055.74,-408.62 2065.19,-403.49 2101.75,-393.62 2146.61,-381.52 2156.53,-358.68 2197.15,-355.1"/>
+<polygon fill="black" stroke="black" points="2197.14,-358.61 2206.99,-354.69 2196.85,-351.61 2197.14,-358.61"/>
 </g>
 <!-- CorrectedDspacing[VanadiumRun] -->
 <g id="node28" class="node">
 <title>CorrectedDspacing[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="2599.5,-509.75 2490.5,-509.75 2490.5,-487.5 2599.5,-487.5 2599.5,-509.75"/>
-<text xml:space="preserve" text-anchor="start" x="2498.5" y="-494.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="2599.5,-496.75 2490.5,-496.75 2490.5,-474.5 2599.5,-474.5 2599.5,-496.75"/>
+<text xml:space="preserve" text-anchor="start" x="2498.5" y="-481.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- CorrectedDetector[VanadiumRun]&#45;&gt;CorrectedDspacing[VanadiumRun] -->
 <g id="edge18" class="edge">
 <title>CorrectedDetector[VanadiumRun]:e&#45;&gt;CorrectedDspacing[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M2319.5,-393.62C2381.9,-393.62 2371.51,-455.58 2427.25,-483.62 2448.9,-494.52 2458.18,-497.74 2478.03,-498.45"/>
-<polygon fill="black" stroke="black" points="2477.93,-501.95 2487.99,-498.6 2478.04,-494.95 2477.93,-501.95"/>
+<path fill="none" stroke="black" d="M2319.5,-354.62C2389.87,-354.62 2369.66,-430.2 2427.25,-470.62 2447.18,-484.61 2457.74,-485.65 2478.19,-485.65"/>
+<polygon fill="black" stroke="black" points="2477.99,-489.15 2487.99,-485.63 2477.98,-482.15 2477.99,-489.15"/>
 </g>
 <!-- NormalizedDspacing[EmptyCanRun] -->
 <g id="node79" class="node">
 <title>NormalizedDspacing[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="2894.38,-483.75 2782.38,-483.75 2782.38,-461.5 2894.38,-461.5 2894.38,-483.75"/>
-<text xml:space="preserve" text-anchor="start" x="2790.38" y="-468.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="2894.38,-470.75 2782.38,-470.75 2782.38,-448.5 2894.38,-448.5 2894.38,-470.75"/>
+<text xml:space="preserve" text-anchor="start" x="2790.38" y="-455.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- CorrectedDspacing[EmptyCanRun]&#45;&gt;NormalizedDspacing[EmptyCanRun] -->
-<g id="edge104" class="edge">
+<g id="edge110" class="edge">
 <title>CorrectedDspacing[EmptyCanRun]:e&#45;&gt;NormalizedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M2602,-472.62C2677.83,-472.62 2699.56,-472.62 2770.11,-472.62"/>
-<polygon fill="black" stroke="black" points="2769.86,-476.13 2779.86,-472.63 2769.86,-469.13 2769.86,-476.13"/>
+<path fill="none" stroke="black" d="M2602,-459.62C2677.83,-459.62 2699.56,-459.62 2770.11,-459.62"/>
+<polygon fill="black" stroke="black" points="2769.86,-463.13 2779.86,-459.63 2769.86,-456.13 2769.86,-463.13"/>
 </g>
 <!-- DspacingBins -->
 <g id="node23" class="node">
 <title>DspacingBins</title>
-<polygon fill="none" stroke="black" points="2320.75,-314.25 2207.25,-314.25 2207.25,-289 2320.75,-289 2320.75,-314.25"/>
-<text xml:space="preserve" text-anchor="start" x="2215.25" y="-296.95" font-family="Times,serif" font-size="14.00">DspacingBins</text>
+<polygon fill="none" stroke="black" points="2320.75,-301.25 2207.25,-301.25 2207.25,-276 2320.75,-276 2320.75,-301.25"/>
+<text xml:space="preserve" text-anchor="start" x="2215.25" y="-283.95" font-family="Times,serif" font-size="14.00">DspacingBins</text>
 </g>
 <!-- DspacingBins&#45;&gt;CorrectedDspacing[EmptyCanRun] -->
 <g id="edge13" class="edge">
 <title>DspacingBins:e&#45;&gt;CorrectedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2321.75,-301.62C2397.9,-301.62 2371.02,-385.02 2425.05,-444.65"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2422.35,-446.89 2431.89,-451.49 2427.3,-441.94 2422.35,-446.89"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2321.75,-288.62C2397.9,-288.62 2371.02,-372.02 2425.05,-431.65"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2422.35,-433.89 2431.89,-438.49 2427.3,-428.94 2422.35,-433.89"/>
 </g>
 <!-- TwoThetaBins -->
 <g id="node24" class="node">
 <title>TwoThetaBins</title>
-<polygon fill="none" stroke="black" points="2322.62,-602.25 2205.38,-602.25 2205.38,-577 2322.62,-577 2322.62,-602.25"/>
-<text xml:space="preserve" text-anchor="start" x="2213.38" y="-584.95" font-family="Times,serif" font-size="14.00">TwoThetaBins</text>
+<polygon fill="none" stroke="black" points="2322.62,-589.25 2205.38,-589.25 2205.38,-564 2322.62,-564 2322.62,-589.25"/>
+<text xml:space="preserve" text-anchor="start" x="2213.38" y="-571.95" font-family="Times,serif" font-size="14.00">TwoThetaBins</text>
 </g>
 <!-- TwoThetaBins&#45;&gt;CorrectedDspacing[EmptyCanRun] -->
 <g id="edge14" class="edge">
 <title>TwoThetaBins:e&#45;&gt;CorrectedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2323.62,-589.62C2383.83,-589.62 2374.43,-531.14 2416.99,-495.15"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2418.82,-498.15 2424.81,-489.42 2414.68,-492.51 2418.82,-498.15"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2323.62,-576.62C2383.83,-576.62 2374.43,-518.14 2416.99,-482.15"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2418.82,-485.15 2424.81,-476.42 2414.68,-479.51 2418.82,-485.15"/>
 </g>
 <!-- KeepEvents[EmptyCanRun] -->
 <g id="node25" class="node">
 <title>KeepEvents[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="2320,-483.75 2208,-483.75 2208,-461.5 2320,-461.5 2320,-483.75"/>
-<text xml:space="preserve" text-anchor="start" x="2216" y="-468.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="2320,-470.75 2208,-470.75 2208,-448.5 2320,-448.5 2320,-470.75"/>
+<text xml:space="preserve" text-anchor="start" x="2216" y="-455.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- KeepEvents[EmptyCanRun]&#45;&gt;CorrectedDspacing[EmptyCanRun] -->
 <g id="edge15" class="edge">
 <title>KeepEvents[EmptyCanRun]:e&#45;&gt;CorrectedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M2321,-472.62C2391.31,-472.62 2411.67,-472.62 2476.71,-472.62"/>
-<polygon fill="black" stroke="black" points="2476.49,-476.13 2486.49,-472.63 2476.49,-469.13 2476.49,-476.13"/>
+<path fill="none" stroke="black" d="M2321,-459.62C2391.31,-459.62 2411.67,-459.62 2476.71,-459.62"/>
+<polygon fill="black" stroke="black" points="2476.49,-463.13 2486.49,-459.63 2476.49,-456.13 2476.49,-463.13"/>
 </g>
 <!-- NormalizedDspacing[SampleRun] -->
 <g id="node81" class="node">
 <title>NormalizedDspacing[SampleRun]</title>
-<polygon fill="none" stroke="black" points="2885.38,-535.75 2791.38,-535.75 2791.38,-513.5 2885.38,-513.5 2885.38,-535.75"/>
-<text xml:space="preserve" text-anchor="start" x="2799.38" y="-520.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="2885.38,-522.75 2791.38,-522.75 2791.38,-500.5 2885.38,-500.5 2885.38,-522.75"/>
+<text xml:space="preserve" text-anchor="start" x="2799.38" y="-507.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- CorrectedDspacing[SampleRun]&#45;&gt;NormalizedDspacing[SampleRun] -->
-<g id="edge107" class="edge">
+<g id="edge113" class="edge">
 <title>CorrectedDspacing[SampleRun]:e&#45;&gt;NormalizedDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M2593,-524.62C2676.78,-524.62 2700.55,-524.62 2778.94,-524.62"/>
-<polygon fill="black" stroke="black" points="2778.86,-528.13 2788.86,-524.63 2778.86,-521.13 2778.86,-528.13"/>
+<path fill="none" stroke="black" d="M2593,-511.62C2676.78,-511.62 2700.55,-511.62 2778.94,-511.62"/>
+<polygon fill="black" stroke="black" points="2778.86,-515.13 2788.86,-511.63 2778.86,-508.13 2778.86,-515.13"/>
 </g>
 <!-- KeepEvents[SampleRun] -->
 <g id="node27" class="node">
 <title>KeepEvents[SampleRun]</title>
-<polygon fill="none" stroke="black" points="2311,-535.75 2217,-535.75 2217,-513.5 2311,-513.5 2311,-535.75"/>
-<text xml:space="preserve" text-anchor="start" x="2225" y="-520.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="2311,-522.75 2217,-522.75 2217,-500.5 2311,-500.5 2311,-522.75"/>
+<text xml:space="preserve" text-anchor="start" x="2225" y="-507.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- KeepEvents[SampleRun]&#45;&gt;CorrectedDspacing[SampleRun] -->
 <g id="edge17" class="edge">
 <title>KeepEvents[SampleRun]:e&#45;&gt;CorrectedDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M2312,-524.62C2390.37,-524.62 2412.72,-524.62 2485.83,-524.62"/>
-<polygon fill="black" stroke="black" points="2485.49,-528.13 2495.49,-524.63 2485.49,-521.13 2485.49,-528.13"/>
+<path fill="none" stroke="black" d="M2312,-511.62C2390.37,-511.62 2412.72,-511.62 2485.83,-511.62"/>
+<polygon fill="black" stroke="black" points="2485.49,-515.13 2495.49,-511.63 2485.49,-508.13 2485.49,-515.13"/>
 </g>
 <!-- NormalizedDspacing[VanadiumRun] -->
 <g id="node83" class="node">
 <title>NormalizedDspacing[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="2892.88,-509.75 2783.88,-509.75 2783.88,-487.5 2892.88,-487.5 2892.88,-509.75"/>
-<text xml:space="preserve" text-anchor="start" x="2791.88" y="-494.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="2892.88,-496.75 2783.88,-496.75 2783.88,-474.5 2892.88,-474.5 2892.88,-496.75"/>
+<text xml:space="preserve" text-anchor="start" x="2791.88" y="-481.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- CorrectedDspacing[VanadiumRun]&#45;&gt;NormalizedDspacing[VanadiumRun] -->
-<g id="edge109" class="edge">
+<g id="edge115" class="edge">
 <title>CorrectedDspacing[VanadiumRun]:e&#45;&gt;NormalizedDspacing[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M2600.5,-498.62C2677.6,-498.62 2699.7,-498.62 2771.42,-498.62"/>
-<polygon fill="black" stroke="black" points="2771.36,-502.13 2781.36,-498.63 2771.36,-495.13 2771.36,-502.13"/>
+<path fill="none" stroke="black" d="M2600.5,-485.62C2677.6,-485.62 2699.7,-485.62 2771.42,-485.62"/>
+<polygon fill="black" stroke="black" points="2771.36,-489.13 2781.36,-485.63 2771.36,-482.13 2771.36,-489.13"/>
 </g>
 <!-- KeepEvents[VanadiumRun] -->
 <g id="node29" class="node">
 <title>KeepEvents[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="2318.5,-509.75 2209.5,-509.75 2209.5,-487.5 2318.5,-487.5 2318.5,-509.75"/>
-<text xml:space="preserve" text-anchor="start" x="2217.5" y="-494.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="2318.5,-496.75 2209.5,-496.75 2209.5,-474.5 2318.5,-474.5 2318.5,-496.75"/>
+<text xml:space="preserve" text-anchor="start" x="2217.5" y="-481.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- KeepEvents[VanadiumRun]&#45;&gt;CorrectedDspacing[VanadiumRun] -->
 <g id="edge19" class="edge">
 <title>KeepEvents[VanadiumRun]:e&#45;&gt;CorrectedDspacing[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M2319.5,-498.62C2391.07,-498.62 2411.79,-498.62 2478,-498.62"/>
-<polygon fill="black" stroke="black" points="2477.99,-502.13 2487.99,-498.63 2477.99,-495.13 2477.99,-502.13"/>
+<path fill="none" stroke="black" d="M2319.5,-485.62C2391.07,-485.62 2411.79,-485.62 2478,-485.62"/>
+<polygon fill="black" stroke="black" points="2477.99,-489.13 2487.99,-485.63 2477.99,-482.13 2477.99,-489.13"/>
 </g>
 <!-- EmptyDetector[EmptyCanRun] -->
 <g id="node30" class="node">
@@ -635,13 +647,13 @@
 <polygon fill="black" stroke="black" points="1256.66,-255.28 1266.61,-251.65 1256.57,-248.28 1256.66,-255.28"/>
 </g>
 <!-- RawDetector[EmptyCanRun] -->
-<g id="node107" class="node">
+<g id="node113" class="node">
 <title>RawDetector[EmptyCanRun]</title>
 <polygon fill="none" stroke="black" points="1381.12,-89.75 1269.12,-89.75 1269.12,-67.5 1381.12,-67.5 1381.12,-89.75"/>
 <text xml:space="preserve" text-anchor="start" x="1277.12" y="-74.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- EmptyDetector[EmptyCanRun]&#45;&gt;RawDetector[EmptyCanRun] -->
-<g id="edge114" class="edge">
+<g id="edge123" class="edge">
 <title>EmptyDetector[EmptyCanRun]:e&#45;&gt;RawDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" d="M1017.12,-130.62C1053.46,-130.62 1062.21,-124.28 1097.5,-115.62 1130,-107.65 1136.87,-101.05 1169.5,-93.62 1208.85,-84.67 1221.54,-79.59 1256.93,-78.75"/>
 <polygon fill="black" stroke="black" points="1256.65,-82.25 1266.61,-78.64 1256.57,-75.25 1256.65,-82.25"/>
@@ -653,7 +665,7 @@
 <text xml:space="preserve" text-anchor="start" x="1604.88" y="-432.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- DetectorLtotal[EmptyCanRun]&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge129" class="edge">
+<g id="edge138" class="edge">
 <title>DetectorLtotal[EmptyCanRun]:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" d="M1382.12,-251.62C1426.9,-251.62 1446.5,-239.02 1481.75,-266.62 1540.43,-312.58 1490.46,-371.65 1545.75,-421.62 1559.9,-434.42 1568.92,-436.32 1584.54,-436.59"/>
 <polygon fill="black" stroke="black" points="1584.35,-440.08 1594.36,-436.62 1584.37,-433.08 1584.35,-440.08"/>
@@ -683,13 +695,13 @@
 <polygon fill="black" stroke="black" points="1256.62,-360.15 1266.61,-356.63 1256.6,-353.15 1256.62,-360.15"/>
 </g>
 <!-- MonitorLtotal[EmptyCanRun, CaveMonitor] -->
-<g id="node99" class="node">
+<g id="node102" class="node">
 <title>MonitorLtotal[EmptyCanRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1424.25,-590.75 1226,-590.75 1226,-568.5 1424.25,-568.5 1424.25,-590.75"/>
 <text xml:space="preserve" text-anchor="start" x="1234" y="-575.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- NeutronSourcePosition[EmptyCanRun]&#45;&gt;MonitorLtotal[EmptyCanRun, CaveMonitor] -->
-<g id="edge87" class="edge">
+<g id="edge93" class="edge">
 <title>NeutronSourcePosition[EmptyCanRun]:e&#45;&gt;MonitorLtotal[EmptyCanRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1017.12,-426.62C1053.46,-426.62 1067.39,-421.29 1097.5,-441.62 1146.85,-474.95 1124.47,-515.66 1169.5,-554.62 1186.76,-569.56 1195.15,-577.09 1213.59,-579.08"/>
 <polygon fill="black" stroke="black" points="1213.33,-582.57 1223.49,-579.55 1213.67,-575.58 1213.33,-582.57"/>
@@ -771,13 +783,13 @@
 <polygon fill="black" stroke="black" points="1192.3,-184.42 1202.49,-181.53 1192.72,-177.43 1192.3,-184.42"/>
 </g>
 <!-- RawDetector[SampleRun] -->
-<g id="node108" class="node">
+<g id="node114" class="node">
 <title>RawDetector[SampleRun]</title>
 <polygon fill="none" stroke="black" points="1372.12,-63.75 1278.12,-63.75 1278.12,-41.5 1372.12,-41.5 1372.12,-63.75"/>
 <text xml:space="preserve" text-anchor="start" x="1286.12" y="-48.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- EmptyDetector[SampleRun]&#45;&gt;RawDetector[SampleRun] -->
-<g id="edge115" class="edge">
+<g id="edge124" class="edge">
 <title>EmptyDetector[SampleRun]:e&#45;&gt;RawDetector[SampleRun]:w</title>
 <path fill="none" stroke="black" d="M1008.12,-104.62C1081.71,-104.62 1097.13,-80.94 1169.5,-67.62 1213.01,-59.62 1226.59,-53.69 1265.69,-52.76"/>
 <polygon fill="black" stroke="black" points="1265.65,-56.26 1275.61,-52.64 1265.57,-49.26 1265.65,-56.26"/>
@@ -789,7 +801,7 @@
 <text xml:space="preserve" text-anchor="start" x="1613.88" y="-406.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- DetectorLtotal[SampleRun]&#45;&gt;WavelengthDetector[SampleRun] -->
-<g id="edge135" class="edge">
+<g id="edge144" class="edge">
 <title>DetectorLtotal[SampleRun]:e&#45;&gt;WavelengthDetector[SampleRun]:w</title>
 <path fill="none" stroke="black" d="M1373.12,-225.62C1421.86,-225.62 1439.96,-215.54 1481.75,-240.62 1558.3,-286.57 1515.65,-400.28 1593.62,-409.96"/>
 <polygon fill="black" stroke="black" points="1593.18,-413.44 1603.36,-410.54 1593.59,-406.46 1593.18,-413.44"/>
@@ -797,16 +809,16 @@
 <!-- OutputCalibrationData -->
 <g id="node52" class="node">
 <title>OutputCalibrationData</title>
-<polygon fill="none" stroke="black" points="3758.25,-242.12 3561.5,-242.12 3561.5,-209.12 3758.25,-209.12 3758.25,-242.12"/>
-<text xml:space="preserve" text-anchor="start" x="3578.12" y="-225.82" font-family="Times,serif" font-size="14.00">OutputCalibrationData</text>
-<text xml:space="preserve" text-anchor="start" x="3569.5" y="-214.67" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3589.75" y="-214.67" font-family="Times,serif" font-style="italic" font-size="11.00">assemble_output_calibration</text>
+<polygon fill="none" stroke="black" points="3758.25,-246.12 3561.5,-246.12 3561.5,-213.12 3758.25,-213.12 3758.25,-246.12"/>
+<text xml:space="preserve" text-anchor="start" x="3578.12" y="-229.82" font-family="Times,serif" font-size="14.00">OutputCalibrationData</text>
+<text xml:space="preserve" text-anchor="start" x="3569.5" y="-218.67" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3589.75" y="-218.67" font-family="Times,serif" font-style="italic" font-size="11.00">assemble_output_calibration</text>
 </g>
 <!-- DetectorLtotal[SampleRun]&#45;&gt;OutputCalibrationData -->
-<g id="edge111" class="edge">
+<g id="edge117" class="edge">
 <title>DetectorLtotal[SampleRun]:e&#45;&gt;OutputCalibrationData:w</title>
-<path fill="none" stroke="black" d="M1373.12,-225.62C1634.57,-225.63 1699.93,-225.63 1961.38,-225.62 1961.38,-225.62 1961.38,-225.62 3097.38,-225.62 3299.39,-225.62 3352.7,-225.62 3549.2,-225.62"/>
-<polygon fill="black" stroke="black" points="3548.99,-229.13 3558.99,-225.63 3548.99,-222.13 3548.99,-229.13"/>
+<path fill="none" stroke="black" d="M1373.12,-225.62C1634.58,-225.63 1699.92,-229.63 1961.38,-229.62 1961.38,-229.62 1961.38,-229.62 3097.38,-229.62 3299.39,-229.62 3352.7,-229.62 3549.2,-229.62"/>
+<polygon fill="black" stroke="black" points="3548.99,-233.13 3558.99,-229.63 3548.99,-226.13 3548.99,-233.13"/>
 </g>
 <!-- NeutronSourcePosition[SampleRun] -->
 <g id="node37" class="node">
@@ -839,13 +851,13 @@
 <polygon fill="black" stroke="black" points="1265.63,-386.18 1275.61,-382.63 1265.59,-379.18 1265.63,-386.18"/>
 </g>
 <!-- MonitorLtotal[SampleRun, CaveMonitor] -->
-<g id="node100" class="node">
+<g id="node103" class="node">
 <title>MonitorLtotal[SampleRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1415.25,-642.75 1235,-642.75 1235,-620.5 1415.25,-620.5 1415.25,-642.75"/>
 <text xml:space="preserve" text-anchor="start" x="1243" y="-627.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- NeutronSourcePosition[SampleRun]&#45;&gt;MonitorLtotal[SampleRun, CaveMonitor] -->
-<g id="edge89" class="edge">
+<g id="edge95" class="edge">
 <title>NeutronSourcePosition[SampleRun]:e&#45;&gt;MonitorLtotal[SampleRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1008.12,-400.62C1048.4,-400.62 1066.6,-389.78 1097.5,-415.62 1170.29,-476.51 1098.64,-553.51 1169.5,-616.62 1188.47,-633.52 1200.82,-632.42 1222.78,-631.81"/>
 <polygon fill="black" stroke="black" points="1222.55,-635.31 1232.49,-631.65 1222.43,-628.31 1222.55,-635.31"/>
@@ -893,13 +905,13 @@
 <polygon fill="black" stroke="black" points="1258.12,-281.15 1268.11,-277.63 1258.1,-274.15 1258.12,-281.15"/>
 </g>
 <!-- RawDetector[VanadiumRun] -->
-<g id="node109" class="node">
+<g id="node115" class="node">
 <title>RawDetector[VanadiumRun]</title>
 <polygon fill="none" stroke="black" points="1379.62,-115.75 1270.62,-115.75 1270.62,-93.5 1379.62,-93.5 1379.62,-115.75"/>
 <text xml:space="preserve" text-anchor="start" x="1278.62" y="-100.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- EmptyDetector[VanadiumRun]&#45;&gt;RawDetector[VanadiumRun] -->
-<g id="edge116" class="edge">
+<g id="edge125" class="edge">
 <title>EmptyDetector[VanadiumRun]:e&#45;&gt;RawDetector[VanadiumRun]:w</title>
 <path fill="none" stroke="black" d="M1015.62,-156.62C1126.92,-156.62 1152.68,-108.12 1258.12,-104.8"/>
 <polygon fill="black" stroke="black" points="1258.17,-108.3 1268.11,-104.65 1258.06,-101.3 1258.17,-108.3"/>
@@ -911,7 +923,7 @@
 <text xml:space="preserve" text-anchor="start" x="1606.38" y="-458.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- DetectorLtotal[VanadiumRun]&#45;&gt;WavelengthDetector[VanadiumRun] -->
-<g id="edge138" class="edge">
+<g id="edge147" class="edge">
 <title>DetectorLtotal[VanadiumRun]:e&#45;&gt;WavelengthDetector[VanadiumRun]:w</title>
 <path fill="none" stroke="black" d="M1380.62,-277.62C1432.66,-277.62 1445.05,-299.74 1481.75,-336.62 1521.91,-377 1500.95,-412.47 1545.75,-447.62 1561.32,-459.84 1570.12,-462.11 1586.25,-462.53"/>
 <polygon fill="black" stroke="black" points="1585.83,-466.03 1595.86,-462.61 1585.89,-459.03 1585.83,-466.03"/>
@@ -941,13 +953,13 @@
 <polygon fill="black" stroke="black" points="1258.16,-412.28 1268.11,-408.64 1258.07,-405.28 1258.16,-412.28"/>
 </g>
 <!-- MonitorLtotal[VanadiumRun, CaveMonitor] -->
-<g id="node101" class="node">
+<g id="node104" class="node">
 <title>MonitorLtotal[VanadiumRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1422.75,-616.75 1227.5,-616.75 1227.5,-594.5 1422.75,-594.5 1422.75,-616.75"/>
 <text xml:space="preserve" text-anchor="start" x="1235.5" y="-601.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
 </g>
 <!-- NeutronSourcePosition[VanadiumRun]&#45;&gt;MonitorLtotal[VanadiumRun, CaveMonitor] -->
-<g id="edge91" class="edge">
+<g id="edge97" class="edge">
 <title>NeutronSourcePosition[VanadiumRun]:e&#45;&gt;MonitorLtotal[VanadiumRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1015.62,-452.62C1107.49,-452.62 1088.63,-547.05 1169.5,-590.62 1188.96,-601.11 1197.51,-604.58 1215.44,-605.41"/>
 <polygon fill="black" stroke="black" points="1214.92,-608.9 1224.99,-605.6 1215.06,-601.9 1214.92,-608.9"/>
@@ -971,10 +983,10 @@
 <polygon fill="black" stroke="black" points="1258.1,-412.1 1268.11,-408.62 1258.12,-405.1 1258.1,-412.1"/>
 </g>
 <!-- DetectorTwoTheta[SampleRun]&#45;&gt;OutputCalibrationData -->
-<g id="edge112" class="edge">
+<g id="edge118" class="edge">
 <title>DetectorTwoTheta[SampleRun]:e&#45;&gt;OutputCalibrationData:w</title>
-<path fill="none" stroke="black" d="M1446.25,-181.62C1675.32,-181.62 1732.31,-198.62 1961.38,-198.62 1961.38,-198.62 1961.38,-198.62 3097.38,-198.62 3299.73,-198.62 3352.38,-224.63 3549.18,-225.6"/>
-<polygon fill="black" stroke="black" points="3548.98,-229.1 3558.99,-225.62 3549,-222.1 3548.98,-229.1"/>
+<path fill="none" stroke="black" d="M1446.25,-181.62C1675.19,-181.62 1732.43,-181.62 1961.38,-181.62 1961.38,-181.62 1961.38,-181.62 3097.38,-181.62 3300.47,-181.62 3351.68,-227.86 3549.14,-229.58"/>
+<polygon fill="black" stroke="black" points="3548.97,-233.08 3558.99,-229.62 3549,-226.08 3548.97,-233.08"/>
 </g>
 <!-- WavelengthDetector[EmptyCanRun]&#45;&gt;DspacingDetector[EmptyCanRun] -->
 <g id="edge34" class="edge">
@@ -1015,84 +1027,84 @@
 <!-- EmptyCanSubtractedIofDspacing -->
 <g id="node50" class="node">
 <title>EmptyCanSubtractedIofDspacing</title>
-<polygon fill="none" stroke="black" points="3787.5,-489.12 3532.25,-489.12 3532.25,-456.12 3787.5,-456.12 3787.5,-489.12"/>
-<text xml:space="preserve" text-anchor="start" x="3540.25" y="-472.82" font-family="Times,serif" font-size="14.00">EmptyCanSubtractedIofDspacing</text>
-<text xml:space="preserve" text-anchor="start" x="3594.25" y="-461.68" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3614.5" y="-461.68" font-family="Times,serif" font-style="italic" font-size="11.00">subtract_empty_can</text>
+<polygon fill="none" stroke="black" points="3787.5,-476.12 3532.25,-476.12 3532.25,-443.12 3787.5,-443.12 3787.5,-476.12"/>
+<text xml:space="preserve" text-anchor="start" x="3540.25" y="-459.82" font-family="Times,serif" font-size="14.00">EmptyCanSubtractedIofDspacing</text>
+<text xml:space="preserve" text-anchor="start" x="3594.25" y="-448.68" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3614.5" y="-448.68" font-family="Times,serif" font-style="italic" font-size="11.00">subtract_empty_can</text>
 </g>
 <!-- EmptyCanSubtractedIntensityTof -->
 <g id="node51" class="node">
 <title>EmptyCanSubtractedIntensityTof</title>
-<polygon fill="none" stroke="black" points="4154.5,-266.12 3859.5,-266.12 3859.5,-233.12 4154.5,-233.12 4154.5,-266.12"/>
-<text xml:space="preserve" text-anchor="start" x="3887" y="-249.82" font-family="Times,serif" font-size="14.00">EmptyCanSubtractedIntensityTof</text>
-<text xml:space="preserve" text-anchor="start" x="3867.5" y="-238.67" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3887.75" y="-238.67" font-family="Times,serif" font-style="italic" font-size="11.00">convert_reduced_to_empty_can_subtracted_tof</text>
+<polygon fill="none" stroke="black" points="4154.5,-270.12 3859.5,-270.12 3859.5,-237.12 4154.5,-237.12 4154.5,-270.12"/>
+<text xml:space="preserve" text-anchor="start" x="3887" y="-253.82" font-family="Times,serif" font-size="14.00">EmptyCanSubtractedIntensityTof</text>
+<text xml:space="preserve" text-anchor="start" x="3867.5" y="-242.67" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3887.75" y="-242.67" font-family="Times,serif" font-style="italic" font-size="11.00">convert_reduced_to_empty_can_subtracted_tof</text>
 </g>
 <!-- EmptyCanSubtractedIofDspacing&#45;&gt;EmptyCanSubtractedIntensityTof -->
 <g id="edge48" class="edge">
 <title>EmptyCanSubtractedIofDspacing:e&#45;&gt;EmptyCanSubtractedIntensityTof:w</title>
-<path fill="none" stroke="black" d="M3787.5,-472.62C3887.58,-472.62 3765.63,-266.71 3848.37,-250.62"/>
-<polygon fill="black" stroke="black" points="3848.34,-254.14 3857.99,-249.76 3847.72,-247.16 3848.34,-254.14"/>
+<path fill="none" stroke="black" d="M3787.5,-459.62C3880.32,-459.62 3772.59,-270.95 3848.18,-254.73"/>
+<polygon fill="black" stroke="black" points="3848.38,-258.23 3857.99,-253.77 3847.7,-251.26 3848.38,-258.23"/>
 </g>
 <!-- EmptyCanSubtractedIntensityTof&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge120" class="edge">
+<g id="edge129" class="edge">
 <title>EmptyCanSubtractedIntensityTof:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4154.5,-249.62C4184.01,-249.62 4191.18,-231.25 4215.11,-226.66"/>
-<polygon fill="black" stroke="black" points="4215.35,-230.15 4224.99,-225.76 4214.72,-223.18 4215.35,-230.15"/>
+<path fill="none" stroke="black" d="M4154.5,-253.62C4184.01,-253.62 4191.18,-235.25 4215.11,-230.66"/>
+<polygon fill="black" stroke="black" points="4215.35,-234.15 4224.99,-229.76 4214.72,-227.18 4215.35,-234.15"/>
 </g>
 <!-- OutputCalibrationData&#45;&gt;EmptyCanSubtractedIntensityTof -->
 <g id="edge49" class="edge">
 <title>OutputCalibrationData:e&#45;&gt;EmptyCanSubtractedIntensityTof:w</title>
-<path fill="none" stroke="black" d="M3759.25,-225.62C3801.13,-225.62 3811.93,-245.68 3848.47,-249.12"/>
-<polygon fill="black" stroke="black" points="3847.84,-252.6 3857.99,-249.56 3848.16,-245.61 3847.84,-252.6"/>
+<path fill="none" stroke="black" d="M3759.25,-229.62C3801.13,-229.62 3811.93,-249.68 3848.47,-253.12"/>
+<polygon fill="black" stroke="black" points="3847.84,-256.6 3857.99,-253.56 3848.16,-249.61 3847.84,-256.6"/>
 </g>
 <!-- OutputCalibrationData&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge126" class="edge">
+<g id="edge135" class="edge">
 <title>OutputCalibrationData:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M3759.25,-225.62C3963.06,-225.62 4016.85,-225.62 4215.1,-225.62"/>
-<polygon fill="black" stroke="black" points="4214.99,-229.13 4224.99,-225.63 4214.99,-222.13 4214.99,-229.13"/>
+<path fill="none" stroke="black" d="M3759.25,-229.62C3963.06,-229.62 4016.85,-229.62 4215.1,-229.62"/>
+<polygon fill="black" stroke="black" points="4214.99,-233.13 4224.99,-229.63 4214.99,-226.13 4214.99,-233.13"/>
 </g>
 <!-- IntensityDspacing[SampleRun] -->
 <g id="node53" class="node">
 <title>IntensityDspacing[SampleRun]</title>
-<polygon fill="none" stroke="black" points="3402.5,-509.75 3308.5,-509.75 3308.5,-487.5 3402.5,-487.5 3402.5,-509.75"/>
-<text xml:space="preserve" text-anchor="start" x="3316.5" y="-494.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="3402.5,-496.75 3308.5,-496.75 3308.5,-474.5 3402.5,-474.5 3402.5,-496.75"/>
+<text xml:space="preserve" text-anchor="start" x="3316.5" y="-481.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- IntensityDspacing[SampleRun]&#45;&gt;EmptyCanSubtractedIofDspacing -->
 <g id="edge50" class="edge">
 <title>IntensityDspacing[SampleRun]:e&#45;&gt;EmptyCanSubtractedIofDspacing:w</title>
-<path fill="none" stroke="black" d="M3403.5,-498.62C3457.89,-498.62 3472.02,-476.06 3520.9,-472.97"/>
-<polygon fill="black" stroke="black" points="3520.85,-476.48 3530.74,-472.67 3520.63,-469.48 3520.85,-476.48"/>
+<path fill="none" stroke="black" d="M3403.5,-485.62C3457.89,-485.62 3472.02,-463.06 3520.9,-459.97"/>
+<polygon fill="black" stroke="black" points="3520.85,-463.48 3530.74,-459.67 3520.63,-456.48 3520.85,-463.48"/>
 </g>
 <!-- IntensityDspacing[EmptyCanRun] -->
 <g id="node54" class="node">
 <title>IntensityDspacing[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="3411.5,-483.75 3299.5,-483.75 3299.5,-461.5 3411.5,-461.5 3411.5,-483.75"/>
-<text xml:space="preserve" text-anchor="start" x="3307.5" y="-468.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="3411.5,-470.75 3299.5,-470.75 3299.5,-448.5 3411.5,-448.5 3411.5,-470.75"/>
+<text xml:space="preserve" text-anchor="start" x="3307.5" y="-455.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- IntensityDspacing[EmptyCanRun]&#45;&gt;EmptyCanSubtractedIofDspacing -->
 <g id="edge51" class="edge">
 <title>IntensityDspacing[EmptyCanRun]:e&#45;&gt;EmptyCanSubtractedIofDspacing:w</title>
-<path fill="none" stroke="black" d="M3412.5,-472.62C3461.67,-472.62 3476.77,-472.62 3520.75,-472.62"/>
-<polygon fill="black" stroke="black" points="3520.74,-476.13 3530.74,-472.63 3520.74,-469.13 3520.74,-476.13"/>
+<path fill="none" stroke="black" d="M3412.5,-459.62C3461.67,-459.62 3476.77,-459.62 3520.75,-459.62"/>
+<polygon fill="black" stroke="black" points="3520.74,-463.13 3530.74,-459.63 3520.74,-456.13 3520.74,-463.13"/>
 </g>
 <!-- NeXusComponent[NXdetector, EmptyCanRun]&#45;&gt;EmptyDetector[EmptyCanRun] -->
 <g id="edge52" class="edge">
 <title>NeXusComponent[NXdetector, EmptyCanRun]:e&#45;&gt;EmptyDetector[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M702.25,-607.62C728.74,-607.62 741.79,-608.97 758.75,-588.62 886.13,-435.83 685,-289.15 822.75,-145.62 845.16,-122.28 862.58,-128.62 891.8,-130.29"/>
-<polygon fill="black" stroke="black" points="891.51,-133.78 901.61,-130.58 891.72,-126.78 891.51,-133.78"/>
+<path fill="none" stroke="black" d="M702.25,-360.62C728.74,-360.62 740.1,-360.44 758.75,-341.62 823.26,-276.54 753.85,-206.04 822.75,-145.62 847.09,-124.29 863,-129.06 891.87,-130.36"/>
+<polygon fill="black" stroke="black" points="891.53,-133.85 901.61,-130.59 891.7,-126.85 891.53,-133.85"/>
 </g>
 <!-- NeXusComponent[NXdetector, SampleRun]&#45;&gt;EmptyDetector[SampleRun] -->
 <g id="edge53" class="edge">
 <title>NeXusComponent[NXdetector, SampleRun]:e&#45;&gt;EmptyDetector[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M694.75,-572.62C903.97,-572.62 676.29,-269.03 822.75,-119.62 848.19,-93.67 867.7,-102.34 900.85,-104.28"/>
-<polygon fill="black" stroke="black" points="900.51,-107.77 910.61,-104.58 900.72,-100.78 900.51,-107.77"/>
+<path fill="none" stroke="black" d="M694.75,-325.62C802.54,-325.62 733.22,-179.64 822.75,-119.62 852.94,-99.39 868.62,-103.46 900.99,-104.45"/>
+<polygon fill="black" stroke="black" points="900.56,-107.94 910.61,-104.6 900.67,-100.94 900.56,-107.94"/>
 </g>
 <!-- NeXusComponent[NXdetector, VanadiumRun]&#45;&gt;EmptyDetector[VanadiumRun] -->
 <g id="edge54" class="edge">
 <title>NeXusComponent[NXdetector, VanadiumRun]:e&#45;&gt;EmptyDetector[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M700.75,-642.62C931.1,-642.62 679.04,-172.63 893.37,-157.02"/>
-<polygon fill="black" stroke="black" points="893.24,-160.53 903.11,-156.68 893,-153.53 893.24,-160.53"/>
+<path fill="none" stroke="black" d="M700.75,-395.62C727.88,-395.62 738.99,-395.2 758.75,-376.62 814.85,-323.88 775.4,-276.34 822.75,-215.62 847.86,-183.43 857.93,-160.97 893.35,-157.19"/>
+<polygon fill="black" stroke="black" points="893.3,-160.7 903.11,-156.7 892.95,-153.7 893.3,-160.7"/>
 </g>
 <!-- EmptyMonitor[EmptyCanRun, CaveMonitor] -->
 <g id="node59" class="node">
@@ -1103,23 +1115,23 @@
 <!-- NeXusComponent[CaveMonitor, EmptyCanRun]&#45;&gt;EmptyMonitor[EmptyCanRun, CaveMonitor] -->
 <g id="edge55" class="edge">
 <title>NeXusComponent[CaveMonitor, EmptyCanRun]:e&#45;&gt;EmptyMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M707.12,-467.62C731.73,-467.62 737.82,-474.69 758.75,-487.62 807.04,-517.47 800.42,-571.78 848.8,-578.86"/>
-<polygon fill="black" stroke="black" points="848.27,-582.33 858.49,-579.52 848.75,-575.34 848.27,-582.33"/>
+<path fill="none" stroke="black" d="M707.12,-430.62C731.73,-430.62 738.98,-435.98 758.75,-450.62 814,-491.55 790.25,-570.06 848.57,-578.82"/>
+<polygon fill="black" stroke="black" points="848.27,-582.31 858.49,-579.52 848.76,-575.33 848.27,-582.31"/>
 </g>
 <!-- EmptyMonitor[EmptyCanRun, CaveMonitor]&#45;&gt;MonitorLtotal[EmptyCanRun, CaveMonitor] -->
-<g id="edge86" class="edge">
+<g id="edge92" class="edge">
 <title>EmptyMonitor[EmptyCanRun, CaveMonitor]:e&#45;&gt;MonitorLtotal[EmptyCanRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1060.25,-579.62C1129.61,-579.62 1149.69,-579.62 1213.86,-579.62"/>
 <polygon fill="black" stroke="black" points="1213.49,-583.13 1223.49,-579.63 1213.49,-576.13 1213.49,-583.13"/>
 </g>
 <!-- RawMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="node110" class="node">
+<g id="node116" class="node">
 <title>RawMonitor[EmptyCanRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1424.25,-721.75 1226,-721.75 1226,-699.5 1424.25,-699.5 1424.25,-721.75"/>
 <text xml:space="preserve" text-anchor="start" x="1234" y="-706.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- EmptyMonitor[EmptyCanRun, CaveMonitor]&#45;&gt;RawMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge117" class="edge">
+<g id="edge126" class="edge">
 <title>EmptyMonitor[EmptyCanRun, CaveMonitor]:e&#45;&gt;RawMonitor[EmptyCanRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1060.25,-579.62C1149.78,-579.62 1133.16,-699.61 1213.56,-709.92"/>
 <polygon fill="black" stroke="black" points="1213.29,-713.41 1223.49,-710.53 1213.72,-706.42 1213.29,-713.41"/>
@@ -1133,23 +1145,23 @@
 <!-- NeXusComponent[CaveMonitor, SampleRun]&#45;&gt;EmptyMonitor[SampleRun, CaveMonitor] -->
 <g id="edge56" class="edge">
 <title>NeXusComponent[CaveMonitor, SampleRun]:e&#45;&gt;EmptyMonitor[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M698.12,-537.62C726.5,-537.62 734.29,-543.24 758.75,-557.62 792.1,-577.24 789.35,-597.09 822.75,-616.62 837.61,-625.32 844.44,-629.68 857.53,-631.1"/>
-<polygon fill="black" stroke="black" points="857.34,-634.59 867.49,-631.56 857.66,-627.6 857.34,-634.59"/>
+<path fill="none" stroke="black" d="M698.12,-500.62C789.8,-500.62 774.82,-620.85 857.54,-630.95"/>
+<polygon fill="black" stroke="black" points="857.3,-634.44 867.49,-631.54 857.71,-627.46 857.3,-634.44"/>
 </g>
 <!-- EmptyMonitor[SampleRun, CaveMonitor]&#45;&gt;MonitorLtotal[SampleRun, CaveMonitor] -->
-<g id="edge88" class="edge">
+<g id="edge94" class="edge">
 <title>EmptyMonitor[SampleRun, CaveMonitor]:e&#45;&gt;MonitorLtotal[SampleRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1051.25,-631.62C1128.51,-631.62 1150.65,-631.62 1222.52,-631.62"/>
 <polygon fill="black" stroke="black" points="1222.49,-635.13 1232.49,-631.63 1222.49,-628.13 1222.49,-635.13"/>
 </g>
 <!-- RawMonitor[SampleRun, CaveMonitor] -->
-<g id="node111" class="node">
+<g id="node117" class="node">
 <title>RawMonitor[SampleRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1415.25,-773.75 1235,-773.75 1235,-751.5 1415.25,-751.5 1415.25,-773.75"/>
 <text xml:space="preserve" text-anchor="start" x="1243" y="-758.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- EmptyMonitor[SampleRun, CaveMonitor]&#45;&gt;RawMonitor[SampleRun, CaveMonitor] -->
-<g id="edge118" class="edge">
+<g id="edge127" class="edge">
 <title>EmptyMonitor[SampleRun, CaveMonitor]:e&#45;&gt;RawMonitor[SampleRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1051.25,-631.62C1124.87,-631.62 1104.97,-712.19 1169.5,-747.62 1191.67,-759.8 1201.63,-762.13 1222.68,-762.54"/>
 <polygon fill="black" stroke="black" points="1222.46,-766.04 1232.49,-762.61 1222.51,-759.04 1222.46,-766.04"/>
@@ -1163,23 +1175,23 @@
 <!-- NeXusComponent[CaveMonitor, VanadiumRun]&#45;&gt;EmptyMonitor[VanadiumRun, CaveMonitor] -->
 <g id="edge57" class="edge">
 <title>NeXusComponent[CaveMonitor, VanadiumRun]:e&#45;&gt;EmptyMonitor[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M705.62,-502.62C730.85,-502.62 737.76,-508.63 758.75,-522.62 804.16,-552.89 803.21,-598.62 850.02,-604.9"/>
-<polygon fill="black" stroke="black" points="849.79,-608.39 859.99,-605.53 850.23,-601.41 849.79,-608.39"/>
+<path fill="none" stroke="black" d="M705.62,-465.62C730.85,-465.62 739.32,-469.53 758.75,-485.62 809.66,-527.79 793.55,-596.92 850.07,-604.87"/>
+<polygon fill="black" stroke="black" points="849.78,-608.36 859.99,-605.53 850.24,-601.38 849.78,-608.36"/>
 </g>
 <!-- EmptyMonitor[VanadiumRun, CaveMonitor]&#45;&gt;MonitorLtotal[VanadiumRun, CaveMonitor] -->
-<g id="edge90" class="edge">
+<g id="edge96" class="edge">
 <title>EmptyMonitor[VanadiumRun, CaveMonitor]:e&#45;&gt;MonitorLtotal[VanadiumRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1058.75,-605.62C1129.37,-605.62 1149.82,-605.62 1215.16,-605.62"/>
 <polygon fill="black" stroke="black" points="1214.99,-609.13 1224.99,-605.63 1214.99,-602.13 1214.99,-609.13"/>
 </g>
 <!-- RawMonitor[VanadiumRun, CaveMonitor] -->
-<g id="node112" class="node">
+<g id="node118" class="node">
 <title>RawMonitor[VanadiumRun, CaveMonitor]</title>
 <polygon fill="none" stroke="black" points="1422.75,-747.75 1227.5,-747.75 1227.5,-725.5 1422.75,-725.5 1422.75,-747.75"/>
 <text xml:space="preserve" text-anchor="start" x="1235.5" y="-732.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
 </g>
 <!-- EmptyMonitor[VanadiumRun, CaveMonitor]&#45;&gt;RawMonitor[VanadiumRun, CaveMonitor] -->
-<g id="edge119" class="edge">
+<g id="edge128" class="edge">
 <title>EmptyMonitor[VanadiumRun, CaveMonitor]:e&#45;&gt;RawMonitor[VanadiumRun, CaveMonitor]:w</title>
 <path fill="none" stroke="black" d="M1058.75,-605.62C1130.03,-605.62 1110.85,-681.12 1169.5,-721.62 1187.69,-734.19 1197.11,-736.23 1215.35,-736.56"/>
 <polygon fill="black" stroke="black" points="1214.97,-740.06 1224.99,-736.62 1215.01,-733.06 1214.97,-740.06"/>
@@ -1187,68 +1199,68 @@
 <!-- LookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="node64" class="node">
 <title>LookupTable[EmptyCanRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1059.25,-859.75 861,-859.75 861,-837.5 1059.25,-837.5 1059.25,-859.75"/>
-<text xml:space="preserve" text-anchor="start" x="869" y="-844.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1059.25,-773.75 861,-773.75 861,-751.5 1059.25,-751.5 1059.25,-773.75"/>
+<text xml:space="preserve" text-anchor="start" x="869" y="-758.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="node65" class="node">
 <title>ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1424.25,-982.75 1226,-982.75 1226,-960.5 1424.25,-960.5 1424.25,-982.75"/>
-<text xml:space="preserve" text-anchor="start" x="1234" y="-967.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1424.25,-956.75 1226,-956.75 1226,-934.5 1424.25,-934.5 1424.25,-956.75"/>
+<text xml:space="preserve" text-anchor="start" x="1234" y="-941.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- LookupTable[EmptyCanRun, CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="edge58" class="edge">
 <title>LookupTable[EmptyCanRun, CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1060.25,-848.62C1128.53,-848.62 1110.31,-922.59 1169.5,-956.62 1188.02,-967.27 1196.5,-970.6 1213.72,-971.41"/>
-<polygon fill="black" stroke="black" points="1213.42,-974.9 1223.49,-971.6 1213.56,-967.9 1213.42,-974.9"/>
+<path fill="none" stroke="black" d="M1060.25,-762.62C1149.32,-762.62 1101.23,-873.42 1169.5,-930.62 1185.87,-944.34 1195.8,-945.61 1213.54,-945.65"/>
+<polygon fill="black" stroke="black" points="1213.5,-949.15 1223.49,-945.63 1213.48,-942.15 1213.5,-949.15"/>
 </g>
 <!-- WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="node102" class="node">
+<g id="node105" class="node">
 <title>WavelengthMonitor[EmptyCanRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1752,-604.75 1553.75,-604.75 1553.75,-582.5 1752,-582.5 1752,-604.75"/>
-<text xml:space="preserve" text-anchor="start" x="1561.75" y="-589.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1752,-591.75 1553.75,-591.75 1553.75,-569.5 1752,-569.5 1752,-591.75"/>
+<text xml:space="preserve" text-anchor="start" x="1561.75" y="-576.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge140" class="edge">
+<g id="edge149" class="edge">
 <title>ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1425.25,-971.62C1451.23,-971.62 1464.11,-975.7 1481.75,-956.62 1590.67,-838.91 1398.18,-605.39 1541.36,-594.05"/>
-<polygon fill="black" stroke="black" points="1541.38,-597.56 1551.24,-593.68 1541.11,-590.56 1541.38,-597.56"/>
+<path fill="none" stroke="black" d="M1425.25,-945.62C1451.23,-945.62 1464.04,-949.63 1481.75,-930.62 1587.2,-817.44 1403.78,-592.43 1541.33,-581.07"/>
+<polygon fill="black" stroke="black" points="1541.38,-584.57 1551.24,-580.68 1541.11,-577.58 1541.38,-584.57"/>
 </g>
 <!-- LookupTableRelativeErrorThreshold -->
 <g id="node66" class="node">
 <title>LookupTableRelativeErrorThreshold</title>
-<polygon fill="none" stroke="black" points="1097.5,-984.25 822.75,-984.25 822.75,-959 1097.5,-959 1097.5,-984.25"/>
-<text xml:space="preserve" text-anchor="start" x="830.75" y="-966.95" font-family="Times,serif" font-size="14.00">LookupTableRelativeErrorThreshold</text>
+<polygon fill="none" stroke="black" points="1097.5,-966.25 822.75,-966.25 822.75,-941 1097.5,-941 1097.5,-966.25"/>
+<text xml:space="preserve" text-anchor="start" x="830.75" y="-948.95" font-family="Times,serif" font-size="14.00">LookupTableRelativeErrorThreshold</text>
 </g>
 <!-- LookupTableRelativeErrorThreshold&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="edge59" class="edge">
 <title>LookupTableRelativeErrorThreshold:e&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M1097.5,-971.62C1149.63,-971.62 1165.79,-971.62 1212.16,-971.62"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="1204.97,-975.13 1214.97,-971.63 1204.97,-968.13 1204.97,-975.13"/>
+<path fill="none" stroke="black" stroke-width="2" d="M1097.5,-953.62C1149.73,-953.62 1165.71,-946.85 1212.14,-945.77"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="1205.06,-949.45 1214.97,-945.7 1204.89,-942.45 1205.06,-949.45"/>
 </g>
 <!-- NeXusName[CaveMonitor] -->
 <g id="node67" class="node">
 <title>NeXusName[CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="348.75,-952.75 245,-952.75 245,-930.5 348.75,-930.5 348.75,-952.75"/>
-<text xml:space="preserve" text-anchor="start" x="253" y="-937.35" font-family="Times,serif" font-size="12.00">[CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="348.75,-944.75 245,-944.75 245,-922.5 348.75,-922.5 348.75,-944.75"/>
+<text xml:space="preserve" text-anchor="start" x="253" y="-929.35" font-family="Times,serif" font-size="12.00">[CaveMonitor]</text>
 </g>
 <!-- NeXusName[CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="edge60" class="edge">
 <title>NeXusName[CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M349.75,-941.62C402.52,-941.62 770.03,-982.23 822.75,-984.62 944.74,-990.16 975.55,-990.83 1097.5,-984.62 1150.39,-981.94 1165.91,-973.01 1213.6,-971.77"/>
-<polygon fill="black" stroke="black" points="1213.53,-975.27 1223.49,-971.64 1213.44,-968.27 1213.53,-975.27"/>
+<path fill="none" stroke="black" d="M349.75,-933.62C455.12,-933.62 717.45,-962.96 822.75,-966.62 944.79,-970.88 975.8,-976.58 1097.5,-966.62 1150.71,-962.27 1165.55,-947.86 1213.52,-945.86"/>
+<polygon fill="black" stroke="black" points="1213.56,-949.36 1223.49,-945.66 1213.42,-942.36 1213.56,-949.36"/>
 </g>
 <!-- ErrorLimitedLookupTable[SampleRun, CaveMonitor] -->
 <g id="node72" class="node">
 <title>ErrorLimitedLookupTable[SampleRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1415.25,-956.75 1235,-956.75 1235,-934.5 1415.25,-934.5 1415.25,-956.75"/>
-<text xml:space="preserve" text-anchor="start" x="1243" y="-941.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1415.25,-982.75 1235,-982.75 1235,-960.5 1415.25,-960.5 1415.25,-982.75"/>
+<text xml:space="preserve" text-anchor="start" x="1243" y="-967.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- NeXusName[CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[SampleRun, CaveMonitor] -->
 <g id="edge64" class="edge">
 <title>NeXusName[CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M349.75,-941.62C397.77,-941.62 409.74,-943.93 457.75,-944.62 799.01,-949.58 887.12,-945.71 1222.97,-945.63"/>
-<polygon fill="black" stroke="black" points="1222.49,-949.13 1232.49,-945.63 1222.49,-942.13 1222.49,-949.13"/>
+<path fill="none" stroke="black" d="M349.75,-933.62C398.65,-933.62 409.21,-948.67 457.75,-954.62 740.09,-989.25 813.05,-975.71 1097.5,-973.62 1154.14,-973.21 1171.11,-971.83 1222.49,-971.64"/>
+<polygon fill="black" stroke="black" points="1222.49,-975.14 1232.49,-971.63 1222.48,-968.14 1222.49,-975.14"/>
 </g>
 <!-- ErrorLimitedLookupTable[VanadiumRun, CaveMonitor] -->
 <g id="node76" class="node">
@@ -1259,14 +1271,14 @@
 <!-- NeXusName[CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, CaveMonitor] -->
 <g id="edge68" class="edge">
 <title>NeXusName[CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M349.75,-941.62C682.11,-941.62 765.67,-951.31 1097.5,-932.62 1151.1,-929.61 1166.78,-920.93 1215.27,-919.76"/>
-<polygon fill="black" stroke="black" points="1215.03,-923.26 1224.99,-919.64 1214.95,-916.26 1215.03,-923.26"/>
+<path fill="none" stroke="black" d="M349.75,-933.62C682.1,-933.62 765.32,-937.19 1097.5,-926.62 1150.85,-924.93 1166.87,-920.34 1215,-919.7"/>
+<polygon fill="black" stroke="black" points="1215.01,-923.2 1224.99,-919.63 1214.96,-916.2 1215.01,-923.2"/>
 </g>
 <!-- LookupTable[EmptyCanRun, NXdetector] -->
 <g id="node68" class="node">
 <title>LookupTable[EmptyCanRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="1054.38,-729.75 865.88,-729.75 865.88,-707.5 1054.38,-707.5 1054.38,-729.75"/>
-<text xml:space="preserve" text-anchor="start" x="873.88" y="-714.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="1054.38,-721.75 865.88,-721.75 865.88,-699.5 1054.38,-699.5 1054.38,-721.75"/>
+<text xml:space="preserve" text-anchor="start" x="873.88" y="-706.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, NXdetector]</text>
 </g>
 <!-- ErrorLimitedLookupTable[EmptyCanRun, NXdetector] -->
 <g id="node69" class="node">
@@ -1277,11 +1289,11 @@
 <!-- LookupTable[EmptyCanRun, NXdetector]&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, NXdetector] -->
 <g id="edge61" class="edge">
 <title>LookupTable[EmptyCanRun, NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M1055.38,-718.62C1146.28,-718.62 1136.08,-831.51 1218.49,-840.99"/>
-<polygon fill="black" stroke="black" points="1218.19,-844.48 1228.36,-841.54 1218.57,-837.49 1218.19,-844.48"/>
+<path fill="none" stroke="black" d="M1055.38,-710.62C1124.3,-710.62 1114.69,-773.84 1169.5,-815.62 1189.38,-830.78 1198.05,-839.03 1218.43,-841.1"/>
+<polygon fill="black" stroke="black" points="1218.21,-844.6 1228.36,-841.56 1218.53,-837.6 1218.21,-844.6"/>
 </g>
 <!-- ErrorLimitedLookupTable[EmptyCanRun, NXdetector]&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge128" class="edge">
+<g id="edge137" class="edge">
 <title>ErrorLimitedLookupTable[EmptyCanRun, NXdetector]:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" d="M1420.38,-841.62C1612.62,-841.62 1408.22,-452.68 1584.58,-437.11"/>
 <polygon fill="black" stroke="black" points="1584.52,-440.61 1594.36,-436.69 1584.22,-433.62 1584.52,-440.61"/>
@@ -1289,32 +1301,32 @@
 <!-- NeXusName[NXdetector] -->
 <g id="node70" class="node">
 <title>NeXusName[NXdetector]</title>
-<polygon fill="none" stroke="black" points="343.88,-926.75 249.88,-926.75 249.88,-904.5 343.88,-904.5 343.88,-926.75"/>
-<text xml:space="preserve" text-anchor="start" x="257.88" y="-911.35" font-family="Times,serif" font-size="12.00">[NXdetector]</text>
+<polygon fill="none" stroke="black" points="343.88,-918.75 249.88,-918.75 249.88,-896.5 343.88,-896.5 343.88,-918.75"/>
+<text xml:space="preserve" text-anchor="start" x="257.88" y="-903.35" font-family="Times,serif" font-size="12.00">[NXdetector]</text>
 </g>
 <!-- NeXusName[NXdetector]&#45;&gt;NeXusComponent[NXdetector, EmptyCanRun] -->
-<g id="edge99" class="edge">
+<g id="edge105" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;NeXusComponent[NXdetector, EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C376.59,-915.62 378.28,-891.31 393.75,-863.62 446.77,-768.76 384.08,-707.52 457.75,-627.62 472.75,-611.36 483.28,-608.3 501.96,-607.75"/>
-<polygon fill="black" stroke="black" points="501.77,-611.25 511.74,-607.64 501.7,-604.25 501.77,-611.25"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C595.27,-907.62 269.37,-377.59 501.76,-361.02"/>
+<polygon fill="black" stroke="black" points="501.86,-364.52 511.74,-360.68 501.62,-357.52 501.86,-364.52"/>
 </g>
 <!-- NeXusName[NXdetector]&#45;&gt;NeXusComponent[NXdetector, SampleRun] -->
-<g id="edge101" class="edge">
+<g id="edge107" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;NeXusComponent[NXdetector, SampleRun]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C376.59,-915.62 378.73,-891.56 393.75,-863.62 452.34,-754.61 373.6,-683.37 457.75,-592.62 474.99,-574.03 487.52,-572.63 509.53,-572.6"/>
-<polygon fill="black" stroke="black" points="509.23,-576.1 519.24,-572.62 509.24,-569.1 509.23,-576.1"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C611.14,-907.62 261.08,-342.55 509.28,-326"/>
+<polygon fill="black" stroke="black" points="509.36,-329.5 519.24,-325.67 509.13,-322.5 509.36,-329.5"/>
 </g>
 <!-- NeXusName[NXdetector]&#45;&gt;NeXusComponent[NXdetector, VanadiumRun] -->
-<g id="edge103" class="edge">
+<g id="edge109" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;NeXusComponent[NXdetector, VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C483.87,-915.62 377.99,-657.35 503.6,-643.23"/>
-<polygon fill="black" stroke="black" points="503.44,-646.74 513.24,-642.71 503.06,-639.75 503.44,-646.74"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C580.65,-907.62 285.13,-412.48 503.26,-396.04"/>
+<polygon fill="black" stroke="black" points="503.37,-399.54 513.24,-395.68 503.12,-392.55 503.37,-399.54"/>
 </g>
 <!-- NeXusName[NXdetector]&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, NXdetector] -->
 <g id="edge62" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[EmptyCanRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C428.51,-915.62 1017.32,-925.43 1097.5,-901.62 1133.68,-890.88 1134.76,-871.36 1169.5,-856.62 1191.08,-847.48 1199.59,-843.06 1218.52,-841.93"/>
-<polygon fill="black" stroke="black" points="1218.46,-845.43 1228.36,-841.67 1218.27,-838.43 1218.46,-845.43"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C428.51,-907.62 1016.39,-914.05 1097.5,-893.62 1132.39,-884.84 1135.82,-869.27 1169.5,-856.62 1191.44,-848.39 1199.7,-843.34 1218.55,-841.99"/>
+<polygon fill="black" stroke="black" points="1218.48,-845.49 1228.36,-841.67 1218.25,-838.5 1218.48,-845.49"/>
 </g>
 <!-- ErrorLimitedLookupTable[SampleRun, NXdetector] -->
 <g id="node74" class="node">
@@ -1325,8 +1337,8 @@
 <!-- NeXusName[NXdetector]&#45;&gt;ErrorLimitedLookupTable[SampleRun, NXdetector] -->
 <g id="edge66" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[SampleRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C395.2,-915.62 407.46,-922.62 457.75,-924.62 599.8,-930.28 956.18,-940.14 1097.5,-924.62 1157.45,-918.04 1172.71,-896.56 1227.39,-893.9"/>
-<polygon fill="black" stroke="black" points="1227.45,-897.4 1237.36,-893.66 1227.28,-890.4 1227.45,-897.4"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C395.2,-907.62 407.46,-914.62 457.75,-916.62 741.86,-927.93 814.09,-939.53 1097.5,-916.62 1156.99,-911.82 1173.24,-895.81 1227.49,-893.83"/>
+<polygon fill="black" stroke="black" points="1227.43,-897.33 1237.36,-893.65 1227.3,-890.33 1227.43,-897.33"/>
 </g>
 <!-- ErrorLimitedLookupTable[VanadiumRun, NXdetector] -->
 <g id="node78" class="node">
@@ -1337,47 +1349,47 @@
 <!-- NeXusName[NXdetector]&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, NXdetector] -->
 <g id="edge70" class="edge">
 <title>NeXusName[NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M344.88,-915.62C428.5,-915.62 1015.71,-932.04 1097.5,-914.62 1131.75,-907.33 1136.35,-893.91 1169.5,-882.62 1192.31,-874.86 1200.62,-869.44 1220.06,-868.01"/>
-<polygon fill="black" stroke="black" points="1219.99,-871.51 1229.86,-867.68 1219.75,-864.51 1219.99,-871.51"/>
+<path fill="none" stroke="black" d="M344.88,-907.62C512.13,-907.62 932.43,-933.53 1097.5,-906.62 1154.72,-897.3 1167.81,-871.29 1220,-867.97"/>
+<polygon fill="black" stroke="black" points="1219.97,-871.48 1229.86,-867.67 1219.76,-864.48 1219.97,-871.48"/>
 </g>
 <!-- LookupTable[SampleRun, CaveMonitor] -->
 <g id="node71" class="node">
 <title>LookupTable[SampleRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1050.25,-833.75 870,-833.75 870,-811.5 1050.25,-811.5 1050.25,-833.75"/>
-<text xml:space="preserve" text-anchor="start" x="878" y="-818.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1050.25,-851.75 870,-851.75 870,-829.5 1050.25,-829.5 1050.25,-851.75"/>
+<text xml:space="preserve" text-anchor="start" x="878" y="-836.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- LookupTable[SampleRun, CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[SampleRun, CaveMonitor] -->
 <g id="edge63" class="edge">
 <title>LookupTable[SampleRun, CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1051.25,-822.62C1072.86,-822.62 1079.82,-825.2 1097.5,-837.62 1140.26,-867.69 1125.5,-902.41 1169.5,-930.62 1190.79,-944.28 1201.39,-945.54 1222.63,-945.63"/>
-<polygon fill="black" stroke="black" points="1222.49,-949.13 1232.49,-945.63 1222.49,-942.13 1222.49,-949.13"/>
+<path fill="none" stroke="black" d="M1051.25,-840.62C1124.87,-840.62 1104.97,-921.19 1169.5,-956.62 1191.67,-968.8 1201.63,-971.13 1222.68,-971.54"/>
+<polygon fill="black" stroke="black" points="1222.46,-975.04 1232.49,-971.61 1222.51,-968.04 1222.46,-975.04"/>
 </g>
 <!-- WavelengthMonitor[SampleRun, CaveMonitor] -->
-<g id="node103" class="node">
+<g id="node106" class="node">
 <title>WavelengthMonitor[SampleRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1743,-656.75 1562.75,-656.75 1562.75,-634.5 1743,-634.5 1743,-656.75"/>
-<text xml:space="preserve" text-anchor="start" x="1570.75" y="-641.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1743,-643.75 1562.75,-643.75 1562.75,-621.5 1743,-621.5 1743,-643.75"/>
+<text xml:space="preserve" text-anchor="start" x="1570.75" y="-628.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- ErrorLimitedLookupTable[SampleRun, CaveMonitor]&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor] -->
-<g id="edge146" class="edge">
+<g id="edge155" class="edge">
 <title>ErrorLimitedLookupTable[SampleRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1416.25,-945.62C1446.11,-945.62 1460.13,-951.22 1481.75,-930.62 1574.12,-842.63 1438.86,-657.29 1550.55,-646.15"/>
-<polygon fill="black" stroke="black" points="1550.41,-649.66 1560.24,-645.7 1550.08,-642.67 1550.41,-649.66"/>
+<path fill="none" stroke="black" d="M1416.25,-971.62C1446.11,-971.62 1460.45,-977.56 1481.75,-956.62 1584.62,-855.48 1422.74,-644.57 1550.29,-633.11"/>
+<polygon fill="black" stroke="black" points="1550.4,-636.61 1560.24,-632.69 1550.1,-629.62 1550.4,-636.61"/>
 </g>
 <!-- LookupTable[SampleRun, NXdetector] -->
 <g id="node73" class="node">
 <title>LookupTable[SampleRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="1045.38,-781.75 874.88,-781.75 874.88,-759.5 1045.38,-759.5 1045.38,-781.75"/>
-<text xml:space="preserve" text-anchor="start" x="882.88" y="-766.35" font-family="Times,serif" font-size="12.00">[SampleRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="1045.38,-799.75 874.88,-799.75 874.88,-777.5 1045.38,-777.5 1045.38,-799.75"/>
+<text xml:space="preserve" text-anchor="start" x="882.88" y="-784.35" font-family="Times,serif" font-size="12.00">[SampleRun, NXdetector]</text>
 </g>
 <!-- LookupTable[SampleRun, NXdetector]&#45;&gt;ErrorLimitedLookupTable[SampleRun, NXdetector] -->
 <g id="edge65" class="edge">
 <title>LookupTable[SampleRun, NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[SampleRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M1046.38,-770.62C1070.06,-770.62 1077.94,-772.28 1097.5,-785.62 1140.68,-815.08 1125.28,-850.75 1169.5,-878.62 1192.75,-893.28 1204.2,-893.79 1227.62,-893.67"/>
-<polygon fill="black" stroke="black" points="1227.38,-897.17 1237.36,-893.63 1227.35,-890.17 1227.38,-897.17"/>
+<path fill="none" stroke="black" d="M1046.38,-788.62C1070.06,-788.62 1077.26,-791.34 1097.5,-803.62 1137,-827.6 1129.16,-856.09 1169.5,-878.62 1193.49,-892.02 1204.39,-893.46 1227.65,-893.61"/>
+<polygon fill="black" stroke="black" points="1227.36,-897.11 1237.36,-893.62 1227.37,-890.11 1227.36,-897.11"/>
 </g>
 <!-- ErrorLimitedLookupTable[SampleRun, NXdetector]&#45;&gt;WavelengthDetector[SampleRun] -->
-<g id="edge134" class="edge">
+<g id="edge143" class="edge">
 <title>ErrorLimitedLookupTable[SampleRun, NXdetector]:e&#45;&gt;WavelengthDetector[SampleRun]:w</title>
 <path fill="none" stroke="black" d="M1411.38,-893.62C1443.36,-893.62 1459.94,-902.01 1481.75,-878.62 1625.72,-724.26 1398.52,-422.1 1593.37,-410.94"/>
 <polygon fill="black" stroke="black" points="1593.46,-414.44 1603.36,-410.67 1593.27,-407.44 1593.46,-414.44"/>
@@ -1385,41 +1397,41 @@
 <!-- LookupTable[VanadiumRun, CaveMonitor] -->
 <g id="node75" class="node">
 <title>LookupTable[VanadiumRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1057.75,-807.75 862.5,-807.75 862.5,-785.5 1057.75,-785.5 1057.75,-807.75"/>
-<text xml:space="preserve" text-anchor="start" x="870.5" y="-792.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1057.75,-825.75 862.5,-825.75 862.5,-803.5 1057.75,-803.5 1057.75,-825.75"/>
+<text xml:space="preserve" text-anchor="start" x="870.5" y="-810.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
 </g>
 <!-- LookupTable[VanadiumRun, CaveMonitor]&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, CaveMonitor] -->
 <g id="edge67" class="edge">
 <title>LookupTable[VanadiumRun, CaveMonitor]:e&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1058.75,-796.62C1127.5,-796.62 1112.17,-866.68 1169.5,-904.62 1187.93,-916.82 1197.19,-919.12 1215.37,-919.53"/>
-<polygon fill="black" stroke="black" points="1214.96,-923.03 1224.99,-919.61 1215.02,-916.03 1214.96,-923.03"/>
+<path fill="none" stroke="black" d="M1058.75,-814.62C1122.18,-814.62 1114.83,-872.48 1169.5,-904.62 1188.55,-915.83 1197.38,-918.8 1215.41,-919.46"/>
+<polygon fill="black" stroke="black" points="1214.94,-922.95 1224.99,-919.6 1215.04,-915.96 1214.94,-922.95"/>
 </g>
 <!-- WavelengthMonitor[VanadiumRun, CaveMonitor] -->
-<g id="node104" class="node">
+<g id="node107" class="node">
 <title>WavelengthMonitor[VanadiumRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="1750.5,-630.75 1555.25,-630.75 1555.25,-608.5 1750.5,-608.5 1750.5,-630.75"/>
-<text xml:space="preserve" text-anchor="start" x="1563.25" y="-615.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="1750.5,-617.75 1555.25,-617.75 1555.25,-595.5 1750.5,-595.5 1750.5,-617.75"/>
+<text xml:space="preserve" text-anchor="start" x="1563.25" y="-602.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
 </g>
 <!-- ErrorLimitedLookupTable[VanadiumRun, CaveMonitor]&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor] -->
-<g id="edge149" class="edge">
+<g id="edge158" class="edge">
 <title>ErrorLimitedLookupTable[VanadiumRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1423.75,-919.62C1450.38,-919.62 1463.12,-923.64 1481.75,-904.62 1570.37,-814.19 1432.67,-631.51 1542.8,-620.18"/>
-<polygon fill="black" stroke="black" points="1542.92,-623.68 1552.74,-619.7 1542.58,-616.68 1542.92,-623.68"/>
+<path fill="none" stroke="black" d="M1423.75,-919.62C1450.38,-919.62 1463.21,-923.74 1481.75,-904.62 1573.86,-809.64 1427.02,-618.26 1543.02,-607.13"/>
+<polygon fill="black" stroke="black" points="1542.91,-610.64 1552.74,-606.69 1542.59,-603.65 1542.91,-610.64"/>
 </g>
 <!-- LookupTable[VanadiumRun, NXdetector] -->
 <g id="node77" class="node">
 <title>LookupTable[VanadiumRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="1052.88,-755.75 867.38,-755.75 867.38,-733.5 1052.88,-733.5 1052.88,-755.75"/>
-<text xml:space="preserve" text-anchor="start" x="875.38" y="-740.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="1052.88,-747.75 867.38,-747.75 867.38,-725.5 1052.88,-725.5 1052.88,-747.75"/>
+<text xml:space="preserve" text-anchor="start" x="875.38" y="-732.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, NXdetector]</text>
 </g>
 <!-- LookupTable[VanadiumRun, NXdetector]&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, NXdetector] -->
 <g id="edge69" class="edge">
 <title>LookupTable[VanadiumRun, NXdetector]:e&#45;&gt;ErrorLimitedLookupTable[VanadiumRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M1053.88,-744.62C1124.19,-744.62 1110.49,-814.39 1169.5,-852.62 1189.72,-865.73 1199.85,-867.39 1219.89,-867.6"/>
-<polygon fill="black" stroke="black" points="1219.85,-871.1 1229.86,-867.62 1219.87,-864.1 1219.85,-871.1"/>
+<path fill="none" stroke="black" d="M1053.88,-736.62C1074.38,-736.62 1081.07,-739.36 1097.5,-751.62 1141.67,-784.61 1123.84,-821.74 1169.5,-852.62 1189.46,-866.12 1199.78,-867.51 1219.87,-867.62"/>
+<polygon fill="black" stroke="black" points="1219.86,-871.12 1229.86,-867.62 1219.86,-864.12 1219.86,-871.12"/>
 </g>
 <!-- ErrorLimitedLookupTable[VanadiumRun, NXdetector]&#45;&gt;WavelengthDetector[VanadiumRun] -->
-<g id="edge137" class="edge">
+<g id="edge146" class="edge">
 <title>ErrorLimitedLookupTable[VanadiumRun, NXdetector]:e&#45;&gt;WavelengthDetector[VanadiumRun]:w</title>
 <path fill="none" stroke="black" d="M1418.88,-867.62C1447.6,-867.62 1461.89,-873.38 1481.75,-852.62 1604.08,-724.83 1424.61,-473.71 1586.23,-462.98"/>
 <polygon fill="black" stroke="black" points="1585.98,-466.49 1595.86,-462.67 1585.76,-459.49 1585.98,-466.49"/>
@@ -1427,62 +1439,62 @@
 <!-- FocussedDataDspacing[EmptyCanRun] -->
 <g id="node80" class="node">
 <title>FocussedDataDspacing[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="3152.38,-483.75 3040.38,-483.75 3040.38,-461.5 3152.38,-461.5 3152.38,-483.75"/>
-<text xml:space="preserve" text-anchor="start" x="3048.38" y="-468.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="3152.38,-470.75 3040.38,-470.75 3040.38,-448.5 3152.38,-448.5 3152.38,-470.75"/>
+<text xml:space="preserve" text-anchor="start" x="3048.38" y="-455.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- NormalizedDspacing[EmptyCanRun]&#45;&gt;FocussedDataDspacing[EmptyCanRun] -->
 <g id="edge71" class="edge">
 <title>NormalizedDspacing[EmptyCanRun]:e&#45;&gt;FocussedDataDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M2895.38,-472.62C2955.38,-472.62 2973.19,-472.62 3027.91,-472.62"/>
-<polygon fill="black" stroke="black" points="3027.86,-476.13 3037.86,-472.63 3027.86,-469.13 3027.86,-476.13"/>
+<path fill="none" stroke="black" d="M2895.38,-459.62C2955.38,-459.62 2973.19,-459.62 3027.91,-459.62"/>
+<polygon fill="black" stroke="black" points="3027.86,-463.13 3037.86,-459.63 3027.86,-456.13 3027.86,-463.13"/>
 </g>
 <!-- FocussedDataDspacing[EmptyCanRun]&#45;&gt;IntensityDspacing[EmptyCanRun] -->
 <g id="edge74" class="edge">
 <title>FocussedDataDspacing[EmptyCanRun]:e&#45;&gt;IntensityDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M3153.38,-472.62C3213.97,-472.62 3231.87,-472.62 3287.29,-472.62"/>
-<polygon fill="black" stroke="black" points="3286.99,-476.13 3296.99,-472.63 3286.99,-469.13 3286.99,-476.13"/>
+<path fill="none" stroke="black" d="M3153.38,-459.62C3213.97,-459.62 3231.87,-459.62 3287.29,-459.62"/>
+<polygon fill="black" stroke="black" points="3286.99,-463.13 3296.99,-459.63 3286.99,-456.13 3286.99,-463.13"/>
 </g>
 <!-- FocussedDataDspacing[SampleRun] -->
 <g id="node82" class="node">
 <title>FocussedDataDspacing[SampleRun]</title>
-<polygon fill="none" stroke="black" points="3143.38,-535.75 3049.38,-535.75 3049.38,-513.5 3143.38,-513.5 3143.38,-535.75"/>
-<text xml:space="preserve" text-anchor="start" x="3057.38" y="-520.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="3143.38,-522.75 3049.38,-522.75 3049.38,-500.5 3143.38,-500.5 3143.38,-522.75"/>
+<text xml:space="preserve" text-anchor="start" x="3057.38" y="-507.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- NormalizedDspacing[SampleRun]&#45;&gt;FocussedDataDspacing[SampleRun] -->
 <g id="edge72" class="edge">
 <title>NormalizedDspacing[SampleRun]:e&#45;&gt;FocussedDataDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M2886.38,-524.62C2954.44,-524.62 2974.24,-524.62 3037.03,-524.62"/>
-<polygon fill="black" stroke="black" points="3036.86,-528.13 3046.86,-524.63 3036.86,-521.13 3036.86,-528.13"/>
+<path fill="none" stroke="black" d="M2886.38,-511.62C2954.44,-511.62 2974.24,-511.62 3037.03,-511.62"/>
+<polygon fill="black" stroke="black" points="3036.86,-515.13 3046.86,-511.63 3036.86,-508.13 3036.86,-515.13"/>
 </g>
 <!-- FocussedDataDspacing[SampleRun]&#45;&gt;IntensityDspacing[SampleRun] -->
 <g id="edge77" class="edge">
 <title>FocussedDataDspacing[SampleRun]:e&#45;&gt;IntensityDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M3144.38,-524.62C3213.92,-524.62 3232.21,-501.29 3296.35,-498.83"/>
-<polygon fill="black" stroke="black" points="3296.05,-502.34 3305.99,-498.65 3295.92,-495.34 3296.05,-502.34"/>
+<path fill="none" stroke="black" d="M3144.38,-511.62C3213.92,-511.62 3232.21,-488.29 3296.35,-485.83"/>
+<polygon fill="black" stroke="black" points="3296.05,-489.34 3305.99,-485.65 3295.92,-482.34 3296.05,-489.34"/>
 </g>
 <!-- FocussedDataDspacing[VanadiumRun] -->
 <g id="node84" class="node">
 <title>FocussedDataDspacing[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="3150.88,-509.75 3041.88,-509.75 3041.88,-487.5 3150.88,-487.5 3150.88,-509.75"/>
-<text xml:space="preserve" text-anchor="start" x="3049.88" y="-494.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="3150.88,-496.75 3041.88,-496.75 3041.88,-474.5 3150.88,-474.5 3150.88,-496.75"/>
+<text xml:space="preserve" text-anchor="start" x="3049.88" y="-481.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- NormalizedDspacing[VanadiumRun]&#45;&gt;FocussedDataDspacing[VanadiumRun] -->
 <g id="edge73" class="edge">
 <title>NormalizedDspacing[VanadiumRun]:e&#45;&gt;FocussedDataDspacing[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M2893.88,-498.62C2955.25,-498.62 2973.38,-498.62 3029.52,-498.62"/>
-<polygon fill="black" stroke="black" points="3029.36,-502.13 3039.36,-498.63 3029.36,-495.13 3029.36,-502.13"/>
+<path fill="none" stroke="black" d="M2893.88,-485.62C2955.25,-485.62 2973.38,-485.62 3029.52,-485.62"/>
+<polygon fill="black" stroke="black" points="3029.36,-489.13 3039.36,-485.63 3029.36,-482.13 3029.36,-489.13"/>
 </g>
 <!-- FocussedDataDspacing[VanadiumRun]&#45;&gt;IntensityDspacing[SampleRun] -->
 <g id="edge78" class="edge">
 <title>FocussedDataDspacing[VanadiumRun]:e&#45;&gt;IntensityDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M3151.88,-498.62C3217.12,-498.62 3236.21,-498.62 3296.23,-498.62"/>
-<polygon fill="black" stroke="black" points="3295.99,-502.13 3305.99,-498.63 3295.99,-495.13 3295.99,-502.13"/>
+<path fill="none" stroke="black" d="M3151.88,-485.62C3217.12,-485.62 3236.21,-485.62 3296.23,-485.62"/>
+<polygon fill="black" stroke="black" points="3295.99,-489.13 3305.99,-485.63 3295.99,-482.13 3295.99,-489.13"/>
 </g>
 <!-- FocussedDataDspacing[VanadiumRun]&#45;&gt;IntensityDspacing[EmptyCanRun] -->
 <g id="edge75" class="edge">
 <title>FocussedDataDspacing[VanadiumRun]:e&#45;&gt;IntensityDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M3151.88,-498.62C3214.05,-498.62 3230.4,-475.68 3287.03,-472.9"/>
-<polygon fill="black" stroke="black" points="3287.07,-476.4 3296.99,-472.66 3286.91,-469.4 3287.07,-476.4"/>
+<path fill="none" stroke="black" d="M3151.88,-485.62C3214.05,-485.62 3230.4,-462.68 3287.03,-459.9"/>
+<polygon fill="black" stroke="black" points="3287.07,-463.4 3296.99,-459.66 3286.91,-456.4 3287.07,-463.4"/>
 </g>
 <!-- FrameUnwrapBackend -->
 <g id="node85" class="node">
@@ -1491,52 +1503,52 @@
 <text xml:space="preserve" text-anchor="start" x="1243" y="-534.95" font-family="Times,serif" font-size="14.00">FrameUnwrapBackend</text>
 </g>
 <!-- FrameUnwrapBackend&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge132" class="edge">
+<g id="edge141" class="edge">
 <title>FrameUnwrapBackend:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" stroke-width="2" d="M1416.25,-539.62C1446.33,-539.62 1456.04,-538.23 1481.75,-522.62 1518.07,-500.58 1509.85,-474.33 1545.75,-451.62 1547.42,-450.57 1549.01,-449.58 1550.52,-448.66"/>
 <polygon fill="black" stroke="black" stroke-width="2" points="1552.03,-451.82 1559.1,-443.93 1548.65,-445.69 1552.03,-451.82"/>
 </g>
 <!-- FrameUnwrapBackend&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge144" class="edge">
+<g id="edge153" class="edge">
 <title>FrameUnwrapBackend:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M1416.25,-539.62C1446.69,-539.62 1453.39,-548.58 1481.75,-559.62 1509.89,-570.59 1516.28,-587.96 1540.02,-592.51"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="1532.65,-595.86 1542.72,-592.56 1532.8,-588.86 1532.65,-595.86"/>
+<path fill="none" stroke="black" stroke-width="2" d="M1416.25,-539.62C1475.02,-539.62 1487.71,-574.91 1539.82,-580.01"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="1532.43,-582.77 1542.74,-580.31 1533.15,-575.81 1532.43,-582.77"/>
 </g>
 <!-- InstrumentConfiguration -->
 <g id="node86" class="node">
 <title>InstrumentConfiguration</title>
-<polygon fill="none" stroke="black" points="393.75,-861.25 200,-861.25 200,-836 393.75,-836 393.75,-861.25"/>
-<text xml:space="preserve" text-anchor="start" x="208" y="-843.95" font-family="Times,serif" font-size="14.00">InstrumentConfiguration</text>
+<polygon fill="none" stroke="black" points="393.75,-775.25 200,-775.25 200,-750 393.75,-750 393.75,-775.25"/>
+<text xml:space="preserve" text-anchor="start" x="208" y="-757.95" font-family="Times,serif" font-size="14.00">InstrumentConfiguration</text>
 </g>
 <!-- LookupTableFilename[EmptyCanRun, CaveMonitor] -->
 <g id="node89" class="node">
 <title>LookupTableFilename[EmptyCanRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="706.88,-859.75 508.62,-859.75 508.62,-837.5 706.88,-837.5 706.88,-859.75"/>
-<text xml:space="preserve" text-anchor="start" x="516.62" y="-844.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="706.88,-773.75 508.62,-773.75 508.62,-751.5 706.88,-751.5 706.88,-773.75"/>
+<text xml:space="preserve" text-anchor="start" x="516.62" y="-758.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, CaveMonitor]</text>
 </g>
 <!-- InstrumentConfiguration&#45;&gt;LookupTableFilename[EmptyCanRun, CaveMonitor] -->
 <g id="edge79" class="edge">
 <title>InstrumentConfiguration:e&#45;&gt;LookupTableFilename[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M393.75,-848.62C416,-848.62 430.91,-848.62 444.94,-848.62"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="444.73,-852.13 454.73,-848.63 444.73,-845.13 444.73,-852.13"/>
+<path fill="none" stroke="black" stroke-width="2" d="M393.75,-762.62C416,-762.62 430.91,-762.62 444.94,-762.62"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="444.73,-766.13 454.73,-762.63 444.73,-759.13 444.73,-766.13"/>
 </g>
 <!-- UncertaintyBroadcastMode -->
 <g id="node87" class="node">
 <title>UncertaintyBroadcastMode</title>
-<polygon fill="none" stroke="black" points="2651.62,-445.25 2438.38,-445.25 2438.38,-420 2651.62,-420 2651.62,-445.25"/>
-<text xml:space="preserve" text-anchor="start" x="2446.38" y="-427.95" font-family="Times,serif" font-size="14.00">UncertaintyBroadcastMode</text>
+<polygon fill="none" stroke="black" points="2651.62,-432.25 2438.38,-432.25 2438.38,-407 2651.62,-407 2651.62,-432.25"/>
+<text xml:space="preserve" text-anchor="start" x="2446.38" y="-414.95" font-family="Times,serif" font-size="14.00">UncertaintyBroadcastMode</text>
 </g>
 <!-- UncertaintyBroadcastMode&#45;&gt;IntensityDspacing[EmptyCanRun] -->
 <g id="edge76" class="edge">
 <title>UncertaintyBroadcastMode:e&#45;&gt;IntensityDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2652.62,-432.62C2890.62,-432.62 2951.14,-426.97 3187.75,-452.62 3206.3,-454.64 3219.47,-457.93 3231.28,-461.27"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="3230.27,-464.62 3240.85,-464.02 3232.2,-457.9 3230.27,-464.62"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2652.62,-419.62C2890.62,-419.62 2951.14,-413.97 3187.75,-439.62 3206.3,-441.64 3219.47,-444.93 3231.28,-448.27"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="3230.27,-451.62 3240.85,-451.02 3232.2,-444.9 3230.27,-451.62"/>
 </g>
 <!-- UncertaintyBroadcastMode&#45;&gt;NormalizedDspacing[EmptyCanRun] -->
-<g id="edge106" class="edge">
+<g id="edge112" class="edge">
 <title>UncertaintyBroadcastMode:e&#45;&gt;NormalizedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M2652.62,-432.62C2682.27,-432.62 2699.43,-442.41 2716.45,-452.31"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="2714.69,-455.33 2725.12,-457.23 2718.15,-449.25 2714.69,-455.33"/>
+<path fill="none" stroke="black" stroke-width="2" d="M2652.62,-419.62C2682.27,-419.62 2699.43,-429.41 2716.45,-439.31"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="2714.69,-442.33 2725.12,-444.23 2718.15,-436.25 2714.69,-442.33"/>
 </g>
 <!-- KeepEventTimeOffset -->
 <g id="node88" class="node">
@@ -1545,258 +1557,348 @@
 <text xml:space="preserve" text-anchor="start" x="1247.5" y="-505.95" font-family="Times,serif" font-size="14.00">KeepEventTimeOffset</text>
 </g>
 <!-- KeepEventTimeOffset&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge131" class="edge">
+<g id="edge140" class="edge">
 <title>KeepEventTimeOffset:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" stroke-width="2" d="M1411.75,-510.62C1443.77,-510.62 1452.38,-506.37 1481.75,-493.62 1512.96,-480.08 1514.91,-465.99 1545.75,-451.62 1547.26,-450.92 1548.7,-450.24 1550.06,-449.58"/>
 <polygon fill="black" stroke="black" stroke-width="2" points="1551.55,-452.75 1559.03,-445.25 1548.5,-446.45 1551.55,-452.75"/>
 </g>
 <!-- KeepEventTimeOffset&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge143" class="edge">
+<g id="edge152" class="edge">
 <title>KeepEventTimeOffset:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M1411.75,-510.62C1443.77,-510.62 1453.56,-512.46 1481.75,-527.62 1515.39,-545.72 1511.32,-583.62 1540.01,-591.97"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="1532.41,-594.63 1542.74,-592.28 1533.2,-587.68 1532.41,-594.63"/>
+<path fill="none" stroke="black" stroke-width="2" d="M1411.75,-510.62C1443.77,-510.62 1452.78,-514 1481.75,-527.62 1512.93,-542.29 1513.76,-571.87 1539.85,-579.04"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="1532.44,-581.81 1542.74,-579.32 1533.14,-574.85 1532.44,-581.81"/>
 </g>
 <!-- LookupTableFilename[EmptyCanRun, CaveMonitor]&#45;&gt;LookupTable[EmptyCanRun, CaveMonitor] -->
 <g id="edge80" class="edge">
 <title>LookupTableFilename[EmptyCanRun, CaveMonitor]:e&#45;&gt;LookupTable[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M707.88,-848.62C771.52,-848.62 790.23,-848.62 848.62,-848.62"/>
-<polygon fill="black" stroke="black" points="848.49,-852.13 858.49,-848.63 848.49,-845.13 848.49,-852.13"/>
+<path fill="none" stroke="black" d="M707.88,-762.62C771.52,-762.62 790.23,-762.62 848.62,-762.62"/>
+<polygon fill="black" stroke="black" points="848.49,-766.13 858.49,-762.63 848.49,-759.13 848.49,-766.13"/>
 </g>
 <!-- LookupTableFilename[EmptyCanRun, NXdetector] -->
 <g id="node90" class="node">
 <title>LookupTableFilename[EmptyCanRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="702,-729.75 513.5,-729.75 513.5,-707.5 702,-707.5 702,-729.75"/>
-<text xml:space="preserve" text-anchor="start" x="521.5" y="-714.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="702,-721.75 513.5,-721.75 513.5,-699.5 702,-699.5 702,-721.75"/>
+<text xml:space="preserve" text-anchor="start" x="521.5" y="-706.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun, NXdetector]</text>
 </g>
 <!-- LookupTableFilename[EmptyCanRun, NXdetector]&#45;&gt;LookupTable[EmptyCanRun, NXdetector] -->
-<g id="edge81" class="edge">
+<g id="edge82" class="edge">
 <title>LookupTableFilename[EmptyCanRun, NXdetector]:e&#45;&gt;LookupTable[EmptyCanRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M703,-718.62C771.01,-718.62 790.8,-718.62 853.54,-718.62"/>
-<polygon fill="black" stroke="black" points="853.36,-722.13 863.36,-718.63 853.36,-715.13 853.36,-722.13"/>
+<path fill="none" stroke="black" d="M703,-710.62C771.01,-710.62 790.8,-710.62 853.54,-710.62"/>
+<polygon fill="black" stroke="black" points="853.36,-714.13 863.36,-710.63 853.36,-707.13 853.36,-714.13"/>
 </g>
 <!-- LookupTableFilename[SampleRun, CaveMonitor] -->
 <g id="node91" class="node">
 <title>LookupTableFilename[SampleRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="697.88,-833.75 517.62,-833.75 517.62,-811.5 697.88,-811.5 697.88,-833.75"/>
-<text xml:space="preserve" text-anchor="start" x="525.62" y="-818.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="697.88,-851.75 517.62,-851.75 517.62,-829.5 697.88,-829.5 697.88,-851.75"/>
+<text xml:space="preserve" text-anchor="start" x="525.62" y="-836.35" font-family="Times,serif" font-size="12.00">[SampleRun, CaveMonitor]</text>
 </g>
 <!-- LookupTableFilename[SampleRun, CaveMonitor]&#45;&gt;LookupTable[SampleRun, CaveMonitor] -->
-<g id="edge82" class="edge">
+<g id="edge84" class="edge">
 <title>LookupTableFilename[SampleRun, CaveMonitor]:e&#45;&gt;LookupTable[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M698.88,-822.62C770.5,-822.62 791.24,-822.62 857.49,-822.62"/>
-<polygon fill="black" stroke="black" points="857.49,-826.13 867.49,-822.63 857.49,-819.13 857.49,-826.13"/>
+<path fill="none" stroke="black" d="M698.88,-840.62C770.5,-840.62 791.24,-840.62 857.49,-840.62"/>
+<polygon fill="black" stroke="black" points="857.49,-844.13 867.49,-840.63 857.49,-837.13 857.49,-844.13"/>
 </g>
 <!-- LookupTableFilename[SampleRun, NXdetector] -->
 <g id="node92" class="node">
 <title>LookupTableFilename[SampleRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="693,-781.75 522.5,-781.75 522.5,-759.5 693,-759.5 693,-781.75"/>
-<text xml:space="preserve" text-anchor="start" x="530.5" y="-766.35" font-family="Times,serif" font-size="12.00">[SampleRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="693,-799.75 522.5,-799.75 522.5,-777.5 693,-777.5 693,-799.75"/>
+<text xml:space="preserve" text-anchor="start" x="530.5" y="-784.35" font-family="Times,serif" font-size="12.00">[SampleRun, NXdetector]</text>
 </g>
 <!-- LookupTableFilename[SampleRun, NXdetector]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
-<g id="edge83" class="edge">
+<g id="edge86" class="edge">
 <title>LookupTableFilename[SampleRun, NXdetector]:e&#45;&gt;LookupTable[SampleRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M694,-770.62C770.04,-770.62 791.84,-770.62 862.58,-770.62"/>
-<polygon fill="black" stroke="black" points="862.36,-774.13 872.36,-770.63 862.36,-767.13 862.36,-774.13"/>
+<path fill="none" stroke="black" d="M694,-788.62C770.04,-788.62 791.84,-788.62 862.58,-788.62"/>
+<polygon fill="black" stroke="black" points="862.36,-792.13 872.36,-788.63 862.36,-785.13 862.36,-792.13"/>
 </g>
 <!-- LookupTableFilename[VanadiumRun, CaveMonitor] -->
 <g id="node93" class="node">
 <title>LookupTableFilename[VanadiumRun, CaveMonitor]</title>
-<polygon fill="none" stroke="black" points="705.38,-807.75 510.12,-807.75 510.12,-785.5 705.38,-785.5 705.38,-807.75"/>
-<text xml:space="preserve" text-anchor="start" x="518.12" y="-792.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
+<polygon fill="none" stroke="black" points="705.38,-825.75 510.12,-825.75 510.12,-803.5 705.38,-803.5 705.38,-825.75"/>
+<text xml:space="preserve" text-anchor="start" x="518.12" y="-810.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, CaveMonitor]</text>
 </g>
 <!-- LookupTableFilename[VanadiumRun, CaveMonitor]&#45;&gt;LookupTable[VanadiumRun, CaveMonitor] -->
-<g id="edge84" class="edge">
+<g id="edge88" class="edge">
 <title>LookupTableFilename[VanadiumRun, CaveMonitor]:e&#45;&gt;LookupTable[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M706.38,-796.62C771.41,-796.62 790.44,-796.62 850.26,-796.62"/>
-<polygon fill="black" stroke="black" points="849.99,-800.13 859.99,-796.63 849.99,-793.13 849.99,-800.13"/>
+<path fill="none" stroke="black" d="M706.38,-814.62C771.41,-814.62 790.44,-814.62 850.26,-814.62"/>
+<polygon fill="black" stroke="black" points="849.99,-818.13 859.99,-814.63 849.99,-811.13 849.99,-818.13"/>
 </g>
 <!-- LookupTableFilename[VanadiumRun, NXdetector] -->
 <g id="node94" class="node">
 <title>LookupTableFilename[VanadiumRun, NXdetector]</title>
-<polygon fill="none" stroke="black" points="700.5,-755.75 515,-755.75 515,-733.5 700.5,-733.5 700.5,-755.75"/>
-<text xml:space="preserve" text-anchor="start" x="523" y="-740.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, NXdetector]</text>
+<polygon fill="none" stroke="black" points="700.5,-747.75 515,-747.75 515,-725.5 700.5,-725.5 700.5,-747.75"/>
+<text xml:space="preserve" text-anchor="start" x="523" y="-732.35" font-family="Times,serif" font-size="12.00">[VanadiumRun, NXdetector]</text>
 </g>
 <!-- LookupTableFilename[VanadiumRun, NXdetector]&#45;&gt;LookupTable[VanadiumRun, NXdetector] -->
-<g id="edge85" class="edge">
+<g id="edge90" class="edge">
 <title>LookupTableFilename[VanadiumRun, NXdetector]:e&#45;&gt;LookupTable[VanadiumRun, NXdetector]:w</title>
-<path fill="none" stroke="black" d="M701.5,-744.62C770.91,-744.62 791.01,-744.62 855.22,-744.62"/>
-<polygon fill="black" stroke="black" points="854.86,-748.13 864.86,-744.63 854.86,-741.13 854.86,-748.13"/>
+<path fill="none" stroke="black" d="M701.5,-736.62C770.91,-736.62 791.01,-736.62 855.22,-736.62"/>
+<polygon fill="black" stroke="black" points="854.86,-740.13 864.86,-736.63 854.86,-733.13 854.86,-740.13"/>
+</g>
+<!-- PulsePeriod[EmptyCanRun] -->
+<g id="node95" class="node">
+<title>PulsePeriod[EmptyCanRun]</title>
+<polygon fill="none" stroke="black" points="663.75,-590.75 551.75,-590.75 551.75,-568.5 663.75,-568.5 663.75,-590.75"/>
+<text xml:space="preserve" text-anchor="start" x="559.75" y="-575.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+</g>
+<!-- PulsePeriod[EmptyCanRun]&#45;&gt;LookupTable[EmptyCanRun, CaveMonitor] -->
+<g id="edge81" class="edge">
+<title>PulsePeriod[EmptyCanRun]:e&#45;&gt;LookupTable[EmptyCanRun, CaveMonitor]:w</title>
+<path fill="none" stroke="black" d="M664.75,-579.62C707.06,-579.62 725.5,-568.47 758.75,-594.62 824.06,-645.99 777.66,-752.06 848.65,-761.89"/>
+<polygon fill="black" stroke="black" points="848.28,-765.37 858.49,-762.53 848.74,-758.39 848.28,-765.37"/>
+</g>
+<!-- PulsePeriod[EmptyCanRun]&#45;&gt;LookupTable[EmptyCanRun, NXdetector] -->
+<g id="edge83" class="edge">
+<title>PulsePeriod[EmptyCanRun]:e&#45;&gt;LookupTable[EmptyCanRun, NXdetector]:w</title>
+<path fill="none" stroke="black" d="M664.75,-579.62C707.06,-579.62 722.8,-572.32 758.75,-594.62 814.64,-629.31 797.43,-701.49 853.51,-709.83"/>
+<polygon fill="black" stroke="black" points="853.15,-713.32 863.37,-710.52 853.63,-706.33 853.15,-713.32"/>
+</g>
+<!-- PulsePeriod[SampleRun] -->
+<g id="node96" class="node">
+<title>PulsePeriod[SampleRun]</title>
+<polygon fill="none" stroke="black" points="654.75,-642.75 560.75,-642.75 560.75,-620.5 654.75,-620.5 654.75,-642.75"/>
+<text xml:space="preserve" text-anchor="start" x="568.75" y="-627.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+</g>
+<!-- PulsePeriod[SampleRun]&#45;&gt;LookupTable[SampleRun, CaveMonitor] -->
+<g id="edge85" class="edge">
+<title>PulsePeriod[SampleRun]:e&#45;&gt;LookupTable[SampleRun, CaveMonitor]:w</title>
+<path fill="none" stroke="black" d="M655.75,-631.62C708.51,-631.62 722.92,-651.9 758.75,-690.62 803.85,-739.36 772.87,-781.8 822.75,-825.62 835.81,-837.1 843.81,-839.82 857.69,-840.45"/>
+<polygon fill="black" stroke="black" points="857.43,-843.94 867.49,-840.6 857.54,-836.94 857.43,-843.94"/>
+</g>
+<!-- PulsePeriod[SampleRun]&#45;&gt;LookupTable[SampleRun, NXdetector] -->
+<g id="edge87" class="edge">
+<title>PulsePeriod[SampleRun]:e&#45;&gt;LookupTable[SampleRun, NXdetector]:w</title>
+<path fill="none" stroke="black" d="M655.75,-631.62C708.51,-631.62 718.99,-655.96 758.75,-690.62 793.86,-721.24 784.3,-747.34 822.75,-773.62 838.79,-784.59 846.98,-787.66 862.48,-788.41"/>
+<polygon fill="black" stroke="black" points="862.3,-791.91 872.36,-788.6 862.43,-784.91 862.3,-791.91"/>
+</g>
+<!-- PulsePeriod[VanadiumRun] -->
+<g id="node97" class="node">
+<title>PulsePeriod[VanadiumRun]</title>
+<polygon fill="none" stroke="black" points="662.25,-616.75 553.25,-616.75 553.25,-594.5 662.25,-594.5 662.25,-616.75"/>
+<text xml:space="preserve" text-anchor="start" x="561.25" y="-601.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+</g>
+<!-- PulsePeriod[VanadiumRun]&#45;&gt;LookupTable[VanadiumRun, CaveMonitor] -->
+<g id="edge89" class="edge">
+<title>PulsePeriod[VanadiumRun]:e&#45;&gt;LookupTable[VanadiumRun, CaveMonitor]:w</title>
+<path fill="none" stroke="black" d="M663.25,-605.62C706.21,-605.62 725.66,-593.22 758.75,-620.62 830.82,-680.3 769.43,-803.93 850.32,-813.97"/>
+<polygon fill="black" stroke="black" points="849.8,-817.45 859.99,-814.54 850.21,-810.46 849.8,-817.45"/>
+</g>
+<!-- PulsePeriod[VanadiumRun]&#45;&gt;LookupTable[VanadiumRun, NXdetector] -->
+<g id="edge91" class="edge">
+<title>PulsePeriod[VanadiumRun]:e&#45;&gt;LookupTable[VanadiumRun, NXdetector]:w</title>
+<path fill="none" stroke="black" d="M663.25,-605.62C706.21,-605.62 722.83,-597.05 758.75,-620.62 803.18,-649.79 781.05,-688.68 822.75,-721.62 835.45,-731.65 842.5,-735.2 854.99,-736.24"/>
+<polygon fill="black" stroke="black" points="854.75,-739.74 864.86,-736.57 854.99,-732.74 854.75,-739.74"/>
 </g>
 <!-- Measurement[NewType] -->
-<g id="node95" class="node">
+<g id="node98" class="node">
 <title>Measurement[NewType]</title>
-<polygon fill="none" stroke="black" points="4103.12,-218.25 3910.88,-218.25 3910.88,-193 4103.12,-193 4103.12,-218.25"/>
-<text xml:space="preserve" text-anchor="start" x="3918.88" y="-200.95" font-family="Times,serif" font-size="14.00">Measurement[NewType]</text>
+<polygon fill="none" stroke="black" points="4103.12,-222.25 3910.88,-222.25 3910.88,-197 4103.12,-197 4103.12,-222.25"/>
+<text xml:space="preserve" text-anchor="start" x="3918.88" y="-204.95" font-family="Times,serif" font-size="14.00">Measurement[NewType]</text>
 </g>
 <!-- Measurement[NewType]&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge124" class="edge">
+<g id="edge133" class="edge">
 <title>Measurement[NewType]:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4104.12,-205.62C4155.25,-205.62 4169.41,-222.84 4215.19,-225.33"/>
-<polygon fill="black" stroke="black" points="4214.9,-228.82 4224.99,-225.59 4215.08,-221.82 4214.9,-228.82"/>
+<path fill="none" stroke="black" d="M4104.12,-209.62C4155.25,-209.62 4169.41,-226.84 4215.19,-229.33"/>
+<polygon fill="black" stroke="black" points="4214.9,-232.82 4224.99,-229.59 4215.08,-225.82 4214.9,-232.82"/>
 </g>
 <!-- MonitorFilename[EmptyCanRun] -->
-<g id="node96" class="node">
+<g id="node99" class="node">
 <title>MonitorFilename[EmptyCanRun]</title>
-<polygon fill="none" stroke="black" points="352.88,-699.75 240.88,-699.75 240.88,-677.5 352.88,-677.5 352.88,-699.75"/>
-<text xml:space="preserve" text-anchor="start" x="248.88" y="-684.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+<polygon fill="none" stroke="black" points="352.88,-438.75 240.88,-438.75 240.88,-416.5 352.88,-416.5 352.88,-438.75"/>
+<text xml:space="preserve" text-anchor="start" x="248.88" y="-423.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
 </g>
 <!-- MonitorFilename[EmptyCanRun]&#45;&gt;NeXusComponent[CaveMonitor, EmptyCanRun] -->
-<g id="edge92" class="edge">
+<g id="edge98" class="edge">
 <title>MonitorFilename[EmptyCanRun]:e&#45;&gt;NeXusComponent[CaveMonitor, EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M353.88,-688.62C437.93,-688.62 399.7,-547.18 457.75,-487.62 471.73,-473.28 480.68,-468.98 497.09,-467.92"/>
-<polygon fill="black" stroke="black" points="496.96,-471.43 506.86,-467.66 496.77,-464.43 496.96,-471.43"/>
+<path fill="none" stroke="black" d="M353.88,-427.62C418.66,-427.62 437.59,-430.29 497.18,-430.6"/>
+<polygon fill="black" stroke="black" points="496.85,-434.1 506.86,-430.62 496.87,-427.1 496.85,-434.1"/>
 </g>
 <!-- MonitorFilename[SampleRun] -->
-<g id="node97" class="node">
+<g id="node100" class="node">
 <title>MonitorFilename[SampleRun]</title>
-<polygon fill="none" stroke="black" points="343.88,-751.75 249.88,-751.75 249.88,-729.5 343.88,-729.5 343.88,-751.75"/>
-<text xml:space="preserve" text-anchor="start" x="257.88" y="-736.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+<polygon fill="none" stroke="black" points="343.88,-490.75 249.88,-490.75 249.88,-468.5 343.88,-468.5 343.88,-490.75"/>
+<text xml:space="preserve" text-anchor="start" x="257.88" y="-475.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
 </g>
 <!-- MonitorFilename[SampleRun]&#45;&gt;NeXusComponent[CaveMonitor, SampleRun] -->
-<g id="edge94" class="edge">
+<g id="edge100" class="edge">
 <title>MonitorFilename[SampleRun]:e&#45;&gt;NeXusComponent[CaveMonitor, SampleRun]:w</title>
-<path fill="none" stroke="black" d="M344.88,-740.62C367.6,-740.62 377.16,-741.15 393.75,-725.62 452.09,-671.03 400.12,-612.97 457.75,-557.62 474.92,-541.14 485.81,-538.23 505.93,-537.73"/>
-<polygon fill="black" stroke="black" points="505.89,-541.23 515.86,-537.64 505.83,-534.23 505.89,-541.23"/>
+<path fill="none" stroke="black" d="M344.88,-479.62C418.19,-479.62 438.16,-498.55 506.05,-500.47"/>
+<polygon fill="black" stroke="black" points="505.81,-503.96 515.86,-500.6 505.91,-496.97 505.81,-503.96"/>
 </g>
 <!-- MonitorFilename[VanadiumRun] -->
-<g id="node98" class="node">
+<g id="node101" class="node">
 <title>MonitorFilename[VanadiumRun]</title>
-<polygon fill="none" stroke="black" points="351.38,-725.75 242.38,-725.75 242.38,-703.5 351.38,-703.5 351.38,-725.75"/>
-<text xml:space="preserve" text-anchor="start" x="250.38" y="-710.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+<polygon fill="none" stroke="black" points="351.38,-464.75 242.38,-464.75 242.38,-442.5 351.38,-442.5 351.38,-464.75"/>
+<text xml:space="preserve" text-anchor="start" x="250.38" y="-449.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
 </g>
 <!-- MonitorFilename[VanadiumRun]&#45;&gt;NeXusComponent[CaveMonitor, VanadiumRun] -->
-<g id="edge96" class="edge">
+<g id="edge102" class="edge">
 <title>MonitorFilename[VanadiumRun]:e&#45;&gt;NeXusComponent[CaveMonitor, VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M352.38,-714.62C449.72,-714.62 389.59,-592.12 457.75,-522.62 472.27,-507.82 481.6,-503.79 498.76,-502.87"/>
-<polygon fill="black" stroke="black" points="498.44,-506.38 508.36,-502.66 498.29,-499.38 498.44,-506.38"/>
+<path fill="none" stroke="black" d="M352.38,-453.62C418.6,-453.62 437.57,-464.3 498.44,-465.51"/>
+<polygon fill="black" stroke="black" points="498.33,-469.01 508.36,-465.61 498.4,-462.01 498.33,-469.01"/>
 </g>
 <!-- MonitorLtotal[EmptyCanRun, CaveMonitor]&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge141" class="edge">
+<g id="edge150" class="edge">
 <title>MonitorLtotal[EmptyCanRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1425.25,-579.62C1478.25,-579.62 1493.63,-591.73 1541.34,-593.43"/>
-<polygon fill="black" stroke="black" points="1541.18,-596.92 1551.24,-593.6 1541.3,-589.93 1541.18,-596.92"/>
+<path fill="none" stroke="black" d="M1425.25,-579.62C1477.93,-579.62 1493.88,-580.49 1541.4,-580.61"/>
+<polygon fill="black" stroke="black" points="1541.23,-584.11 1551.24,-580.62 1541.24,-577.11 1541.23,-584.11"/>
 </g>
 <!-- MonitorLtotal[SampleRun, CaveMonitor]&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor] -->
-<g id="edge147" class="edge">
+<g id="edge156" class="edge">
 <title>MonitorLtotal[SampleRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1416.25,-631.62C1477.28,-631.62 1494.72,-643.98 1550.47,-645.48"/>
-<polygon fill="black" stroke="black" points="1550.19,-648.97 1560.24,-645.61 1550.28,-641.97 1550.19,-648.97"/>
+<path fill="none" stroke="black" d="M1416.25,-631.62C1477,-631.62 1494.95,-632.51 1550.52,-632.61"/>
+<polygon fill="black" stroke="black" points="1550.23,-636.11 1560.24,-632.62 1550.24,-629.11 1550.23,-636.11"/>
 </g>
 <!-- MonitorLtotal[VanadiumRun, CaveMonitor]&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor] -->
-<g id="edge150" class="edge">
+<g id="edge159" class="edge">
 <title>MonitorLtotal[VanadiumRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1423.75,-605.62C1478.1,-605.62 1493.82,-617.78 1542.88,-619.44"/>
-<polygon fill="black" stroke="black" points="1542.68,-622.93 1552.74,-619.6 1542.8,-615.94 1542.68,-622.93"/>
+<path fill="none" stroke="black" d="M1423.75,-605.62C1477.79,-605.62 1494.06,-606.49 1542.94,-606.61"/>
+<polygon fill="black" stroke="black" points="1542.73,-610.11 1552.74,-606.62 1542.74,-603.11 1542.73,-610.11"/>
 </g>
 <!-- WavelengthMonitor[EmptyCanRun, CaveMonitor]&#45;&gt;NormalizedDspacing[EmptyCanRun] -->
-<g id="edge105" class="edge">
+<g id="edge111" class="edge">
 <title>WavelengthMonitor[EmptyCanRun, CaveMonitor]:e&#45;&gt;NormalizedDspacing[EmptyCanRun]:w</title>
-<path fill="none" stroke="black" d="M1753,-593.62C1854.21,-593.62 2575.79,-627.69 2663.75,-577.62 2706.41,-553.34 2687.6,-515.85 2727.75,-487.62 2744.52,-475.84 2753.32,-473.29 2769.9,-472.76"/>
-<polygon fill="black" stroke="black" points="2769.9,-476.26 2779.86,-472.64 2769.82,-469.26 2769.9,-476.26"/>
+<path fill="none" stroke="black" d="M1753,-580.62C1854.21,-580.62 2575.79,-614.69 2663.75,-564.62 2706.41,-540.34 2687.6,-502.85 2727.75,-474.62 2744.52,-462.84 2753.32,-460.29 2769.9,-459.76"/>
+<polygon fill="black" stroke="black" points="2769.9,-463.26 2779.86,-459.64 2769.82,-456.26 2769.9,-463.26"/>
 </g>
 <!-- WavelengthMonitor[SampleRun, CaveMonitor]&#45;&gt;NormalizedDspacing[SampleRun] -->
-<g id="edge108" class="edge">
+<g id="edge114" class="edge">
 <title>WavelengthMonitor[SampleRun, CaveMonitor]:e&#45;&gt;NormalizedDspacing[SampleRun]:w</title>
-<path fill="none" stroke="black" d="M1744,-645.62C2152.89,-645.62 2278.78,-761.43 2663.75,-623.62 2727.2,-600.91 2720.05,-532.95 2779.01,-525.32"/>
-<polygon fill="black" stroke="black" points="2779.1,-528.82 2788.86,-524.72 2778.67,-521.84 2779.1,-528.82"/>
+<path fill="none" stroke="black" d="M1744,-632.62C2152.89,-632.62 2278.78,-748.43 2663.75,-610.62 2727.2,-587.91 2720.05,-519.95 2779.01,-512.32"/>
+<polygon fill="black" stroke="black" points="2779.1,-515.82 2788.86,-511.72 2778.67,-508.84 2779.1,-515.82"/>
 </g>
 <!-- WavelengthMonitor[VanadiumRun, CaveMonitor]&#45;&gt;NormalizedDspacing[VanadiumRun] -->
-<g id="edge110" class="edge">
+<g id="edge116" class="edge">
 <title>WavelengthMonitor[VanadiumRun, CaveMonitor]:e&#45;&gt;NormalizedDspacing[VanadiumRun]:w</title>
-<path fill="none" stroke="black" d="M1751.5,-619.62C1852.9,-619.62 2573.54,-640.92 2663.75,-594.62 2704.57,-573.68 2689.47,-538.92 2727.75,-513.62 2745.46,-501.92 2754.34,-499.3 2771.61,-498.76"/>
-<polygon fill="black" stroke="black" points="2771.4,-502.26 2781.36,-498.64 2771.32,-495.26 2771.4,-502.26"/>
+<path fill="none" stroke="black" d="M1751.5,-606.62C1852.9,-606.62 2573.54,-627.92 2663.75,-581.62 2704.57,-560.68 2689.47,-525.92 2727.75,-500.62 2745.46,-488.92 2754.34,-486.3 2771.61,-485.76"/>
+<polygon fill="black" stroke="black" points="2771.4,-489.26 2781.36,-485.64 2771.32,-482.26 2771.4,-489.26"/>
 </g>
 <!-- PixelMaskFilenames -->
-<g id="node105" class="node">
+<g id="node108" class="node">
 <title>PixelMaskFilenames</title>
 <polygon fill="none" stroke="black" points="1734.38,-548.25 1571.38,-548.25 1571.38,-523 1734.38,-523 1734.38,-548.25"/>
 <text xml:space="preserve" text-anchor="start" x="1579.38" y="-530.95" font-family="Times,serif" font-size="14.00">PixelMaskFilenames</text>
 </g>
 <!-- PixelMaskFilenames&#45;&gt;PixelMasks -->
-<g id="edge113" class="edge">
+<g id="edge119" class="edge">
 <title>PixelMaskFilenames:e&#45;&gt;PixelMasks:w</title>
 <path fill="none" stroke="black" d="M1735.38,-535.62C1802.74,-535.62 1820.59,-513.28 1882.54,-510.84"/>
 <polygon fill="black" stroke="black" points="1882.31,-514.35 1892.24,-510.65 1882.17,-507.35 1882.31,-514.35"/>
 </g>
+<!-- SourcePulsePattern[EmptyCanRun] -->
+<g id="node109" class="node">
+<title>SourcePulsePattern[EmptyCanRun]</title>
+<polygon fill="none" stroke="black" points="352.88,-595.75 240.88,-595.75 240.88,-573.5 352.88,-573.5 352.88,-595.75"/>
+<text xml:space="preserve" text-anchor="start" x="248.88" y="-580.35" font-family="Times,serif" font-size="12.00">[EmptyCanRun]</text>
+</g>
+<!-- SourcePulsePattern[EmptyCanRun]&#45;&gt;PulsePeriod[EmptyCanRun] -->
+<g id="edge120" class="edge">
+<title>SourcePulsePattern[EmptyCanRun]:e&#45;&gt;PulsePeriod[EmptyCanRun]:w</title>
+<path fill="none" stroke="black" d="M353.88,-584.62C437.47,-584.62 461.13,-580.06 539.34,-579.65"/>
+<polygon fill="black" stroke="black" points="539.25,-583.15 549.24,-579.63 539.23,-576.15 539.25,-583.15"/>
+</g>
+<!-- SourcePulsePattern[SampleRun] -->
+<g id="node110" class="node">
+<title>SourcePulsePattern[SampleRun]</title>
+<polygon fill="none" stroke="black" points="343.88,-647.75 249.88,-647.75 249.88,-625.5 343.88,-625.5 343.88,-647.75"/>
+<text xml:space="preserve" text-anchor="start" x="257.88" y="-632.35" font-family="Times,serif" font-size="12.00">[SampleRun]</text>
+</g>
+<!-- SourcePulsePattern[SampleRun]&#45;&gt;PulsePeriod[SampleRun] -->
+<g id="edge121" class="edge">
+<title>SourcePulsePattern[SampleRun]:e&#45;&gt;PulsePeriod[SampleRun]:w</title>
+<path fill="none" stroke="black" d="M344.88,-636.62C436.48,-636.62 462.15,-632.03 548.35,-631.65"/>
+<polygon fill="black" stroke="black" points="548.24,-635.15 558.24,-631.63 548.23,-628.15 548.24,-635.15"/>
+</g>
+<!-- SourcePulsePattern[VanadiumRun] -->
+<g id="node111" class="node">
+<title>SourcePulsePattern[VanadiumRun]</title>
+<polygon fill="none" stroke="black" points="351.38,-621.75 242.38,-621.75 242.38,-599.5 351.38,-599.5 351.38,-621.75"/>
+<text xml:space="preserve" text-anchor="start" x="250.38" y="-606.35" font-family="Times,serif" font-size="12.00">[VanadiumRun]</text>
+</g>
+<!-- SourcePulsePattern[VanadiumRun]&#45;&gt;PulsePeriod[VanadiumRun] -->
+<g id="edge122" class="edge">
+<title>SourcePulsePattern[VanadiumRun]:e&#45;&gt;PulsePeriod[VanadiumRun]:w</title>
+<path fill="none" stroke="black" d="M352.38,-610.62C437.42,-610.62 461.36,-606.05 541.15,-605.65"/>
+<polygon fill="black" stroke="black" points="540.75,-609.15 550.74,-605.63 540.73,-602.15 540.75,-609.15"/>
+</g>
 <!-- PulseStrideOffset -->
-<g id="node106" class="node">
+<g id="node112" class="node">
 <title>PulseStrideOffset</title>
 <polygon fill="none" stroke="black" points="1396.12,-494.25 1254.12,-494.25 1254.12,-469 1396.12,-469 1396.12,-494.25"/>
 <text xml:space="preserve" text-anchor="start" x="1262.12" y="-476.95" font-family="Times,serif" font-size="14.00">PulseStrideOffset</text>
 </g>
 <!-- PulseStrideOffset&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge130" class="edge">
+<g id="edge139" class="edge">
 <title>PulseStrideOffset:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" stroke-width="2" d="M1397.12,-481.62C1469.55,-481.62 1495.32,-452.85 1549.05,-441.32"/>
 <polygon fill="black" stroke="black" stroke-width="2" points="1549.56,-444.79 1558.77,-439.56 1548.31,-437.9 1549.56,-444.79"/>
 </g>
 <!-- PulseStrideOffset&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge142" class="edge">
+<g id="edge151" class="edge">
 <title>PulseStrideOffset:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" stroke-width="2" d="M1397.12,-481.62C1435.49,-481.62 1449.32,-478.13 1481.75,-498.62 1522.13,-524.15 1504.34,-581.43 1539.88,-591.95"/>
-<polygon fill="black" stroke="black" stroke-width="2" points="1532.41,-594.61 1542.74,-592.28 1533.21,-587.66 1532.41,-594.61"/>
+<path fill="none" stroke="black" stroke-width="2" d="M1397.12,-481.62C1435.49,-481.62 1448.61,-479.31 1481.75,-498.62 1519.17,-520.43 1507.75,-569.24 1540,-578.93"/>
+<polygon fill="black" stroke="black" stroke-width="2" points="1532.4,-581.55 1542.74,-579.26 1533.23,-574.6 1532.4,-581.55"/>
 </g>
 <!-- RawDetector[EmptyCanRun]&#45;&gt;WavelengthDetector[EmptyCanRun] -->
-<g id="edge127" class="edge">
+<g id="edge136" class="edge">
 <title>RawDetector[EmptyCanRun]:e&#45;&gt;WavelengthDetector[EmptyCanRun]:w</title>
 <path fill="none" stroke="black" d="M1382.12,-78.62C1426.9,-78.62 1449.41,-62.66 1481.75,-93.62 1594.95,-202.03 1442.99,-425.37 1584.68,-436.22"/>
 <polygon fill="black" stroke="black" points="1584.24,-439.7 1594.36,-436.57 1584.5,-432.71 1584.24,-439.7"/>
 </g>
 <!-- RawDetector[SampleRun]&#45;&gt;WavelengthDetector[SampleRun] -->
-<g id="edge133" class="edge">
+<g id="edge142" class="edge">
 <title>RawDetector[SampleRun]:e&#45;&gt;WavelengthDetector[SampleRun]:w</title>
 <path fill="none" stroke="black" d="M1373.12,-52.62C1421.86,-52.62 1443.91,-36.92 1481.75,-67.62 1604.45,-167.19 1450.77,-398.94 1593.59,-410.2"/>
 <polygon fill="black" stroke="black" points="1593.24,-413.69 1603.36,-410.57 1593.5,-406.69 1593.24,-413.69"/>
 </g>
 <!-- RawDetector[VanadiumRun]&#45;&gt;WavelengthDetector[VanadiumRun] -->
-<g id="edge136" class="edge">
+<g id="edge145" class="edge">
 <title>RawDetector[VanadiumRun]:e&#45;&gt;WavelengthDetector[VanadiumRun]:w</title>
 <path fill="none" stroke="black" d="M1380.62,-104.62C1432.66,-104.62 1451,-121.65 1481.75,-163.62 1563.64,-275.43 1460.82,-452.61 1586.25,-462.22"/>
 <polygon fill="black" stroke="black" points="1585.74,-465.7 1595.86,-462.57 1586,-458.71 1585.74,-465.7"/>
 </g>
 <!-- RawMonitor[EmptyCanRun, CaveMonitor]&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor] -->
-<g id="edge139" class="edge">
+<g id="edge148" class="edge">
 <title>RawMonitor[EmptyCanRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[EmptyCanRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1425.25,-710.62C1452.89,-710.62 1460.08,-701.79 1481.75,-684.62 1518.67,-655.39 1504.41,-603.15 1541.5,-594.77"/>
-<polygon fill="black" stroke="black" points="1541.65,-598.27 1551.24,-593.78 1540.94,-591.31 1541.65,-598.27"/>
+<path fill="none" stroke="black" d="M1425.25,-710.62C1452.89,-710.62 1460.64,-702.47 1481.75,-684.62 1521.24,-651.26 1500.6,-590.78 1541.35,-581.76"/>
+<polygon fill="black" stroke="black" points="1541.64,-585.25 1551.24,-580.78 1540.95,-578.29 1541.64,-585.25"/>
 </g>
 <!-- RawMonitor[SampleRun, CaveMonitor]&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor] -->
-<g id="edge145" class="edge">
+<g id="edge154" class="edge">
 <title>RawMonitor[SampleRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[SampleRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1416.25,-762.62C1446.11,-762.62 1456.53,-763.63 1481.75,-747.62 1526.88,-718.99 1507.54,-655.7 1550.51,-646.7"/>
-<polygon fill="black" stroke="black" points="1550.62,-650.2 1560.24,-645.77 1549.96,-643.23 1550.62,-650.2"/>
+<path fill="none" stroke="black" d="M1416.25,-762.62C1446.11,-762.62 1457,-764.34 1481.75,-747.62 1529.92,-715.09 1503.61,-643.07 1550.56,-633.65"/>
+<polygon fill="black" stroke="black" points="1550.6,-637.16 1560.24,-632.76 1549.97,-630.19 1550.6,-637.16"/>
 </g>
 <!-- RawMonitor[VanadiumRun, CaveMonitor]&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor] -->
-<g id="edge148" class="edge">
+<g id="edge157" class="edge">
 <title>RawMonitor[VanadiumRun, CaveMonitor]:e&#45;&gt;WavelengthMonitor[VanadiumRun, CaveMonitor]:w</title>
-<path fill="none" stroke="black" d="M1423.75,-736.62C1450.38,-736.62 1459.82,-736.72 1481.75,-721.62 1524.07,-692.49 1502.61,-630.13 1542.94,-620.8"/>
-<polygon fill="black" stroke="black" points="1543.16,-624.3 1552.74,-619.78 1542.44,-617.34 1543.16,-624.3"/>
+<path fill="none" stroke="black" d="M1423.75,-736.62C1450.38,-736.62 1460.25,-737.33 1481.75,-721.62 1527.12,-688.5 1498.57,-617.57 1542.88,-607.76"/>
+<polygon fill="black" stroke="black" points="1543.14,-611.25 1552.74,-606.78 1542.45,-604.29 1543.14,-611.25"/>
 </g>
 <!-- Source[NewType] -->
-<g id="node114" class="node">
+<g id="node120" class="node">
 <title>Source[NewType]</title>
-<polygon fill="none" stroke="black" points="4078.38,-189.12 3935.62,-189.12 3935.62,-156.12 4078.38,-156.12 4078.38,-189.12"/>
-<text xml:space="preserve" text-anchor="start" x="3943.62" y="-172.82" font-family="Times,serif" font-size="14.00">Source[NewType]</text>
-<text xml:space="preserve" text-anchor="start" x="3966.12" y="-161.67" font-family="Times,serif" font-size="11.00">via:</text>
-<text xml:space="preserve" text-anchor="start" x="3986.38" y="-161.67" font-family="Times,serif" font-style="italic" font-size="11.00">ess_source</text>
+<polygon fill="none" stroke="black" points="4078.38,-193.12 3935.62,-193.12 3935.62,-160.12 4078.38,-160.12 4078.38,-193.12"/>
+<text xml:space="preserve" text-anchor="start" x="3943.62" y="-176.82" font-family="Times,serif" font-size="14.00">Source[NewType]</text>
+<text xml:space="preserve" text-anchor="start" x="3966.12" y="-165.67" font-family="Times,serif" font-size="11.00">via:</text>
+<text xml:space="preserve" text-anchor="start" x="3986.38" y="-165.67" font-family="Times,serif" font-style="italic" font-size="11.00">ess_source</text>
 </g>
 <!-- Source[NewType]&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge123" class="edge">
+<g id="edge132" class="edge">
 <title>Source[NewType]:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4079.38,-172.62C4114.04,-172.62 4121.88,-181.89 4154.5,-193.62 4183.46,-204.05 4190.08,-220.87 4215.04,-224.79"/>
-<polygon fill="black" stroke="black" points="4214.76,-228.28 4224.99,-225.51 4215.27,-221.3 4214.76,-228.28"/>
+<path fill="none" stroke="black" d="M4079.38,-176.62C4114.04,-176.62 4121.88,-185.89 4154.5,-197.62 4183.46,-208.05 4190.08,-224.87 4215.04,-228.79"/>
+<polygon fill="black" stroke="black" points="4214.76,-232.28 4224.99,-229.51 4215.27,-225.3 4214.76,-232.28"/>
 </g>
 <!-- ReducerSoftware -->
-<g id="node115" class="node">
+<g id="node121" class="node">
 <title>ReducerSoftware</title>
-<polygon fill="none" stroke="black" points="4076.88,-152.25 3937.12,-152.25 3937.12,-127 4076.88,-127 4076.88,-152.25"/>
-<text xml:space="preserve" text-anchor="start" x="3945.12" y="-134.95" font-family="Times,serif" font-size="14.00">ReducerSoftware</text>
+<polygon fill="none" stroke="black" points="4076.88,-156.25 3937.12,-156.25 3937.12,-131 4076.88,-131 4076.88,-156.25"/>
+<text xml:space="preserve" text-anchor="start" x="3945.12" y="-138.95" font-family="Times,serif" font-size="14.00">ReducerSoftware</text>
 </g>
 <!-- ReducerSoftware&#45;&gt;ReducedEmptyCanSubtractedTofCIF -->
-<g id="edge125" class="edge">
+<g id="edge134" class="edge">
 <title>ReducerSoftware:e&#45;&gt;ReducedEmptyCanSubtractedTofCIF:w</title>
-<path fill="none" stroke="black" d="M4077.88,-139.62C4112.76,-139.62 4123.74,-140.17 4154.5,-156.62 4189.92,-175.57 4183.87,-216.85 4215.42,-224.42"/>
-<polygon fill="black" stroke="black" points="4214.68,-227.86 4225,-225.46 4215.43,-220.9 4214.68,-227.86"/>
+<path fill="none" stroke="black" d="M4077.88,-143.62C4112.76,-143.62 4123.74,-144.17 4154.5,-160.62 4189.92,-179.57 4183.87,-220.85 4215.42,-228.42"/>
+<polygon fill="black" stroke="black" points="4214.68,-231.86 4225,-229.46 4215.43,-224.9 4214.68,-231.86"/>
 </g>
 </g>
 </svg>

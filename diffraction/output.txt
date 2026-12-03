@@ -1,4 +1,4 @@
-Results of doctest builder run on 2026-11-25 09:29:22
+Results of doctest builder run on 2026-12-03 15:05:12
 =====================================================
 
 Document: generated/modules/ess.diffraction.peaks.dspacing_peaks_from_cif

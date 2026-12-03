@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../../_static/documentation_options.js?v=1b289170"></script>
+    <script src="../../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -522,8 +522,9 @@
   <h1>Source code for ess.reduce.nexus.types</h1><div class="highlight"><pre>
 <span></span><span class="sd">&quot;&quot;&quot;Domain types for use with Sciline, parametrized by run- and monitor-type.&quot;&quot;&quot;</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">BinaryIO</span><span class="p">,</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">NewType</span><span class="p">,</span> <span class="n">Self</span><span class="p">,</span> <span class="n">TypeVar</span>
 
@@ -715,12 +716,106 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Raw data from multiple NeXus components of one class.&quot;&quot;&quot;</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">NeXusData</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LoadedNeXusData</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Data array loaded from an NXevent_data or NXdata group.</span>
 
 <span class="sd">    This must be contained in an NXmonitor or NXdetector group.</span>
+<span class="sd">    Event data have ``event_time_zero`` as written to the file, see</span>
+<span class="sd">    :class:`SourcePulsePattern`.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">NeXusData</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Event data in the NXevent_data layout, or histogram data from an NXdata group.</span>
+
+<span class="sd">    For event data, ``event_time_zero`` marks source pulses, see</span>
+<span class="sd">    :class:`SourcePulsePattern`. Workflows that obtain data from elsewhere than a</span>
+<span class="sd">    file, e.g., from a live stream, provide this directly and are responsible for</span>
+<span class="sd">    merging ticks to source pulses with</span>
+<span class="sd">    :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+
+<span class="n">TICK_FREQUENCY</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">14.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;Hz&#39;</span><span class="p">)</span>
+<span class="sd">&quot;&quot;&quot;Frequency of the ESS timing system ticks that ``event_time_zero`` marks.&quot;&quot;&quot;</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SourcePulsePattern</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">RunType</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Which ticks of the 14 Hz timing system carry a source pulse.</span>
+
+<span class="sd">    At a reduced source rate, e.g., 7 Hz or 1 Hz, ``event_time_zero`` may still mark</span>
+<span class="sd">    every 14 Hz tick. The ticks of event data are then merged to the source pulses</span>
+<span class="sd">    with :func:`ess.reduce.nexus.merge_ticks_to_source_pulses` before the events are</span>
+<span class="sd">    grouped by pixel. The default pattern is a 14 Hz source, i.e., a source pulse on</span>
+<span class="sd">    every tick, and leaves the data unchanged.</span>
+
+<span class="sd">    The generic NeXus workflows read the pattern from the accelerator timing log in</span>
+<span class="sd">    the file, see :func:`ess.reduce.nexus.workflow.load_source_pulse_pattern`.</span>
+<span class="sd">    Setting it explicitly overrides the file, e.g.,</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        workflow[SourcePulsePattern[SampleRun]] = SourcePulsePattern(</span>
+<span class="sd">            rate=sc.scalar(7.0, unit=&#39;Hz&#39;),</span>
+<span class="sd">            reference=sc.datetime(&#39;2026-03-01T12:00:00.000000000&#39;),</span>
+<span class="sd">        )</span>
+
+<span class="sd">    Workflows whose data do not come from a NeXus file must set it.</span>
+
+<span class="sd">    Histogram data are never changed. Their time axis is defined by the device</span>
+<span class="sd">    that produced them.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">rate</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">TICK_FREQUENCY</span><span class="o">.</span><span class="n">copy</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Source pulse rate. Must be 14 Hz divided by a whole number.&quot;&quot;&quot;</span>
+    <span class="n">reference</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;``event_time_zero`` of any one source pulse, as a datetime scalar.</span>
+
+<span class="sd">    Required if the rate is below 14 Hz.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;rate must be a scalar variable, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="si">!r}</span><span class="s2">.&quot;</span><span class="p">)</span>
+        <span class="n">ratio</span> <span class="o">=</span> <span class="p">(</span><span class="n">TICK_FREQUENCY</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+            <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">ratio</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">ratio</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
+            <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">ratio</span> <span class="o">-</span> <span class="nb">round</span><span class="p">(</span><span class="n">ratio</span><span class="p">))</span> <span class="o">&lt;=</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">ratio</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;rate must be 14 Hz divided by a whole number, e.g., 7 Hz or 1 Hz, &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">.&quot;</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_per_pulse</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;A reference is required if the rate is below 14 Hz.&quot;</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">dtype</span> <span class="o">!=</span> <span class="n">sc</span><span class="o">.</span><span class="n">DType</span><span class="o">.</span><span class="n">datetime64</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">0</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;reference must be a datetime64 scalar variable, &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="si">!r}</span><span class="s2">.&quot;</span>
+            <span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ticks_per_pulse</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / rate``.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">round</span><span class="p">((</span><span class="n">TICK_FREQUENCY</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">period</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Time between consecutive source pulses.</span>
+
+<span class="sd">        This is a whole number of tick periods, also for a rate such as 14/3 Hz that</span>
+<span class="sd">        a float cannot represent exactly.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ticks_per_pulse</span> <span class="o">/</span> <span class="n">TICK_FREQUENCY</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">NeXusMultiData</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataGroup</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataGroup</span><span class="p">):</span>
@@ -799,6 +894,17 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Offset for the monitor position, added to base position.&quot;&quot;&quot;</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">DetectorPixelPositions</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Calibrated positions of the detector pixels.</span>
+
+<span class="sd">    Dims match the logical detector dims of :class:`EmptyDetector`.</span>
+<span class="sd">    Unlike ``Position[snx.NXdetector, RunType]``, which is the origin of the detector</span>
+<span class="sd">    component, this holds one position per pixel. Providers that need pixel positions,</span>
+<span class="sd">    e.g., for geometric masks, should depend on this instead of</span>
+<span class="sd">    :class:`EmptyDetector`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+
 <span class="k">class</span><span class="w"> </span><span class="nc">EmptyDetector</span><span class="p">(</span><span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">RunType</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">],</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Detector without neutron data.&quot;&quot;&quot;</span>
 
@@ -842,12 +948,18 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">TransformationOverrides</span><span class="p">(</span>
-    <span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">]],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">]</span>
+    <span class="n">sciline</span><span class="o">.</span><span class="n">Scope</span><span class="p">[</span><span class="n">Component</span><span class="p">,</span> <span class="n">RunType</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span> <span class="o">|</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">]],</span>
+    <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span> <span class="o">|</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">],</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Values replacing entries of the transformation chains of a component type.</span>
 
 <span class="sd">    Maps the absolute NeXus path of a chain entry to the value to use for it, e.g.,</span>
 <span class="sd">    ``{&#39;/entry/instrument/detector_carriage/value&#39;: sc.scalar(1.5, unit=&#39;m&#39;)}``.</span>
+
+<span class="sd">    Values are used as given. For a time-dependent value, pass a</span>
+<span class="sd">    :class:`scipp.DataArray` with a ``time`` coordinate, like the NXlog it replaces.</span>
+<span class="sd">    A :class:`scipp.Variable` with a ``time`` dimension has no timestamps and gives</span>
+<span class="sd">    an array of positions without a ``time`` coordinate.</span>
 
 <span class="sd">    Components load their own copies of shared chain entries, so a motor that moves</span>
 <span class="sd">    several component types must be set once per type.</span>
@@ -856,9 +968,9 @@
 <span class="sd">    the overrides as well if the motor does not move all of those components.</span>
 
 <span class="sd">    Overrides only reach providers that use :class:`NeXusTransformationChain` or</span>
-<span class="sd">    :class:`NeXusMultiTransformationChain`. Providers that read from a component or</span>
-<span class="sd">    file directly keep using the stored value, e.g., for chopper positions, the</span>
-<span class="sd">    BIFROST sample angle, or the ESTIA detector rotation.</span>
+<span class="sd">    :class:`NeXusMultiTransformationChain`, which includes chopper positions.</span>
+<span class="sd">    Providers that read from a component or file directly keep using the stored</span>
+<span class="sd">    value, e.g., for the BIFROST sample angle or the ESTIA detector rotation.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
 
@@ -1047,7 +1159,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSdiffraction version: 26.11.0 (<a href="https://github.com/scipp/ess/releases?q=essdiffraction">older versions</a>).</div>
+Current ESSdiffraction version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essdiffraction">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">
