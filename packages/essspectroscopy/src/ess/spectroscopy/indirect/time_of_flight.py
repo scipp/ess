@@ -16,6 +16,7 @@ from ess.reduce.unwrap.types import DetectorLtotal, WavelengthLutMode
 from ..types import (
     DataAtSample,
     ErrorLimitedLookupTable,
+    FrameUnwrapBackend,
     LookupTable,
     LookupTableRelativeErrorThreshold,
     MonitorCoordTransformGraph,
@@ -73,6 +74,7 @@ def detector_wavelength_data(
     lookup: ErrorLimitedLookupTable[RunType, snx.NXdetector],
     ltotal: DetectorLtotal[RunType],
     pulse_stride_offset: PulseStrideOffset,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
 ) -> WavelengthDetector[RunType]:
     """
     Convert the time-of-arrival data to wavelength data using a lookup table.
@@ -91,6 +93,7 @@ def detector_wavelength_data(
         ltotal=ltotal,
         pulse_stride_offset=pulse_stride_offset,
         keep_event_time_offset=False,
+        backend=backend,
     )
     # This is the incident wavelength at the sample.
     result.bins.coords['incident_wavelength'] = result.bins.coords.pop('wavelength')
@@ -103,6 +106,7 @@ def monitor_wavelength_data(
     lookup: ErrorLimitedLookupTable[RunType, MonitorType],
     ltotal: MonitorLtotal[RunType, MonitorType],
     pulse_stride_offset: PulseStrideOffset,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
 ) -> WavelengthMonitor[RunType, MonitorType]:
     """
     Convert the time-of-arrival data to wavelength data using a lookup table.
@@ -123,6 +127,7 @@ def monitor_wavelength_data(
         ltotal=ltotal,
         pulse_stride_offset=pulse_stride_offset,
         keep_event_time_offset=False,
+        backend=backend,
     )
     if result.is_binned:
         result.bins.coords['incident_wavelength'] = result.bins.coords.pop('wavelength')
