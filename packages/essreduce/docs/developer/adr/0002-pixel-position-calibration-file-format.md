@@ -148,9 +148,6 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
 - **Checking the transformation chain of the bank as well.**
   Only some transformations are stored in the `NXdetector` group: all of them for LoKI banks 1 to 8, three of them plus the carriage for bank 0, one of nine for BIFROST.
   A check of these would invalidate calibrations within a bank after each new survey, although these do not depend on it, and would not cover a calibration in the lab frame, which depends on the whole chain.
-- **A list of calibration files, as for masks.**
-  Several masks apply to a bank at the same time, but only one calibration does.
-  A list would need a rule for banks in more than one file and would combine files from different periods.
 - **A checksum of the reference offsets.**
   This is smaller, but does not show what changed, and needs a specification of the bytes it is computed from.
 
