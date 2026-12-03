@@ -25,12 +25,12 @@ THIN_BUTTON_STYLE = {'width': '1.23em', 'padding': '0px'}
 class MaskWidget(ipw.HBox):
     def __init__(self, name: str, dims: Iterable[str], on_delete: Callable):
         self.name = name
+        self.dims = dims
         self.button = ipw.ToggleButton(
             description=self.name,
             layout={'width': 'max-content'},
-            tooltip=f"({', '.join(dims)})",
+            tooltip=f"({', '.join(self.dims)})",
         )
-        # self.dims = dims
         self.delete = ipw.Button(
             icon='times',
             tooltip='Remove mask',
@@ -742,6 +742,7 @@ class MaskEditor(ipw.VBox):
         self.apply_masks_node.notify_children(message=None)
 
     def add_new_mask(self, name: str, dims: Iterable[str]) -> None:
+        print(f"Adding new mask: {name} with dims: {dims}")
         new_mask = sc.zeros(
             sizes={dim: self.data.sizes[dim] for dim in dims}, dtype=bool
         )
