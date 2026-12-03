@@ -22,8 +22,9 @@ position = transform * pixel_offset  # pixel_offset from x/y/z_pixel_offset
 ```
 
 The pixel offsets are in the frame of the bank, which moves with the bank.
-A correction in the lab frame is not valid for every run.
-For example, LoKI bank 0 is mounted on a detector carriage that moves between runs.
+A correction in the lab frame is not valid for every run if the bank rotates between runs.
+For example, the BIFROST detectors are mounted on a rotating tank.
+For banks that only move by translations, such as LoKI bank 0 on the detector carriage, both frames give the same result.
 
 ## Decision
 
@@ -129,7 +130,7 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
   Per-pixel offsets can express every model.
   The models are evaluated when writing the file, and their results can be kept in `parameters`.
 - **Offsets in the lab frame, added to the positions with `DetectorPositionOffset`.**
-  A correction in the lab frame is only valid for the position of moving components at the time of the calibration, such as the LoKI detector carriage.
+  A correction in the lab frame is only valid for the orientation of the bank at the time of the calibration, which changes between runs for the BIFROST tank.
 - **Applying the calibration after loading, with a new key for the pixel offsets.**
   `NeXusComponent` would still hold the offsets of the run file, and code that reads it directly would get uncalibrated positions without an error.
 - **Converting `DetectorPositionOffset` to a calibration.**
