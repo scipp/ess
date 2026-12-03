@@ -210,6 +210,9 @@ def add_inelastic_coordinates(
             # These are inputs, but we want to preserve them
             'a3',
             'a4',
+            'final_energy',
+            'final_wavevector',
+            'incident_beam',
         ],
         graph=graph,
         keep_aliases=False,

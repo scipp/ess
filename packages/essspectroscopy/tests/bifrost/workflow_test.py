@@ -151,7 +151,14 @@ def test_simulation_workflow_can_compute_energy_data(
         'a3': 180,
         'a4': 2,
     }
-    expected_coords = {'a3', 'a4', 'detector_number'}
+    expected_coords = {
+        'a3',
+        'a4',
+        'detector_number',
+        'final_energy',
+        'final_wavevector',
+        'incident_beam',
+    }
     assert expected_coords.issubset(energy_data.coords)
     expected_event_coords = {
         'energy_transfer',
