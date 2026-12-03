@@ -13,7 +13,7 @@ from enum import StrEnum
 import numpy as np
 import scipp as sc
 
-from .types import SourcePulsePattern
+from .types import TICK_FREQUENCY, SourcePulsePattern
 
 GRID_TOLERANCE = 0.25
 """Largest distance of a timestamp spacing from a whole number of ticks, in ticks."""
@@ -134,23 +134,22 @@ def derive_source_pulse_pattern(
         return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.CONSISTENT)
     reference = sc.datetime(int(times[-1]), unit='ns')
     return SourcePulseEstimate(
-        SourcePulsePattern(ticks_per_pulse=ticks_per_pulse, reference=reference),
+        SourcePulsePattern(rate=TICK_FREQUENCY / ticks_per_pulse, reference=reference),
         SourcePulseEvidence.CONSISTENT,
     )
 
 
 def merge_ticks_to_source_pulses(
-    events: sc.DataArray, *, ticks_per_pulse: int, reference: sc.Variable
+    events: sc.DataArray, pattern: SourcePulsePattern
 ) -> sc.DataArray:
     """Merge the 14 Hz ticks of event data into bins of the real source pulses.
 
-    At a reduced source rate of ``14 / ticks_per_pulse`` Hz, ``event_time_zero``
-    (ETZ) may still mark every tick of the 14 Hz timing system, with
-    ``event_time_offset`` (ETO) wrapping at 1/14 s, even though only every
-    ``ticks_per_pulse``-th tick carries a source pulse. This function rewrites the
-    data such that ETZ marks the source pulses and ETO runs up to
-    ``ticks_per_pulse / 14`` s, as if the data had been recorded at the real source
-    rate.
+    At a reduced source rate, ``event_time_zero`` (ETZ) may still mark every tick
+    of the 14 Hz timing system, with ``event_time_offset`` (ETO) wrapping at
+    1/14 s, even though only every ``ticks_per_pulse = 14 Hz / rate``-th tick
+    carries a source pulse. This function rewrites the data such that ETZ marks the
+    source pulses and ETO runs up to the source period ``1 / rate``, as if the data
+    had been recorded at the real source rate.
 
     Each tick is assigned to a source pulse with
 
@@ -179,12 +178,9 @@ def merge_ticks_to_source_pulses(
         ``'event_time_zero'`` and an event coordinate ``'event_time_offset'``.
         This is the layout of :func:`ess.reduce.nexus.load_data` for an
         NXevent_data group, for detectors as well as event-mode monitors.
-    ticks_per_pulse:
-        Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / source rate``.
-        ``ticks_per_pulse == 1`` is a 14 Hz source and returns ``events`` unchanged.
-    reference:
-        ETZ of any one source pulse, as a datetime scalar. It may lie far before
-        or after the data.
+    pattern:
+        Source rate and ETZ of any one source pulse. The reference pulse may lie
+        far before or after the data. A 14 Hz source returns ``events`` unchanged.
 
     Returns
     -------
@@ -205,28 +201,13 @@ def merge_ticks_to_source_pulses(
 
     Raises
     ------
-    TypeError
-        If ``ticks_per_pulse`` is not an integer.
     ValueError
-        If ``ticks_per_pulse < 1``, if ``reference`` is not a datetime scalar, if
-        ``events`` does not have the NXevent_data layout, or if the shifted
+        If ``events`` does not have the NXevent_data layout, or if the shifted
         integer ETO does not fit into its dtype.
     """
-    if isinstance(ticks_per_pulse, bool) or not isinstance(
-        ticks_per_pulse, int | np.integer
-    ):
-        raise TypeError(f"ticks_per_pulse must be an integer, got {ticks_per_pulse!r}.")
-    if ticks_per_pulse < 1:
-        raise ValueError(f"ticks_per_pulse must be at least 1, got {ticks_per_pulse}.")
-    if (
-        not isinstance(reference, sc.Variable)
-        or reference.dtype != sc.DType.datetime64
-        or reference.ndim != 0
-    ):
-        raise ValueError(
-            f"reference must be a datetime64 scalar variable, got {reference!r}."
-        )
     _validate_layout(events)
+    ticks_per_pulse = pattern.ticks_per_pulse
+    reference = pattern.reference
     if ticks_per_pulse == 1 or events.sizes['event_time_zero'] == 0:
         return events
 

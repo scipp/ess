@@ -1548,12 +1548,14 @@ def test_source_pulse_pattern_merges_ticks_of_detector_and_event_monitor() -> No
     events = _tick_events()
     etz = events.coords['event_time_zero']
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        ticks_per_pulse=2, reference=etz[0]
+        rate=sc.scalar(7.0, unit='Hz'), reference=etz[0]
     )
     wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
     wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
 
-    expected = merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=etz[0])
+    expected = merge_ticks_to_source_pulses(
+        events, wf.compute(SourcePulsePattern[SampleRun])
+    )
     assert expected.sizes == {'event_time_zero': 2}
     assert_identical(
         wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]), expected
@@ -1566,7 +1568,8 @@ def test_source_pulse_pattern_does_not_change_histogram_monitor(
 ) -> None:
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        ticks_per_pulse=2, reference=sc.datetime('2026-03-01T12:00:00', unit='ns')
+        rate=sc.scalar(7.0, unit='Hz'),
+        reference=sc.datetime('2026-03-01T12:00:00', unit='ns'),
     )
     wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = monitor_histogram_data
     assert_identical(
@@ -1583,7 +1586,7 @@ def test_source_pulse_pattern_merges_ticks_of_events_loaded_from_file(
     loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
     reference = loaded.coords['event_time_zero'][0]
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        ticks_per_pulse=2, reference=reference
+        rate=sc.scalar(7.0, unit='Hz'), reference=reference
     )
 
     detector = wf.compute(RawDetector[SampleRun])
@@ -1601,7 +1604,7 @@ def test_injected_nexus_data_is_not_merged(dream_coda_test_file: Path) -> None:
     loaded = wf.compute(workflow.LoadedNeXusData[snx.NXdetector, SampleRun])
     etz = loaded.coords['event_time_zero']
     wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        ticks_per_pulse=2,
+        rate=sc.scalar(7.0, unit='Hz'),
         reference=etz[0] + sc.scalar(1e9 / 14, unit='ns').to(dtype='int64'),
     )
     wf[workflow.NeXusData[snx.NXdetector, SampleRun]] = loaded
@@ -1613,11 +1616,63 @@ def test_injected_nexus_data_is_not_merged(dream_coda_test_file: Path) -> None:
     ).value
 
 
-def test_source_pulse_pattern_requires_reference_for_more_than_one_tick_per_pulse() -> (
-    None
-):
+def test_source_pulse_pattern_requires_reference_below_14Hz() -> None:
     with pytest.raises(ValueError, match='reference'):
-        SourcePulsePattern(ticks_per_pulse=2)
+        SourcePulsePattern(rate=sc.scalar(7.0, unit='Hz'))
+
+
+@pytest.mark.parametrize(
+    'reference',
+    [
+        sc.scalar(0, unit='ns'),
+        sc.datetimes(dims=['x'], values=[0], unit='ns'),
+        np.datetime64('2026-03-01T12:00:00', 'ns'),
+    ],
+)
+def test_source_pulse_pattern_raises_if_reference_not_datetime_scalar(
+    reference,
+) -> None:
+    with pytest.raises(ValueError, match='reference'):
+        SourcePulsePattern(rate=sc.scalar(7.0, unit='Hz'), reference=reference)
+
+
+@pytest.mark.parametrize(
+    'rate',
+    [
+        sc.scalar(5.0, unit='Hz'),
+        sc.scalar(28.0, unit='Hz'),
+        sc.scalar(0.0, unit='Hz'),
+        sc.scalar(-7.0, unit='Hz'),
+    ],
+)
+def test_source_pulse_pattern_raises_if_rate_not_14Hz_divided_by_whole_number(
+    rate: sc.Variable,
+) -> None:
+    reference = sc.datetime('2026-03-01T12:00:00', unit='ns')
+    with pytest.raises(ValueError, match='rate'):
+        SourcePulsePattern(rate=rate, reference=reference)
+
+
+def test_source_pulse_pattern_raises_if_rate_has_no_frequency_unit() -> None:
+    with pytest.raises(sc.UnitError):
+        SourcePulsePattern(rate=sc.scalar(7.0, unit='m'))
+
+
+@pytest.mark.parametrize(
+    ('rate', 'ticks_per_pulse'),
+    [
+        (sc.scalar(14, unit='Hz'), 1),
+        (sc.scalar(7.0, unit='Hz'), 2),
+        (sc.scalar(14 / 3, unit='Hz'), 3),
+        (sc.scalar(1000.0, unit='mHz'), 14),
+    ],
+)
+def test_source_pulse_pattern_ticks_per_pulse(
+    rate: sc.Variable, ticks_per_pulse: int
+) -> None:
+    reference = sc.datetime('2026-03-01T12:00:00', unit='ns')
+    pattern = SourcePulsePattern(rate=rate, reference=reference)
+    assert pattern.ticks_per_pulse == ticks_per_pulse
 
 
 def test_source_pulse_pattern_period() -> None:
@@ -1626,7 +1681,7 @@ def test_source_pulse_pattern_period() -> None:
     )
     reference = sc.datetime('2026-03-01T12:00:00', unit='ns')
     assert sc.allclose(
-        SourcePulsePattern(ticks_per_pulse=14, reference=reference).period,
+        SourcePulsePattern(rate=sc.scalar(1.0, unit='Hz'), reference=reference).period,
         sc.scalar(1.0, unit='s'),
     )
 
@@ -1660,7 +1715,7 @@ def _write_time(group: h5py.Group, name: str, ns: np.ndarray) -> None:
     group[name].attrs.update(units='ns', start='1970-01-01T00:00:00Z')
 
 
-def write_source_pulse_file(
+def _write_source_pulse_file(
     path: Path,
     *,
     log_ns: np.ndarray | None,
@@ -1703,7 +1758,7 @@ def test_source_pulse_pattern_is_read_from_file(tmp_path: Path) -> None:
     # The first entry is cached from long before the run, on the same pattern.
     log_ns = _tick_ns([-14 * 3600, *LOG_TICKS_1HZ]) + 11
     wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+        _write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
 
     pattern = wf.compute(SourcePulsePattern[SampleRun])
@@ -1722,7 +1777,7 @@ def test_source_pulse_pattern_from_file_at_14Hz_leaves_data_unchanged(
 ) -> None:
     log_ns = _tick_ns(range(12)) + 11
     wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+        _write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
 
     assert wf.compute(SourcePulsePattern[SampleRun]) == SourcePulsePattern()
@@ -1735,7 +1790,7 @@ def test_source_pulse_pattern_from_file_at_14Hz_leaves_data_unchanged(
 def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
     log_ns = _tick_ns(LOG_TICKS_1HZ)
     wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+        _write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
     wf[PreopenNeXusFile] = PreopenNeXusFile(True)
     assert wf.compute(SourcePulsePattern[SampleRun]).ticks_per_pulse == 14
@@ -1746,13 +1801,13 @@ def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
     [(None, True), (None, False), (_tick_ns([0]), True)],
     ids=['no-log', 'no-source', 'one-entry'],
 )
-def test_source_pulse_pattern_without_enough_log_entries_falls_back_silently(
+def test_source_pulse_pattern_without_log_or_enough_entries_falls_back_silently(
     tmp_path: Path, log_ns: np.ndarray | None, source: bool
 ) -> None:
     # Older files have no log. Files recorded without beam on target hold only the
     # entry cached by the file writer. Warnings are errors in the tests.
     wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns, source=source)
+        _write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns, source=source)
     )
     assert wf.compute(SourcePulsePattern[SampleRun]) == SourcePulsePattern()
 
@@ -1763,7 +1818,7 @@ def test_source_pulse_pattern_without_beam_during_run_falls_back_silently(
     # The cached entries precede the run, so no entry is left.
     log_ns = _tick_ns([-14 * 3600, *LOG_TICKS_1HZ])
     wf = _source_pulse_workflow(
-        write_source_pulse_file(
+        _write_source_pulse_file(
             tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(log_ns[-1] + 1)
         )
     )
@@ -1777,7 +1832,7 @@ def test_source_pulse_pattern_ignores_log_entries_before_start_time(
     # no majority of spacings equal to their common divisor.
     log_ns = _tick_ns([-14 * 3600 - 5, *LOG_TICKS_1HZ])
     wf = _source_pulse_workflow(
-        write_source_pulse_file(
+        _write_source_pulse_file(
             tmp_path / 'file.nxs', log_ns=log_ns, start_time=_iso(FIRST_TICK_NS)
         )
     )
@@ -1789,7 +1844,7 @@ def test_source_pulse_pattern_warns_and_falls_back_without_majority(
 ) -> None:
     log_ns = _tick_ns(np.cumsum([0, *np.tile([1, 4, 2], 4)]))
     wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
+        _write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
     )
     with pytest.warns(UserWarning, match='set SourcePulsePattern explicitly'):
         pattern = wf.compute(SourcePulsePattern[SampleRun])

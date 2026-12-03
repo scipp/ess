@@ -149,7 +149,6 @@ def assert_wavelengths_recovered(events: sc.DataArray, median_rtol: float) -> No
 def test_reduced_source_rate_without_choppers(
     rate: float, distance: float, detector_or_monitor: str
 ) -> None:
-    ticks_per_pulse = round(14 / rate)
     events = label_on_every_tick(*simulate({}, rate, npulses=2, distance=distance))
     assert events.bins.coords['event_time_offset'].max().value < TICK_NS
     # Any source pulse can serve as reference, also one hours before the data.
@@ -159,7 +158,7 @@ def test_reduced_source_rate_without_choppers(
         choppers={},
         distance=distance,
         pattern=SourcePulsePattern(
-            ticks_per_pulse=ticks_per_pulse, reference=reference
+            rate=sc.scalar(rate, unit='Hz'), reference=reference
         ),
     )
 
@@ -197,7 +196,9 @@ def test_reduced_source_rate_composes_with_pulse_skipping_choppers(
         events,
         choppers=choppers,
         distance=60.0,
-        pattern=SourcePulsePattern(ticks_per_pulse=2, reference=FIRST_TICK),
+        pattern=SourcePulsePattern(
+            rate=sc.scalar(7.0, unit='Hz'), reference=FIRST_TICK
+        ),
         wavelength_from=wavelength_from,
     )
 

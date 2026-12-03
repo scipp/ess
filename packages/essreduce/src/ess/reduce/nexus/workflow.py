@@ -340,11 +340,7 @@ def merge_nexus_data_ticks_to_source_pulses(
     """
     if pattern.ticks_per_pulse == 1 or not data.is_binned:
         return NeXusData[Component, RunType](data)
-    return NeXusData[Component, RunType](
-        merge_ticks_to_source_pulses(
-            data, ticks_per_pulse=pattern.ticks_per_pulse, reference=pattern.reference
-        )
-    )
+    return NeXusData[Component, RunType](merge_ticks_to_source_pulses(data, pattern))
 
 
 SOURCE_PULSE_LOG = 'ni_acq_start_event_counter'

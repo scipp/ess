@@ -10,9 +10,19 @@ from ess.reduce.nexus import (
     derive_source_pulse_pattern,
     merge_ticks_to_source_pulses,
 )
+from ess.reduce.nexus.types import TICK_FREQUENCY, SourcePulsePattern
 
 TICK_NS = 1e9 / 14
 REFERENCE = sc.datetime('2026-03-01T12:00:00', unit='ns')
+
+
+def tick_pattern(
+    ticks_per_pulse: int, reference: sc.Variable = REFERENCE
+) -> SourcePulsePattern:
+    """Pattern with a source pulse on every ``ticks_per_pulse``-th tick."""
+    return SourcePulsePattern(
+        rate=TICK_FREQUENCY / ticks_per_pulse, reference=reference
+    )
 
 
 def tick_times(ticks, jitter_ns=None) -> np.ndarray:
@@ -72,9 +82,7 @@ def test_merge_known_events() -> None:
     events = make_events(etz, sizes=[1, 2, 0, 1, 3])
     eto = events.bins.constituents['data'].coords['event_time_offset'].values.copy()
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert_identical(
         result.coords['event_time_zero'],
@@ -101,9 +109,7 @@ def test_merge_preserves_absolute_event_time(ticks_per_pulse: int) -> None:
         tick_times(range(ntick)), sizes=rng.integers(0, 5, ntick), rng=rng
     )
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(ticks_per_pulse))
 
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
 
@@ -113,9 +119,7 @@ def test_merge_merges_ticks_of_one_pulse_into_one_bin(ticks_per_pulse: int) -> N
     ntick = 4 * ticks_per_pulse
     events = make_events(tick_times(range(ntick)), sizes=np.full(ntick, 2))
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(ticks_per_pulse))
 
     assert bin_sizes(result) == [2 * ticks_per_pulse] * 4
     assert_identical(
@@ -130,19 +134,14 @@ def test_merge_merges_ticks_of_one_pulse_into_one_bin(ticks_per_pulse: int) -> N
 
 def test_merge_with_one_tick_per_pulse_returns_input() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4])
-    assert (
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=1, reference=REFERENCE)
-        is events
-    )
+    assert merge_ticks_to_source_pulses(events, tick_pattern(1)) is events
 
 
 def test_merge_does_not_modify_input_and_shares_other_event_data() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4])
     original = events.copy()
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert_identical(events, original)
     assert np.shares_memory(
@@ -159,9 +158,7 @@ def test_merge_tolerates_jitter_up_to_almost_half_a_tick() -> None:
     sizes = rng.integers(1, 4, ntick)
     events = make_events(tick_times(range(ntick), jitter.astype(np.int64)), sizes)
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=4, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(4))
 
     assert bin_sizes(result) == list(sizes.reshape(-1, 4).sum(axis=1))
     assert_identical(
@@ -185,12 +182,8 @@ def test_merge_with_reference_far_away(reference: sc.Variable) -> None:
     # multiples of 14 ticks, so the source pulses stay aligned with REFERENCE.
     events = make_events(tick_times(range(28)), sizes=np.ones(28, dtype=int))
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=7, reference=reference
-    )
-    expected = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=7, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(7, reference))
+    expected = merge_ticks_to_source_pulses(events, tick_pattern(7))
 
     assert_identical(result, expected)
 
@@ -199,21 +192,19 @@ def test_merge_reference_in_other_unit() -> None:
     events = make_events(tick_times(range(6)), sizes=np.ones(6, dtype=int))
 
     result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE.to(unit='s')
+        events, tick_pattern(2, REFERENCE.to(unit='s'))
     )
 
     assert_identical(
         result,
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE),
+        merge_ticks_to_source_pulses(events, tick_pattern(2)),
     )
 
 
 def test_merge_data_starting_mid_pulse_gives_bin_before_data() -> None:
     events = make_events(tick_times(range(2, 9)), sizes=np.ones(7, dtype=int))
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=3, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(3))
 
     assert bin_sizes(result) == [1, 3, 3]
     assert_identical(
@@ -233,9 +224,7 @@ def test_merge_with_empty_bins() -> None:
     sizes = [0, 0, 3, 0, 0, 0, 0, 2]
     events = make_events(tick_times(range(8)), sizes=sizes)
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert bin_sizes(result) == [0, 3, 0, 2]
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
@@ -243,18 +232,13 @@ def test_merge_with_empty_bins() -> None:
 
 def test_merge_without_ticks_returns_input() -> None:
     events = make_events(tick_times([]), sizes=[])
-    assert (
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
-        is events
-    )
+    assert merge_ticks_to_source_pulses(events, tick_pattern(2)) is events
 
 
 def test_merge_monitor_layout_without_event_id() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 2, 3, 4], event_id=False)
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert bin_sizes(result) == [3, 7]
     assert set(result.bins.coords) == {'event_time_offset'}
@@ -262,9 +246,7 @@ def test_merge_monitor_layout_without_event_id() -> None:
 
 def test_merge_float_event_time_offset_in_ms() -> None:
     events = make_events(tick_times(range(4)), sizes=[1, 1, 1, 1], eto_dtype='int64')
-    expected = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    expected = merge_ticks_to_source_pulses(events, tick_pattern(2))
     constituents = events.bins.constituents
     eto = constituents['data'].coords['event_time_offset']
     constituents['data'] = constituents['data'].assign_coords(
@@ -272,9 +254,7 @@ def test_merge_float_event_time_offset_in_ms() -> None:
     )
     events = sc.DataArray(sc.bins(**constituents), coords=events.coords)
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     result_eto = result.bins.constituents['data'].coords['event_time_offset']
     assert result_eto.unit == 'ms'
@@ -289,9 +269,7 @@ def test_merge_float_event_time_offset_in_ms() -> None:
 
 def test_merge_non_contiguous_bins() -> None:
     events = make_events(tick_times(range(6)), sizes=[1, 2, 3, 1, 2, 3])
-    expected = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=3, reference=REFERENCE
-    )
+    expected = merge_ticks_to_source_pulses(events, tick_pattern(3))
     # Same bins, but the ticks are in reverse order in the event buffer.
     ticks = [events['event_time_zero', i].value for i in range(6)]
     sizes = np.array([t.sizes['event'] for t in ticks])
@@ -307,9 +285,7 @@ def test_merge_non_contiguous_bins() -> None:
     )
     assert_identical(reverse.bins.size(), events.bins.size())
 
-    result = merge_ticks_to_source_pulses(
-        reverse, ticks_per_pulse=3, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(reverse, tick_pattern(3))
 
     assert bin_sizes(result) == bin_sizes(expected)
     assert_identical(
@@ -321,9 +297,7 @@ def test_merge_non_contiguous_bins() -> None:
 def test_merge_unsorted_ticks_are_merged_only_when_adjacent() -> None:
     events = make_events(tick_times([0, 2, 1, 3]), sizes=[1, 1, 1, 1])
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert_identical(
         result.coords['event_time_zero'],
@@ -345,9 +319,7 @@ def test_merge_keeps_unrelated_coords_and_merges_masks() -> None:
         dims=['event_time_zero'], values=[False, False, False, True, False, False]
     )
 
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=2, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(2))
 
     assert_identical(result.coords['position'], events.coords['position'])
     assert_identical(result.masks['scalar'], events.masks['scalar'])
@@ -361,13 +333,13 @@ def test_merge_raises_if_coord_along_event_time_zero_cannot_be_merged() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events.coords['charge'] = sc.arange('event_time_zero', 4.0)
     with pytest.raises(ValueError, match='charge'):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, tick_pattern(2))
 
 
 def test_merge_raises_if_event_time_offset_overflows() -> None:
     events = make_events(tick_times(range(60)), sizes=np.ones(60, dtype=int))
     with pytest.raises(ValueError, match='does not fit'):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=60, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, tick_pattern(60))
 
 
 def test_merge_int64_event_time_offset_does_not_overflow_for_many_ticks_per_pulse() -> (
@@ -376,70 +348,36 @@ def test_merge_int64_event_time_offset_does_not_overflow_for_many_ticks_per_puls
     events = make_events(
         tick_times(range(60)), sizes=np.ones(60, dtype=int), eto_dtype='int64'
     )
-    result = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=60, reference=REFERENCE
-    )
+    result = merge_ticks_to_source_pulses(events, tick_pattern(60))
     np.testing.assert_array_equal(absolute_times(result), absolute_times(events))
-
-
-@pytest.mark.parametrize('ticks_per_pulse', [0, -1])
-def test_merge_raises_if_ticks_per_pulse_below_1(ticks_per_pulse: int) -> None:
-    events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
-    with pytest.raises(ValueError, match='ticks_per_pulse'):
-        merge_ticks_to_source_pulses(
-            events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
-        )
-
-
-@pytest.mark.parametrize('ticks_per_pulse', [2.0, True])
-def test_merge_raises_if_ticks_per_pulse_not_integer(ticks_per_pulse) -> None:
-    events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
-    with pytest.raises(TypeError, match='ticks_per_pulse'):
-        merge_ticks_to_source_pulses(
-            events, ticks_per_pulse=ticks_per_pulse, reference=REFERENCE
-        )
-
-
-@pytest.mark.parametrize(
-    'reference',
-    [
-        sc.scalar(0, unit='ns'),
-        sc.datetimes(dims=['x'], values=[0], unit='ns'),
-        np.datetime64('2026-03-01T12:00:00', 'ns'),
-    ],
-)
-def test_merge_raises_if_reference_not_datetime_scalar(reference) -> None:
-    events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
-    with pytest.raises(ValueError, match='reference'):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=reference)
 
 
 def test_merge_raises_without_event_time_zero_coord() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events = events.drop_coords('event_time_zero')
     with pytest.raises(ValueError, match="Missing coordinate 'event_time_zero'"):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, tick_pattern(2))
 
 
 def test_merge_raises_if_event_time_zero_not_datetime() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events.coords['event_time_zero'] = sc.arange('event_time_zero', 4, unit='ns')
     with pytest.raises(ValueError, match='datetime64'):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, tick_pattern(2))
 
 
 def test_merge_raises_without_event_time_offset() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     events = events.bins.drop_coords('event_time_offset')
     with pytest.raises(ValueError, match='event_time_offset'):
-        merge_ticks_to_source_pulses(events, ticks_per_pulse=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(events, tick_pattern(2))
 
 
 def test_merge_raises_for_events_grouped_by_pixel() -> None:
     events = make_events(tick_times(range(4)), sizes=np.ones(4, dtype=int))
     grouped = events.bins.concat().value.group('event_id')
     with pytest.raises(ValueError, match='NXevent_data layout'):
-        merge_ticks_to_source_pulses(grouped, ticks_per_pulse=2, reference=REFERENCE)
+        merge_ticks_to_source_pulses(grouped, tick_pattern(2))
 
 
 def pv_times(ticks, jitter_ns=None) -> np.ndarray:
@@ -622,9 +560,7 @@ def test_derive_with_leading_cached_entry_off_the_pattern_falls_back(
 def test_derived_pattern_merges_ticks_to_source_pulses() -> None:
     pattern = derive_source_pulse_pattern(pv_times(np.arange(12) * 2)).pattern
     events = make_events(tick_times(range(24)), sizes=np.ones(24, dtype=int))
-    merged = merge_ticks_to_source_pulses(
-        events, ticks_per_pulse=pattern.ticks_per_pulse, reference=pattern.reference
-    )
+    merged = merge_ticks_to_source_pulses(events, pattern)
     assert bin_sizes(merged) == [2] * 12
     assert np.array_equal(
         merged.coords['event_time_zero'].values.view(np.int64),
