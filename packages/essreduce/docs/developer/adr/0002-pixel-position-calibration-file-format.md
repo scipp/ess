@@ -63,8 +63,8 @@ It also stores the pixel offsets of the run file the calibration was computed fr
   The position of the bank is corrected in its transformation chain, in the run file or with `TransformationOverrides`.
 - Pixels without calibration, such as straws with too few peaks, hold their reference offsets.
   To exclude them, use a mask file (ADR 0001).
-- Workflows take a list of filenames, as for masks.
-  Two files with the same bank are an error.
+- Workflows take one calibration file, or none.
+  The file holds the calibration of all banks for which one exists.
   A bank without calibration keeps the offsets of the run file.
   Calibrations and masks go into separate files, since they are replaced at different times.
 
@@ -76,14 +76,14 @@ The calibration is applied when the bank is loaded.
 ```python
 def load_nexus_detector(
     location: NeXusComponentLocationSpec[snx.NXdetector, RunType],
-    calibrations: PixelCalibrations,  # read from PixelCalibrationFilenames, default []
+    calibration: PixelCalibration,  # read from PixelCalibrationFilename, default None
 ) -> NeXusComponent[snx.NXdetector, RunType]:
     dg = nexus.load_component(location, nx_class=snx.NXdetector, ...)
     return NeXusComponent[snx.NXdetector, RunType](apply_pixel_calibration(dg, calibrations))
 ```
 
 The same applies to `NeXusMultiComponent`.
-Without calibration files nothing else is read.
+Without a calibration file nothing else is read.
 
 `DetectorPositionOffset`, a shift of all pixels in the lab frame added after the transformation, is removed from the generic workflow.
 Its only user with values other than zero is the ISIS SANS workflow, which loads data with Mantid and replaces the provider of `EmptyDetector`.
@@ -101,8 +101,12 @@ write_pixel_calibration(
     reference=run_filename,
     instrument_name='LOKI',
     parameters={'loki_detector_0': coefficients, ...},
+    base=previous_calibration_filename,  # optional, copies the other banks
 )
 ```
+
+Banks are often calibrated at different times.
+A new calibration of one bank is written to a new file, which copies the other banks from the previous file.
 
 If a calibration is measured in the lab frame, a workflow built on `GenericNeXusWorkflow` converts it, using the transformation of the bank in the calibration run:
 
@@ -144,6 +148,9 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
 - **Checking the transformation chain of the bank as well.**
   Only some transformations are stored in the `NXdetector` group: all of them for LoKI banks 1 to 8, three of them plus the carriage for bank 0, one of nine for BIFROST.
   A check of these would invalidate calibrations within a bank after each new survey, although these do not depend on it, and would not cover a calibration in the lab frame, which depends on the whole chain.
+- **A list of calibration files, as for masks.**
+  Several masks apply to a bank at the same time, but only one calibration does.
+  A list would need a rule for banks in more than one file and would combine files from different periods.
 - **A checksum of the reference offsets.**
   This is smaller, but does not show what changed, and needs a specification of the bytes it is computed from.
 
@@ -159,7 +166,7 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
   Workflows that need calibrated sizes, e.g., for solid angles, must compute them from the calibrated positions.
 - Files hold six arrays per pixel, about 150 MB for all LoKI banks before compression.
   The writer compresses them.
-- Loading a bank depends on the list of calibration files.
+- Loading a bank depends on the calibration file.
 - Workflows that do not load banks with `GenericNeXusWorkflow`, such as ISIS SANS and the DREAM Geant4 loader, do not apply calibrations.
 - Removing `DetectorPositionOffset` changes the public API of `ess.reduce` and of the packages that re-export it.
 - The calibrated offsets use NeXus field names in `NXdetector`, so a later incompatible change cannot move them to a different location, as ADR 0001 can.
