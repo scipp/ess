@@ -147,27 +147,20 @@ class MaskControl(ipw.HBox):
         self._new_mask_widget.add.on_click(self.add_new_mask)
         self._new_mask_widget.cancel.on_click(self.cancel_new_mask)
 
-        self.label = ipw.HTML(value="Masks: &nbsp;")
+        self.main_label = ipw.HTML(value="Masks: &nbsp;")
+        self.save_label = ipw.HTML(value="&nbsp;&nbsp; Save to file: &nbsp;")
 
-        super().__init__(
-            [
-                self.label,
-                *self.masks.values(),
-                self.add_new_mask_button,
-                # self.clear_button,
-                # ipw.HTML(value="&nbsp;&nbsp; Save to file: &nbsp;"),
-                # self.filename_input,
-                # self.save_button,
-            ],
-            layout={
-                "width": "60em"
-                # 'border': '1px solid black',
-                # 'padding': '0px 10px 0px 10px',
-                # 'flex': '1 1 0%',
-                # 'flex_flow': 'row wrap',
-                # 'min_width': '0',
-            },
-        )
+        super().__init__(self._make_children())
+
+    def _make_children(self, include_new_mask: bool = False) -> list:
+        return [
+            self.main_label,
+            *self.masks.values(),
+            self._new_mask_widget if include_new_mask else self.add_new_mask_button,
+            self.save_label,
+            self.filename_input,
+            self.save_button,
+        ]
 
     def sync(self, change: dict) -> None:
         if not change["new"]:
@@ -198,7 +191,7 @@ class MaskControl(ipw.HBox):
 
     def open_new_mask(self, owner) -> None:
         self._new_mask_widget.reset()
-        self.children = [self.label, *self.masks.values(), self._new_mask_widget]
+        self.children = self._make_children(include_new_mask=True)
 
     def add_new_mask(self, owner) -> None:
         name = self._new_mask_widget.name.value
@@ -215,16 +208,16 @@ class MaskControl(ipw.HBox):
         )
         new_mask.button.observe(self.sync, names='value')
         self.masks[name] = new_mask
-        self.children = [self.label, *self.masks.values(), self.add_new_mask_button]
+        self.children = self._make_children()
         self.on_add_mask(name=new_mask.name, dims=new_mask.dims)
 
     def cancel_new_mask(self, owner) -> None:
-        self.children = [self.label, *self.masks.values(), self.add_new_mask_button]
+        self.children = self._make_children()
 
     def remove_mask(self, owner, mask_name) -> None:
         self.masks[mask_name].button.unobserve(self.sync, names='value')
         del self.masks[mask_name]
-        self.children = [self.label, *self.masks.values(), self.add_new_mask_button]
+        self.children = self._make_children()
         self.on_remove_mask(name=mask_name)
 
 
@@ -478,7 +471,7 @@ class MaskEditor(ipw.VBox):
         horizontal: str,
         vertical: str,
         instrument: str,
-        title: str = '',
+        detector_name: str,
         figsize: tuple[int, int] = (11, 8),
         norm: Literal["linear", "log"] | None = None,
         logc: bool | None = None,
@@ -519,6 +512,7 @@ class MaskEditor(ipw.VBox):
             Additional arguments are forwarded to the plotting function.
         """
         self._instrument = instrument
+        self._detector_name = detector_name
 
         if hasattr(data, 'items'):
             raise ValueError("Expected a single DataArray, got a DataGroup or dict.")
@@ -564,12 +558,16 @@ class MaskEditor(ipw.VBox):
             "linear": False,
         }[logc or norm]
         _kwargs = {
-            **{"hide_log_buttons": True, "autoscale": False, "logc": log_norm},
+            **{
+                "hide_log_buttons": True,
+                "autoscale": False,
+                "logc": log_norm,
+                "title": self._detector_name,
+            },
             **kwargs,
         }
         self.fig = pp.imagefigure(
             self.slice_node,
-            title=title,
             cbar=True,
             # Need to make some horizontal space for the toolbar
             # figsize=(0.96 * figsize[0], figsize[1]),
@@ -742,7 +740,6 @@ class MaskEditor(ipw.VBox):
         self.apply_masks_node.notify_children(message=None)
 
     def add_new_mask(self, name: str, dims: Iterable[str]) -> None:
-        print(f"Adding new mask: {name} with dims: {dims}")
         new_mask = sc.zeros(
             sizes={dim: self.data.sizes[dim] for dim in dims}, dtype=bool
         )
@@ -751,19 +748,6 @@ class MaskEditor(ipw.VBox):
     def remove_mask(self, name: str) -> None:
         del self.masks[name]
         self.apply_masks_node.notify_children(message=None)
-
-    # def clear_masks(self, _) -> None:
-    #     """
-    #     Clear all currently visible masks for the current tab/bank.
-    #     """
-    #     key = self.current_key
-    #     slices = [sl.value for sl in self.bank_dim_sliders[key]]
-
-    #     for mask in self.masks[key].values():
-    #         m = _slice_mask(mask, slices)
-    #         m.values[...] = False
-
-    #     self.apply_masks_nodes[key].notify_children(message=None)
 
     def save_masks(self, _) -> None:
         """
@@ -777,20 +761,6 @@ class MaskEditor(ipw.VBox):
         if not filename:
             return
 
-        # # When we save, compare with original masks and remove any masks that are
-        # # all false that were not in the originals. This is needed because for logic
-        # # simplicity, we created masks for all detector banks to begin with, but they
-        # # shouldn't appear in the output if they were never modified.
-        # to_file = {}
-        # for key, masks in self.masks.items():
-        #     for name, mask in masks.items():
-        #         if not mask.values.any() and (
-        #             (key not in self.original_masks)
-        #             or (name not in self.original_masks[key])
-        #         ):
-        #             continue
-        #         if key not in to_file:
-        #             to_file[key] = {}
-        #         to_file[key][name] = mask
-
-        write_pixel_masks(filename, self.masks, instrument=self._instrument)
+        write_pixel_masks(
+            filename, {self._detector_name: self.masks}, instrument=self._instrument
+        )
