@@ -2,10 +2,8 @@
 # Copyright (c) 2024 Scipp contributors (https://github.com/scipp)
 
 import dataclasses
-from collections.abc import Callable, Collection
-from functools import lru_cache
+from collections.abc import Collection
 from pathlib import Path
-from types import MappingProxyType
 
 import numpy as np
 import pytest
@@ -156,29 +154,19 @@ def test_loki_analytical_lookup_table_matches_simulated_source_pulse():
         assert abs(sc.stddevs(value).value / stddev - 1) < 0.05
 
 
-@pytest.fixture(scope='session')
-def get_loki_detector_sizes(
-    loki_coda_file: Path,
-) -> Callable[[str], MappingProxyType[str, int]]:
-    @lru_cache()
-    def get_sizes(det: str) -> MappingProxyType[str, int]:
-        wf = loki.LokiWorkflow()
-        wf[Filename[SampleRun]] = loki_coda_file
-        wf[NeXusDetectorName] = det
-        return MappingProxyType(wf.compute(EmptyDetector[SampleRun]).sizes)
-
-    return get_sizes
-
-
 def test_loki_workflow_reads_bool_masks_per_bank(
     tmp_path: Path,
     loki_coda_file: Path,
-    get_loki_detector_sizes: Callable[[str], MappingProxyType[str, int]],
 ) -> None:
+    def get_sizes(det: str) -> dict[str, int]:
+        wf_ = wf.copy()
+        wf_[NeXusDetectorName] = det
+        return dict(wf_.compute(EmptyDetector[SampleRun]).sizes)
+
     wf = loki.LokiWorkflow()
     wf[Filename[SampleRun]] = loki_coda_file
-    detector_sizes = get_loki_detector_sizes(detector_name := 'loki_detector_1')
-    wf[NeXusDetectorName] = detector_name
+    wf[NeXusDetectorName] = detector_name = 'loki_detector_1'
+    detector_sizes = get_sizes(detector_name)
 
     path = tmp_path / 'masks.h5'
     mask = sc.array(
@@ -195,7 +183,6 @@ def test_loki_workflow_reads_bool_masks_per_bank(
 def test_loki_workflow_raises_if_mask_file_has_unknown_bank(
     tmp_path: Path,
     loki_coda_file: Path,
-    get_loki_detector_sizes: Callable[[str], MappingProxyType[str, int]],
 ) -> None:
     path = tmp_path / 'masks.h5'
     mask = sc.array(dims=['tube'], values=[True, False])

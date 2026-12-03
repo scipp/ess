@@ -8,15 +8,14 @@ import sciline
 import scipp as sc
 from ess import isissans as isis
 from ess import sans
-from ess.reduce.masking import to_detector_masks
 from ess.isissans import MonitorOffset, SampleOffset, sans2d
 from ess.sans.types import (
     BackgroundRun,
     BackgroundSubtractedIofQ,
     BeamCenter,
+    ComputedMasks,
     CorrectedDetector,
     CorrectForGravity,
-    ComputedMasks,
     DimsToKeep,
     DirectBeam,
     DirectBeamFilename,
@@ -41,6 +40,8 @@ from ess.sans.types import (
     WavelengthBins,
     WavelengthMask,
 )
+
+from ess.reduce.masking import to_detector_masks
 
 
 def make_params() -> dict:

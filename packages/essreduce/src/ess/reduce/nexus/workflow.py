@@ -755,11 +755,9 @@ def get_calibrated_detector(
     if mask_id_coord_locs is None:
         id_coord = None
     else:
-        present_coords = {
-            name for name in mask_id_coord_locs if name in da.coords
-        }
+        present_coords = {name for name in mask_id_coord_locs if name in da.coords}
         if (ncoord_matches := len(present_coords)) == 1:
-            id_coord, = present_coords
+            (id_coord,) = present_coords
         else:
             if ncoord_matches > 1:
                 loc_msg = f'too many locations ({sorted(present_coords)!r})'

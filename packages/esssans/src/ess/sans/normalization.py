@@ -9,10 +9,10 @@ from ess.reduce.uncertainty import UncertaintyBroadcastMode, broadcast_uncertain
 
 from .types import (
     CleanDirectBeam,
+    ComputedMasks,
     CorrectedDetector,
     CorrectedMonitor,
     Denominator,
-    ComputedMasks,
     DetectorPixelShape,
     DetectorTerm,
     EmptyBeamRun,

@@ -1957,7 +1957,7 @@ def test_pixel_masks_loaded_from_files_applied_to_empty_detector(
             id='error-on-too-many-matches',
         ),
         # Otherwise, we should be able to either directly supply
-        # `MaskIdCoordLocations` or a provider therefor
+        # `MaskIdCoordLocations` or a provider func for it
         pytest.param(
             ['foo', 'bar', 'baz'],
             'baz',
@@ -1997,12 +1997,12 @@ def test_apply_pixel_masks_to_different_coords(
             return data
 
         if isinstance(new_key, str):
-            new_keys: Collection[str] = new_key,
+            new_keys: Collection[str] = (new_key,)
         else:
             new_keys = new_key
 
         for mapping in to_walk:
-            if (should_replace := old_key in mapping):
+            if should_replace := old_key in mapping:
                 value = walk_and_rename(mapping.pop(old_key), old_key, new_key)
             for key, value in mapping.items():
                 mapping[key] = walk_and_rename(value, old_key, new_key)

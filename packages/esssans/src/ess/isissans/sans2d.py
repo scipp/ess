@@ -10,7 +10,6 @@ from ess.sans.types import (
     ComputedMasks,
     EmptyDetector,
     PixelMaskFilenames,
-    PixelMasks,
     SampleRun,
 )
 
