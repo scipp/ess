@@ -77,6 +77,10 @@ The group does not have these two properties, see [Alternatives considered](#alt
    Each stage holds what depends on its bank only, such as geometry and the denominator.
    Values that do not depend on the bank are computed once and passed to every stage.
 
+   `ess.reduce.streaming.StreamProcessor` has the same structure: stages that run per iteration, a sum, and a final stage.
+   It has one stage for all chunks, since chunks differ only in their data.
+   Banks differ in geometry and normalization, so here each bank has a stage of its own.
+
 3. **The merge key and the merge operation belong to the technique.**
    For SANS the banks are summed at `BinnedQ[RunType, IofQPart]`, before the monitor term, so that the variance of the monitor enters once.
    The first implementation is `iofq_over_banks` ([scipp/essapps#298](https://github.com/scipp/essapps/pull/298)), to be moved to esssans.
@@ -117,6 +121,27 @@ The group does not have these two properties, see [Alternatives considered](#alt
     Most providers on the LoKI path raise when called with a group, but some return something else without an error.
   - `NeXusComponent` is a `DataGroup` already, so a group over banks needs a type of its own.
   - Each key holds all banks, which costs peak memory and recomputes all banks when one of them moves.
+- **`StreamProcessor` with the bank name as its dynamic key.**
+
+  ```python
+  processor = StreamProcessor(workflow, dynamic_keys=(NeXusDetectorName,),
+                              accumulators=merge_keys, target_keys=outputs)
+  for bank in banks:
+      processor.accumulate({NeXusDetectorName: bank})
+  result = processor.finalize()
+  ```
+
+  This is also a loop outside the graph and changes no provider.
+  For one pass over the banks of LoKI it gives the same result in the same time.
+  It has one stage for all banks, so it holds nothing that depends on the bank:
+  - A call where only a parameter such as `QBins` changes recomputes every bank in full.
+    With a stage per bank, the geometry and the Q conversion of the denominator are kept.
+  - The accumulators hold the sum over banks only.
+    When one bank moves, all banks are computed again.
+  - Chunks and a merge in esslivedata need the bank's values held across chunks (item 5).
+    With the bank name and the events both dynamic, they are recomputed for every chunk.
+
+  A function for a technique that needs none of this may be written this way.
 - **Concatenate the banks at `RawDetector`**, as Bifrost does.
   The banks of LoKI and DREAM differ in shape, so they concatenate only when flattened to one pixel dimension.
   This removes the logical dimensions that masks refer to ([ADR 0001](0001-pixel-mask-file-format.md)), and what is per bank then needs a bank index inside the providers.
