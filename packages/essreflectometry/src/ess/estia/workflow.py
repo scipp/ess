@@ -4,7 +4,11 @@
 import sciline
 import scipp as sc
 import scippnexus as snx
-from ess.reduce.nexus.types import NeXusName, TransformationTimeFilter
+from ess.reduce.nexus.types import (
+    NeXusName,
+    SourcePulsePattern,
+    TransformationTimeFilter,
+)
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
 from ess.reduce.unwrap import WavelengthLutMode
 from ess.reduce.workflow import register_workflow
@@ -78,6 +82,8 @@ def mcstas_default_parameters() -> dict:
             "multiblade_detector": 0.06,
         },
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
     }
 
 

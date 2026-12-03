@@ -31,7 +31,7 @@ from ess.sans.types import (
 
 from ess.reduce import workflow
 from ess.reduce.masking import write_pixel_masks
-from ess.reduce.nexus.types import DiskChoppers
+from ess.reduce.nexus.types import DiskChoppers, SourcePulsePattern
 from ess.reduce.unwrap import LookupTable, LtotalRange, SourceBounds
 
 
@@ -129,6 +129,8 @@ def test_loki_analytical_lookup_table_matches_simulated_source_pulse():
     wf = loki.LokiWorkflow(wavelength_from='analytical')
     wf[DiskChoppers[SampleRun]] = {}
     wf[NeutronSourcePosition[SampleRun]] = sc.vector([0, 0, 0], unit='m')
+    # No run file to read the source pulse pattern from: 14 Hz source.
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[LtotalRange[SampleRun, snx.NXdetector]] = (
         sc.scalar(28.2, unit='m'),
         sc.scalar(29.2, unit='m'),

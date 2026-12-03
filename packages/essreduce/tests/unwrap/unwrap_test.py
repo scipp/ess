@@ -15,6 +15,7 @@ from ess.reduce.nexus.types import (
     RawDetector,
     RawMonitor,
     SampleRun,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
@@ -32,6 +33,7 @@ def simulate_with_tof(choppers, pulse_stride, neutrons=None, seed=None):
         choppers=choppers,
         source_position=fakes.source_position(),
         neutrons=neutrons,
+        pulse_period=1.0 / sc.scalar(14.0, unit="Hz"),
         pulse_stride=pulse_stride,
         seed=seed,
         facility="ess",
@@ -74,6 +76,7 @@ def _initialize_workflow(wavelength_from, distance, error_threshold, choppers):
     }
     wf[unwrap.DiskChoppers[SampleRun]] = choppers
     wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     return wf
 
 

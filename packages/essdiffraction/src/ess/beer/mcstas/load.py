@@ -15,7 +15,7 @@ from ess.powder.types import (
     WavelengthMonitor,
 )
 
-from ess.reduce.nexus.types import DiskChoppers, Position
+from ess.reduce.nexus.types import DiskChoppers, Position, SourcePulsePattern
 from ess.reduce.unwrap.types import DetectorLtotal
 
 from ..types import DetectorBank, Filename, RawDetector
@@ -349,6 +349,11 @@ def mcstas_detector_ltotal(
     return source_to_sample + sample_to_detector
 
 
+def mcstas_source_pulse_pattern() -> SourcePulsePattern[RunType]:
+    """McStas simulates a source pulse on every 14 Hz tick and writes no timing log."""
+    return SourcePulsePattern[RunType]()
+
+
 mcstas_providers = (
     load_beer_mcstas,
     load_beer_mcstas_geometry,
@@ -357,4 +362,5 @@ mcstas_providers = (
     mcstas_sample_position,
     _mcstas_choppers_from_file,
     mcstas_detector_ltotal,
+    mcstas_source_pulse_pattern,
 )

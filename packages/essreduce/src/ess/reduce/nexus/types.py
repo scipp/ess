@@ -1,7 +1,8 @@
 """Domain types for use with Sciline, parametrized by run- and monitor-type."""
 
+import math
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Generic, NewType, Self, TypeVar
 
@@ -184,12 +185,106 @@ class NeXusMultiComponent(
     """Raw data from multiple NeXus components of one class."""
 
 
-class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+class LoadedNeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
     """
     Data array loaded from an NXevent_data or NXdata group.
 
     This must be contained in an NXmonitor or NXdetector group.
+    Event data have ``event_time_zero`` as written to the file, see
+    :class:`SourcePulsePattern`.
     """
+
+
+class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+    """
+    Event data in the NXevent_data layout, or histogram data from an NXdata group.
+
+    For event data, ``event_time_zero`` marks source pulses, see
+    :class:`SourcePulsePattern`. Workflows that obtain data from elsewhere than a
+    file, e.g., from a live stream, provide this directly and are responsible for
+    merging ticks to source pulses with
+    :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.
+    """
+
+
+TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
+"""Frequency of the ESS timing system ticks that ``event_time_zero`` marks."""
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourcePulsePattern(Generic[RunType]):
+    """Which ticks of the 14 Hz timing system carry a source pulse.
+
+    At a reduced source rate, e.g., 7 Hz or 1 Hz, ``event_time_zero`` may still mark
+    every 14 Hz tick. The ticks of event data are then merged to the source pulses
+    with :func:`ess.reduce.nexus.merge_ticks_to_source_pulses` before the events are
+    grouped by pixel. The default pattern is a 14 Hz source, i.e., a source pulse on
+    every tick, and leaves the data unchanged.
+
+    The generic NeXus workflows read the pattern from the accelerator timing log in
+    the file, see :func:`ess.reduce.nexus.workflow.load_source_pulse_pattern`.
+    Setting it explicitly overrides the file, e.g.,
+
+    .. code-block:: python
+
+        workflow[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+            rate=sc.scalar(7.0, unit='Hz'),
+            reference=sc.datetime('2026-03-01T12:00:00.000000000'),
+        )
+
+    Workflows whose data do not come from a NeXus file must set it.
+
+    Histogram data are never changed. Their time axis is defined by the device
+    that produced them.
+    """
+
+    rate: sc.Variable = field(default_factory=TICK_FREQUENCY.copy)
+    """Source pulse rate. Must be 14 Hz divided by a whole number."""
+    reference: sc.Variable | None = None
+    """``event_time_zero`` of any one source pulse, as a datetime scalar.
+
+    Required if the rate is below 14 Hz.
+    """
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.rate, sc.Variable) or self.rate.ndim != 0:
+            raise TypeError(f"rate must be a scalar variable, got {self.rate!r}.")
+        ratio = (TICK_FREQUENCY / self.rate).to(unit='').value
+        if not (
+            math.isfinite(ratio)
+            and ratio > 0.5
+            and abs(ratio - round(ratio)) <= 1e-6 * ratio
+        ):
+            raise ValueError(
+                "rate must be 14 Hz divided by a whole number, e.g., 7 Hz or 1 Hz, "
+                f"got {self.rate.value} {self.rate.unit}."
+            )
+        if self.reference is None:
+            if self.ticks_per_pulse > 1:
+                raise ValueError("A reference is required if the rate is below 14 Hz.")
+        elif (
+            not isinstance(self.reference, sc.Variable)
+            or self.reference.dtype != sc.DType.datetime64
+            or self.reference.ndim != 0
+        ):
+            raise ValueError(
+                "reference must be a datetime64 scalar variable, "
+                f"got {self.reference!r}."
+            )
+
+    @property
+    def ticks_per_pulse(self) -> int:
+        """Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / rate``."""
+        return round((TICK_FREQUENCY / self.rate).to(unit='').value)
+
+    @property
+    def period(self) -> sc.Variable:
+        """Time between consecutive source pulses.
+
+        This is a whole number of tick periods, also for a rate such as 14/3 Hz that
+        a float cannot represent exactly.
+        """
+        return self.ticks_per_pulse / TICK_FREQUENCY
 
 
 class NeXusMultiData(sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGroup):

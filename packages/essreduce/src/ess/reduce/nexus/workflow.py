@@ -6,6 +6,7 @@
 import warnings
 from collections.abc import Iterable
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any, Never, TypeVar
 
 import numpy as np
@@ -19,6 +20,10 @@ from scippneutron.chopper import DiskChopper, extract_chopper_from_nexus
 from scippneutron.metadata import RadiationProbe, SourceType
 
 from . import _nexus_loader as nexus
+from ._source_pulses import (
+    derive_source_pulse_pattern,
+    merge_ticks_to_source_pulses,
+)
 from .types import (
     COMPONENT_CONSTRAINTS,
     Beamline,
@@ -32,6 +37,7 @@ from .types import (
     EmptyMonitor,
     Filename,
     GravityVector,
+    LoadedNeXusData,
     Measurement,
     MonitorPositionOffset,
     MonitorType,
@@ -60,6 +66,7 @@ from .types import (
     RawMonitor,
     RunType,
     Source,
+    SourcePulsePattern,
     TimeInterval,
     TransformationOverrides,
     TransformationTimeFilter,
@@ -293,7 +300,7 @@ def load_multi_nexus_components(
 
 def load_nexus_data(
     location: NeXusDataLocationSpec[Component, RunType],
-) -> NeXusData[Component, RunType]:
+) -> LoadedNeXusData[Component, RunType]:
     """
     Load event or histogram data from a NeXus detector group.
 
@@ -302,7 +309,7 @@ def load_nexus_data(
     location:
         Location spec for the detector group.
     """
-    return NeXusData[Component, RunType](
+    return LoadedNeXusData[Component, RunType](
         nexus.load_data(
             file_path=location.filename,
             entry_name=location.entry_name,
@@ -311,6 +318,99 @@ def load_nexus_data(
             definitions=definitions,
         )
     )
+
+
+def merge_nexus_data_ticks_to_source_pulses(
+    data: LoadedNeXusData[Component, RunType],
+    pattern: SourcePulsePattern[RunType],
+) -> NeXusData[Component, RunType]:
+    """
+    Merge the 14 Hz ticks of event data to source pulses.
+
+    See :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.
+
+    Histogram data and data of a source with a pulse on every tick are returned
+    unchanged.
+
+    Parameters
+    ----------
+    data:
+        Event or histogram data as loaded from the file.
+    pattern:
+        Which 14 Hz ticks carry a source pulse.
+    """
+    if pattern.ticks_per_pulse == 1 or not data.is_binned:
+        return NeXusData[Component, RunType](data)
+    return NeXusData[Component, RunType](merge_ticks_to_source_pulses(data, pattern))
+
+
+SOURCE_PULSE_LOG = 'ni_acq_start_event_counter'
+"""NXlog in the NXsource of the timing PV ``TD-M:Ctrl-EVR-1:EvtNiAcqStCnt-I``.
+
+It counts the beam pulses sent to the target, see
+:func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+"""
+
+SOURCE_PULSE_LOG_SPACINGS = 1000
+"""Number of spacings of :data:`SOURCE_PULSE_LOG` read to derive the pattern.
+
+The first ``SOURCE_PULSE_LOG_SPACINGS + 1`` entries of the log are read.
+"""
+
+
+def load_source_pulse_pattern(
+    location: NeXusComponentLocationSpec[snx.NXsource, RunType],
+) -> SourcePulsePattern[RunType]:
+    """
+    Derive the source pulse pattern from the accelerator timing log of the source.
+
+    Reads only the timestamps of the first entries of :data:`SOURCE_PULSE_LOG`
+    and derives the pattern with :func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+    Entries from before the ``start_time`` of the NXentry are ignored: the file
+    writer stores the value cached from before the run, and its timestamp need not
+    be that of a beam pulse.
+
+    The result is a pattern with a source pulse on every tick if
+
+    - the log is missing or has too few entries, e.g., in older files, or in files
+      recorded without beam on target, or
+    - the timestamps contradict any pattern. This also warns, since the source may
+      have run at a reduced rate. Set :class:`SourcePulsePattern` explicitly then.
+
+    Parameters
+    ----------
+    location:
+        Location spec for the source group.
+    """
+    try:
+        with nexus.open_component_group(location, nx_class=snx.NXsource) as source:
+            times = source[SOURCE_PULSE_LOG]['time'][: SOURCE_PULSE_LOG_SPACINGS + 1]
+            start_time = source.parent.parent.get('start_time')
+            start_time = None if start_time is None else start_time[()]
+    except (KeyError, ValueError):
+        return SourcePulsePattern[RunType]()
+    times_ns = times.to(unit='ns').values.astype(np.int64)
+    if start_time is not None:
+        times_ns = times_ns[times_ns >= _datetime_ns(start_time)]
+    estimate = derive_source_pulse_pattern(times_ns)
+    if estimate.evidence.is_contradictory:
+        warnings.warn(
+            f"The timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the NXsource give "
+            f"no clear source pulse pattern ({estimate.evidence}). Assuming a source "
+            "pulse on every 14 Hz tick. If the source ran at a reduced rate, set "
+            "SourcePulsePattern explicitly.",
+            stacklevel=2,
+        )
+    return estimate.pattern
+
+
+def _datetime_ns(iso: str) -> int:
+    """Nanoseconds since the epoch of an ISO 8601 date and time, UTC if no zone."""
+    time = datetime.fromisoformat(iso)
+    if time.tzinfo is None:
+        time = time.replace(tzinfo=UTC)
+    utc = time.astimezone(UTC).replace(tzinfo=None)
+    return int(np.datetime64(utc, 'ns').astype(np.int64))
 
 
 def load_multi_nexus_data(
@@ -1018,6 +1118,8 @@ _common_providers = (
     compute_neutron_source_position,
     deny_source_position,
     load_nexus_data,
+    load_source_pulse_pattern,
+    merge_nexus_data_ticks_to_source_pulses,
     load_nexus_component,
     load_proton_charge,
     load_multi_nexus_components,

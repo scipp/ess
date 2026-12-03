@@ -5,7 +5,7 @@ from typing import Literal
 
 import sciline
 import scipp as sc
-from ess.reduce.nexus.types import DetectorBankSizes
+from ess.reduce.nexus.types import DetectorBankSizes, RunType, SourcePulsePattern
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
 from ess.reduce.unwrap import WavelengthLutMode
 from ess.reduce.unwrap.types import KeepEventTimeOffset
@@ -54,6 +54,8 @@ def mcstas_default_parameters() -> dict:
         LookupTableRelativeErrorThreshold: {
             "Multiblade": 0.035,
         },
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
     }
 
 

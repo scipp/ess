@@ -25,6 +25,7 @@ def test_can_make_analytical_lookup_table_from_beer_choppers(
     )
     source_position = sc.vector([0.0, 0.0, 0.0], unit="m")
     wf[NeutronSourcePosition[SampleRun]] = source_position
+    wf[unwrap.PulsePeriod[SampleRun]] = 1.0 / sc.scalar(14.0, unit="Hz")
     wf[unwrap.DiskChoppers[SampleRun]] = simulation_choppers(mode, source_position)
     wf[lut.LtotalRange[SampleRun, snx.NXdetector]] = (
         sc.scalar(150.0, unit="m"),

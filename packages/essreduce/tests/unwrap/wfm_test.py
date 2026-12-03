@@ -12,6 +12,7 @@ from ess.reduce.nexus.types import (
     NeXusDetectorName,
     RawDetector,
     SampleRun,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
@@ -121,6 +122,7 @@ def simulate_with_tof(choppers, pulse_stride, source_position):
         choppers=choppers,
         source_position=source_position,
         neutrons=300_000,
+        pulse_period=1.0 / sc.scalar(14.0, unit="Hz"),
         pulse_stride=pulse_stride,
         seed=432,
         facility="ess",
@@ -150,6 +152,7 @@ def setup_workflow(
         run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
     )
     wf[RawDetector[SampleRun]] = raw_data
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[unwrap.DetectorLtotal[SampleRun]] = ltotal
     wf[NeXusDetectorName] = "detector"
     wf[unwrap.LookupTableRelativeErrorThreshold] = {"detector": error_threshold}
