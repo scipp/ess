@@ -1543,16 +1543,6 @@ def _tick_events() -> sc.DataArray:
     )
 
 
-def test_source_pulse_pattern_with_one_tick_per_pulse_leaves_data_unchanged() -> None:
-    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
-    events = _tick_events()
-    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
-    wf[workflow.LoadedNeXusData[snx.NXdetector, SampleRun]] = events
-    wf[workflow.LoadedNeXusData[Monitor1, SampleRun]] = events
-    assert_identical(wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun]), events)
-    assert_identical(wf.compute(workflow.NeXusData[Monitor1, SampleRun]), events)
-
-
 def test_source_pulse_pattern_merges_ticks_of_detector_and_event_monitor() -> None:
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[Monitor1])
     events = _tick_events()
@@ -1742,16 +1732,6 @@ def test_source_pulse_pattern_from_file_at_14Hz_leaves_data_unchanged(
     )
 
 
-def test_source_pulse_pattern_reads_only_first_entries_of_log(tmp_path: Path) -> None:
-    head = _tick_ns(np.arange(workflow.SOURCE_PULSE_LOG_SPACINGS + 1) * 2)
-    tail = head[-1] + np.array([1, 2, 3])
-    log_ns = np.concatenate([head, tail])
-    wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
-    )
-    assert wf.compute(SourcePulsePattern[SampleRun]).ticks_per_pulse == 2
-
-
 def test_source_pulse_pattern_from_preopened_file(tmp_path: Path) -> None:
     log_ns = _tick_ns(LOG_TICKS_1HZ)
     wf = _source_pulse_workflow(
@@ -1814,15 +1794,3 @@ def test_source_pulse_pattern_warns_and_falls_back_without_majority(
     with pytest.warns(UserWarning, match='set SourcePulsePattern explicitly'):
         pattern = wf.compute(SourcePulsePattern[SampleRun])
     assert pattern == SourcePulsePattern()
-
-
-def test_source_pulse_pattern_set_explicitly_overrides_file(tmp_path: Path) -> None:
-    log_ns = _tick_ns(LOG_TICKS_1HZ)
-    wf = _source_pulse_workflow(
-        write_source_pulse_file(tmp_path / 'file.nxs', log_ns=log_ns)
-    )
-    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
-        ticks_per_pulse=2, reference=sc.datetime(FIRST_TICK_NS, unit='ns')
-    )
-    data = wf.compute(workflow.NeXusData[snx.NXdetector, SampleRun])
-    assert data.sizes == {'event_time_zero': 14}

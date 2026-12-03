@@ -309,16 +309,16 @@ def _write_source_pulse_log(filename, times_ns: np.ndarray) -> None:
         log['value'] = np.arange(len(times_ns))
 
 
-@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical", "file"])
 def test_GenericUnwrapWorkflow_pulse_period_from_file(
-    wavelength_from, tmp_path: pytest.TempPathFactory
+    tmp_path: pytest.TempPathFactory,
 ):
     start = REFERENCE.value.astype(np.int64)
     _write_source_pulse_log(
         tmp_path / "run.nxs", start + np.arange(12) * 1_000_000_000 + 11
     )
+    # The pattern is loaded by the NeXus workflow, independent of wavelength_from.
     wf = GenericUnwrapWorkflow(
-        run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
+        run_types=[SampleRun], monitor_types=[], wavelength_from="analytical"
     )
     wf[Filename[SampleRun]] = tmp_path / "run.nxs"
     assert sc.allclose(
