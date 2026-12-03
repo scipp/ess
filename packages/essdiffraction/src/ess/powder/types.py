@@ -57,7 +57,6 @@ BunkerMonitor = NewType("BunkerMonitor", int)
 RunType = TypeVar("RunType", SampleRun, VanadiumRun, EmptyCanRun)
 MonitorType = TypeVar("MonitorType", CaveMonitor, BunkerMonitor)
 
-
 CalibrationFilename = NewType("CalibrationFilename", str | None)
 """Filename of the instrument calibration file."""
 
@@ -204,7 +203,7 @@ class NormalizedDspacing(sciline.Scope[RunType, sc.DataArray], sc.DataArray):
 
 
 PixelMaskFilenames = masking_t.PixelMaskFilenames
-PixelMasks = masking_t.PixelMasks
+MaskIdCoordLocations = masking_t.MaskIdCoordLocations
 
 
 class RawDataAndMetadata(sciline.Scope[RunType, sc.DataGroup], sc.DataGroup):

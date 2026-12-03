@@ -8,6 +8,7 @@ import sciline
 import scipp as sc
 from ess import isissans as isis
 from ess import sans
+from ess.reduce.masking import to_detector_masks
 from ess.isissans import MonitorOffset, SampleOffset, sans2d
 from ess.sans.types import (
     BackgroundRun,
@@ -15,7 +16,7 @@ from ess.sans.types import (
     BeamCenter,
     CorrectedDetector,
     CorrectForGravity,
-    DetectorMasks,
+    ComputedMasks,
     DimsToKeep,
     DirectBeam,
     DirectBeamFilename,
@@ -175,22 +176,29 @@ def test_pipeline_can_visualize_background_subtracted_IofQ(pipeline):
     pipeline.visualize(BackgroundSubtractedIofQ)
 
 
-def test_detector_masks_default_to_computed_masks_only(pipeline):
-    assert set(pipeline.compute(DetectorMasks)) == {'edges', 'holder_mask'}
+def test_computed_masks_computation(pipeline):
+    assert set(pipeline.compute(ComputedMasks)) == {'edges', 'holder_mask'}
 
 
 def test_mask_files_are_combined_with_computed_masks(pipeline, tmp_path):
-    detector = pipeline.compute(EmptyDetector[SampleRun])
-    detector_id = detector.coords['detector_id'].values[0]
+    # Note: use a copy to fetch the detector ID
+    detector_id = (
+        pipeline.copy()
+        .compute(EmptyDetector[SampleRun])
+        .coords['detector_id']
+        .values[0]
+    )
     path = tmp_path / 'broken.xml'
     path.write_text(
         '<?xml version="1.0"?>\n<detector-masking><group>'
         f'<detids>{detector_id}</detids></group></detector-masking>'
     )
+
+    # Rerun the pipeline with the mask file
     pipeline[PixelMaskFilenames] = [path]
-    masks = pipeline.compute(DetectorMasks)
-    assert set(masks) == {'broken.xml', 'edges', 'holder_mask'}
-    assert masks['broken.xml'].values.sum() == 1
+    detector = pipeline.compute(CorrectedDetector[SampleRun, Numerator])
+    assert set(detector.masks) == {'broken.xml', 'edges', 'holder_mask'}
+    assert detector.masks['broken.xml'].values.sum() == 1
 
 
 def test_pixel_mask_with_name_of_computed_mask_raises():
@@ -199,11 +207,18 @@ def test_pixel_mask_with_name_of_computed_mask_raises():
         coords={'detector_id': sc.array(dims=['spectrum'], values=[1, 2], unit=None)},
     )
     edge_mask = sc.array(dims=['spectrum'], values=[True, False])
+
     masked = sc.array(dims=['detector_id'], values=[1], unit=None)
+    masks = to_detector_masks(
+        PixelMasks(by_detector_id={'edges': masked}),
+        detector,
+        id_coord='detector_id',
+    )
+    detector = detector.assign_masks(masks)
+
     with pytest.raises(ValueError, match='edges'):
-        sans2d.to_detector_masks(
+        sans2d.get_computed_detector_masks(
             EmptyDetector[SampleRun](detector),
-            PixelMasks(by_detector_id={'edges': masked}),
             sans2d.DetectorEdgeMask(edge_mask),
             sans2d.SampleHolderMask(None),
         )

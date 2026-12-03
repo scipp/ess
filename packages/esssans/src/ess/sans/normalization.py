@@ -12,7 +12,7 @@ from .types import (
     CorrectedDetector,
     CorrectedMonitor,
     Denominator,
-    DetectorMasks,
+    ComputedMasks,
     DetectorPixelShape,
     DetectorTerm,
     EmptyBeamRun,
@@ -93,7 +93,7 @@ def solid_angle(
 
 def mask_solid_angle(
     solid_angle: SolidAngle[RunType],
-    masks: DetectorMasks,
+    masks: ComputedMasks,
 ) -> CorrectedDetector[RunType, Denominator]:
     return CorrectedDetector[RunType, Denominator](solid_angle.assign_masks(masks))
 

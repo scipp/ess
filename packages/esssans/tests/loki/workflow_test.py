@@ -2,6 +2,10 @@
 # Copyright (c) 2024 Scipp contributors (https://github.com/scipp)
 
 import dataclasses
+from collections.abc import Callable, Collection
+from functools import lru_cache
+from pathlib import Path
+from types import MappingProxyType
 
 import numpy as np
 import pytest
@@ -13,7 +17,6 @@ from ess.sans.types import (
     BackgroundRun,
     BackgroundSubtractedIofQ,
     BeamCenter,
-    DetectorMasks,
     EmptyDetector,
     Filename,
     IntensityQ,
@@ -84,7 +87,7 @@ def test_solid_angle_is_independent_of_beam_center(larmor_workflow):
 
 
 def test_loki_larmor_workflow_compute_with_single_pixel_mask(larmor_workflow):
-    wf = larmor_workflow(no_masks=False)
+    wf = larmor_workflow()
     wf[UncertaintyBroadcastMode] = UncertaintyBroadcastMode.drop
     wf[PixelMaskFilenames] = loki.data.loki_tutorial_mask_filenames()
     # For simplicity, insert a fake beam center instead of computing it.
@@ -153,29 +156,57 @@ def test_loki_analytical_lookup_table_matches_simulated_source_pulse():
         assert abs(sc.stddevs(value).value / stddev - 1) < 0.05
 
 
-def test_loki_workflow_reads_bool_masks_per_bank(tmp_path):
-    path = tmp_path / 'masks.h5'
-    mask = sc.array(dims=['tube'], values=[True, False])
-    write_pixel_masks(path, {'loki_detector_1': {'broken': mask}}, instrument='LOKI')
+@pytest.fixture(scope='session')
+def get_loki_detector_sizes(
+    loki_coda_file: Path,
+) -> Callable[[str], MappingProxyType[str, int]]:
+    @lru_cache()
+    def get_sizes(det: str) -> MappingProxyType[str, int]:
+        wf = loki.LokiWorkflow()
+        wf[Filename[SampleRun]] = loki_coda_file
+        wf[NeXusDetectorName] = det
+        return MappingProxyType(wf.compute(EmptyDetector[SampleRun]).sizes)
+
+    return get_sizes
+
+
+def test_loki_workflow_reads_bool_masks_per_bank(
+    tmp_path: Path,
+    loki_coda_file: Path,
+    get_loki_detector_sizes: Callable[[str], MappingProxyType[str, int]],
+) -> None:
     wf = loki.LokiWorkflow()
-    wf[NeXusDetectorName] = 'loki_detector_1'
-    wf[EmptyDetector[SampleRun]] = sc.DataArray(sc.zeros(sizes={'tube': 2}))
+    wf[Filename[SampleRun]] = loki_coda_file
+    detector_sizes = get_loki_detector_sizes(detector_name := 'loki_detector_1')
+    wf[NeXusDetectorName] = detector_name
+
+    path = tmp_path / 'masks.h5'
+    mask = sc.array(
+        dims=['tube'],
+        values=np.random.choice([True, False], detector_sizes['tube']),
+    )
+    write_pixel_masks(path, {'loki_detector_1': {'broken': mask}}, instrument='LOKI')
     wf[PixelMaskFilenames] = [path]
 
-    assert sc.identical(wf.compute(DetectorMasks)['broken'], mask)
+    detector = wf.compute(EmptyDetector[SampleRun])
+    assert sc.identical(detector.masks['broken'], mask)
 
 
-def test_loki_workflow_raises_if_mask_file_has_unknown_bank(tmp_path):
+def test_loki_workflow_raises_if_mask_file_has_unknown_bank(
+    tmp_path: Path,
+    loki_coda_file: Path,
+    get_loki_detector_sizes: Callable[[str], MappingProxyType[str, int]],
+) -> None:
     path = tmp_path / 'masks.h5'
     mask = sc.array(dims=['tube'], values=[True, False])
     write_pixel_masks(path, {'loki_detector_99': {'broken': mask}}, instrument='LOKI')
     wf = loki.LokiWorkflow()
+    wf[Filename[SampleRun]] = loki_coda_file
     wf[NeXusDetectorName] = 'loki_detector_1'
-    wf[EmptyDetector[SampleRun]] = sc.DataArray(sc.zeros(sizes={'tube': 2}))
     wf[PixelMaskFilenames] = [path]
 
     with pytest.raises(ValueError, match='loki_detector_99'):
-        wf.compute(DetectorMasks)
+        wf.compute(EmptyDetector[SampleRun])
 
 
 @pytest.mark.parametrize(
@@ -190,7 +221,7 @@ def test_loki_workflow_raises_if_mask_file_has_unknown_bank(tmp_path):
 def test_bank_mask_gives_same_iofq_as_equivalent_id_file(
     larmor_workflow, tmp_path, dims
 ):
-    wf = larmor_workflow(no_masks=False)
+    wf = larmor_workflow()
     wf[UncertaintyBroadcastMode] = UncertaintyBroadcastMode.drop
     # For simplicity, insert a fake beam center instead of computing it.
     wf[BeamCenter] = sc.vector([0.0, 0.0, 0.0], unit='m')
@@ -222,12 +253,17 @@ def test_bank_mask_gives_same_iofq_as_equivalent_id_file(
 
 
 def test_bool_mask_file_gives_same_masks_as_id_file(larmor_workflow, tmp_path):
-    wf = larmor_workflow(no_masks=False)
-    wf[PixelMaskFilenames] = loki.data.loki_tutorial_mask_filenames()
-    from_ids = next(iter(wf.compute(DetectorMasks).values()))
+    def get_masks(
+        mask_filenames: Collection[str | Path],
+    ) -> dict[str, sc.Variable]:
+        wf = larmor_workflow()
+        wf[PixelMaskFilenames] = list(mask_filenames)
+        return dict(wf.compute(EmptyDetector[SampleRun]).masks)
+
+    mask_files = loki.data.loki_tutorial_mask_filenames()
+    from_ids = next(iter(get_masks(mask_files).values()))
 
     path = tmp_path / 'masks.h5'
     write_pixel_masks(path, {'larmor_detector': {'m': from_ids}}, instrument='LARMOR')
-    wf[PixelMaskFilenames] = [path]
 
-    assert sc.identical(wf.compute(DetectorMasks)['m'], from_ids)
+    assert sc.identical(get_masks([path])['m'], from_ids)

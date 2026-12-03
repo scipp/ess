@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2023 Scipp contributors (https://github.com/scipp)
+from collections.abc import Callable
 from pathlib import Path
 
 import ess.loki.data  # noqa: F401
@@ -10,7 +11,6 @@ from ess import loki
 from ess.sans.types import (
     BackgroundRun,
     CorrectForGravity,
-    DetectorMasks,
     DirectBeam,
     EmptyBeamRun,
     Filename,
@@ -27,8 +27,8 @@ from ess.sans.types import (
 
 
 @pytest.fixture
-def larmor_workflow() -> sciline.Pipeline:
-    def make_workflow(no_masks: bool = True) -> sciline.Pipeline:
+def larmor_workflow() -> Callable[..., sciline.Pipeline]:
+    def make_workflow() -> sciline.Pipeline:
         wf = loki.LokiAtLarmorWorkflow()
 
         wf[NeXusDetectorName] = 'larmor_detector'
@@ -54,8 +54,6 @@ def larmor_workflow() -> sciline.Pipeline:
         wf[QBins] = sc.linspace('Q', start=0.01, stop=0.3, num=101, unit='1/angstrom')
         # We have no direct-beam file for Loki currently
         wf[DirectBeam] = None
-        if no_masks:
-            wf[DetectorMasks] = {}
 
         return wf
 
@@ -63,7 +61,7 @@ def larmor_workflow() -> sciline.Pipeline:
 
 
 @pytest.fixture
-def loki_workflow() -> sciline.Pipeline:
+def loki_workflow() -> Callable[..., sciline.Pipeline]:
     def make_workflow(**kwargs) -> sciline.Pipeline:
         wf = loki.LokiWorkflow(**kwargs)
 
@@ -89,7 +87,6 @@ def loki_workflow() -> sciline.Pipeline:
         wf[QBins] = sc.linspace('Q', start=0.01, stop=0.3, num=101, unit='1/angstrom')
         # We have no direct-beam file for Loki currently
         wf[DirectBeam] = None
-        wf[DetectorMasks] = {}
 
         return wf
 

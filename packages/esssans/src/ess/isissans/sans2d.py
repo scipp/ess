@@ -7,7 +7,7 @@ import scipp as sc
 from ess.sans import SansWorkflow
 from ess.sans.parameters import typical_outputs
 from ess.sans.types import (
-    DetectorMasks,
+    ComputedMasks,
     EmptyDetector,
     PixelMaskFilenames,
     PixelMasks,
@@ -16,7 +16,7 @@ from ess.sans.types import (
 
 from ess.reduce.workflow import register_workflow
 
-from .general import default_parameters, to_detector_mask_without_bank
+from .general import default_parameters
 from .io import load_tutorial_direct_beam, load_tutorial_run
 from .mantidio import providers as mantid_providers
 
@@ -55,20 +55,18 @@ def sample_holder_mask(
     return SampleHolderMask(holder_mask)
 
 
-def to_detector_masks(
+def get_computed_detector_masks(
     detector: EmptyDetector[SampleRun],
-    pixel_masks: PixelMasks,
     edge_mask: DetectorEdgeMask,
     holder_mask: SampleHolderMask,
-) -> DetectorMasks:
-    """Combine the pixel masks of the instrument with masks computed from the detector.
+) -> ComputedMasks:
+    """Get the masks computed from the detector. Instrument pixel masks
+    are already applied by the standard workflow.
 
     Parameters
     ----------
     detector:
         Detector of the sample run.
-    pixel_masks:
-        Pixel masks of the instrument.
     edge_mask:
         Mask for detector edges.
     holder_mask:
@@ -77,17 +75,17 @@ def to_detector_masks(
     Raises
     ------
     ValueError
-        If a pixel mask has the name of a computed mask, which would replace it.
+        If an existing mask (e.g. pixel mask) has the name of a computed
+        mask, which would replace it.
     """
-    masks = to_detector_mask_without_bank(detector, pixel_masks)
     computed = {'edges': edge_mask, 'holder_mask': holder_mask}
     computed = {name: mask for name, mask in computed.items() if mask is not None}
-    if clashes := masks.keys() & computed.keys():
+    if clashes := set(computed).intersection(detector.masks):
         raise ValueError(f"Pixel masks use names of computed masks: {sorted(clashes)}.")
-    return DetectorMasks({**masks, **computed})
+    return ComputedMasks(computed)
 
 
-providers = (detector_edge_mask, sample_holder_mask, to_detector_masks)
+providers = (detector_edge_mask, sample_holder_mask, get_computed_detector_masks)
 
 
 @register_workflow

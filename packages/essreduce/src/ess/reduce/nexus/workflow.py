@@ -19,6 +19,13 @@ from scipp.core import label_based_index_to_positional_index
 from scippneutron.chopper import DiskChopper, extract_chopper_from_nexus
 from scippneutron.metadata import RadiationProbe, SourceType
 
+from ..masking import (
+    MaskIdCoordLocations,
+    PixelMaskFilenames,
+    PixelMasks,
+    read_pixel_masks,
+    to_detector_masks,
+)
 from . import _nexus_loader as nexus
 from ._source_pulses import (
     derive_source_pulse_pattern,
@@ -709,6 +716,9 @@ def get_calibrated_detector(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
     positions: DetectorPixelPositions[RunType],
+    bank_sizes: DetectorBankSizes,
+    pixel_masks: PixelMasks,
+    mask_id_coord_locs: MaskIdCoordLocations,
 ) -> EmptyDetector[RunType]:
     """
     Extract the data array corresponding to a detector's signal field.
@@ -722,11 +732,52 @@ def get_calibrated_detector(
         NeXus detector group.
     positions:
         Pixel positions, assigned as the 'position' coordinate.
+    bank_sizes:
+        Dictionary of detector bank sizes.
+    pixel_masks:
+        Pixel masks of the instrument.
+    mask_id_coord_locs:
+        Locations (names) in ``detector.coords`` where the detector IDs
+        may be found. Only masks given as a list of detector IDs use it.
+        If not specified or :const:`None`, use "detector_number".
+
+    Notes
+    -----
+    This default implementation is responsible for incorporating pixel-mask data;
+    instrument-specific provider functions overriding this and providing
+    ``EmptyDetector[RunType]`` should see to it that such data, where applicable
+    to the instrument, is suitably included.
     """
     da = nexus.extract_signal_data_array(detector)
     if da.sizes != positions.sizes:
         da = da.fold(dim='detector_number', sizes=positions.sizes)
-    return EmptyDetector[RunType](da.assign_coords(position=positions))
+    det_with_coords = da.assign_coords(position=positions)
+    if mask_id_coord_locs is None:
+        id_coord = None
+    else:
+        present_coords = {
+            name for name in mask_id_coord_locs if name in da.coords
+        }
+        if (ncoord_matches := len(present_coords)) == 1:
+            id_coord, = present_coords
+        else:
+            if ncoord_matches > 1:
+                loc_msg = f'too many locations ({sorted(present_coords)!r})'
+            else:
+                loc_msg = 'no locations'
+            raise ValueError(
+                f'{mask_id_coord_locs=!r}: '
+                f'{loc_msg} in `.coords` where detector IDs can be found',
+            )
+    masks = to_detector_masks(
+        pixel_masks,
+        det_with_coords,
+        bank=detector.get('nexus_component_name'),
+        known_banks=bank_sizes,
+        id_coord=id_coord,
+    )
+
+    return EmptyDetector[RunType](det_with_coords.assign_masks(masks))
 
 
 def assemble_detector_data(
@@ -1146,6 +1197,7 @@ _detector_providers = (
     compute_detector_pixel_positions,
     get_calibrated_detector,
     assemble_detector_data,
+    read_pixel_masks,
 )
 
 _chopper_providers = (parse_raw_choppers, to_disk_choppers)
@@ -1188,6 +1240,8 @@ def LoadDetectorWorkflow(
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
+            PixelMaskFilenames: PixelMaskFilenames([]),
+            MaskIdCoordLocations: MaskIdCoordLocations(None),
         },
         constraints=_gather_constraints(run_types=run_types, monitor_types=[]),
     )
@@ -1242,6 +1296,8 @@ def GenericNeXusWorkflow(
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
+            PixelMaskFilenames: PixelMaskFilenames([]),
+            MaskIdCoordLocations: MaskIdCoordLocations(None),
         },
         constraints=_gather_constraints(
             run_types=run_types, monitor_types=monitor_types

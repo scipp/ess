@@ -6,10 +6,8 @@ Masking functions for the powder workflow.
 
 import scipp as sc
 
-from ess.reduce.masking import read_pixel_masks, to_detector_masks
-
 from .types import (
-    PixelMasks,
+    MaskIdCoordLocations,
     RunType,
     TofMask,
     TwoThetaMask,
@@ -20,18 +18,12 @@ from .types import (
 
 def apply_masks(
     data: WavelengthDetector[RunType],
-    pixel_masks: PixelMasks,
     tof_mask_func: TofMask,
     wavelength_mask_func: WavelengthMask,
     two_theta_mask_func: TwoThetaMask,
 ) -> sc.DataArray:
     """ """
     out = data.copy(deep=False)
-    if not pixel_masks.empty:
-        key = (
-            set(out.coords.keys()) & {"detector_number", "detector_id", "spectrum"}
-        ).pop()
-        out = out.assign_masks(to_detector_masks(pixel_masks, out, id_coord=key))
 
     for dim, mask in {
         "tof": tof_mask_func,
@@ -52,4 +44,12 @@ def apply_masks(
     return out
 
 
-providers = (read_pixel_masks,)
+def get_mask_id_coord_locs() -> MaskIdCoordLocations:
+    # The powder workflow may pull the pixel masks from a different
+    # source from the default ("detector_number"), so we splice in this
+    # provider for `get_calibrated_detector()` to get the correct
+    # source.
+    return {"detector_number", "detector_id", "spectrum"}
+
+
+providers = (get_mask_id_coord_locs,)

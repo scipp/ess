@@ -21,6 +21,14 @@ from . import __version__
 
 PixelMaskFilenames = NewType('PixelMaskFilenames', Sequence[str | Path])
 """Files with pixel masks to apply. Use an empty sequence to apply none."""
+DetectorMasks = dict[str, sc.Variable]
+"""Masks for detector pixels"""
+MaskIdCoordLocations = NewType(
+    'MaskIdCoordLocations',
+    Collection[str] | None,
+)
+"""Location in the `.coords` to pull the detector IDs from. Pass None to
+use the default ("detector_number")."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -116,8 +124,8 @@ def to_detector_masks(
     detector: sc.DataArray,
     bank: str | None = None,
     known_banks: Collection[str] | None = None,
-    id_coord: str = 'detector_number',
-) -> dict[str, sc.Variable]:
+    id_coord: str | None = None,
+) -> DetectorMasks:
     """Create boolean masks for the pixels of a detector bank.
 
     The masks use the logical dimensions of the bank, which are the dimensions of
@@ -143,7 +151,8 @@ def to_detector_masks(
         bank raises an error. A misspelled name would otherwise mask nothing.
     id_coord:
         Name of the coordinate of ``detector`` that holds the detector IDs. Only masks
-        given as a list of detector IDs use it.
+        given as a list of detector IDs use it. If not specified, use
+        "detector_number".
     """
     if known_banks is not None and (
         unknown := pixel_masks.by_bank.keys() - set(known_banks)
@@ -151,6 +160,8 @@ def to_detector_masks(
         raise ValueError(f"Masks have unknown banks: {list(unknown)}.")
     if pixel_masks.by_bank and bank is None:
         raise ValueError("Masks are given per bank, but no bank is known.")
+    if id_coord is None:
+        id_coord = 'detector_number'
     id_masks = {
         name: _mask_from_ids(ids, detector.coords[id_coord], name)
         for name, ids in pixel_masks.by_detector_id.items()
