@@ -19,27 +19,28 @@ GRID_TOLERANCE = 0.25
 """Largest distance of a timestamp spacing from a whole number of ticks, in ticks."""
 
 # The tick period is 1e9 / 14 ns. It is not an integer number of nanoseconds, so
-# all tick arithmetic uses the exact numerator and denominator. Whole seconds are
-# split off first so that the products cannot overflow int64.
+# conversions between ticks and ns use the exact numerator and denominator. This
+# keeps tick numbers exact even if the reference lies far from the data. Whole
+# seconds are split off first so that the products cannot overflow int64.
 _NS_PER_S = 1_000_000_000
 _TICKS_PER_S = 14
-_DIM = 'event_time_zero'
+
+
+def _round_div(num: np.ndarray, den: int) -> np.ndarray:
+    """``num / den`` rounded to the nearest integer, in exact integer arithmetic."""
+    return (2 * num + den) // (2 * den)
 
 
 def _ticks_to_ns(ticks: np.ndarray) -> np.ndarray:
     """Duration of ``ticks`` tick periods, rounded to the nearest nanosecond."""
     seconds, rest = np.divmod(ticks, _TICKS_PER_S)
-    return seconds * _NS_PER_S + (2 * rest * _NS_PER_S + _TICKS_PER_S) // (
-        2 * _TICKS_PER_S
-    )
+    return seconds * _NS_PER_S + _round_div(rest * _NS_PER_S, _TICKS_PER_S)
 
 
 def _ns_to_ticks(ns: np.ndarray) -> np.ndarray:
     """Number of tick periods in ``ns``, rounded to the nearest integer."""
     seconds, rest = np.divmod(ns, _NS_PER_S)
-    return seconds * _TICKS_PER_S + (2 * rest * _TICKS_PER_S + _NS_PER_S) // (
-        2 * _NS_PER_S
-    )
+    return seconds * _TICKS_PER_S + _round_div(rest * _TICKS_PER_S, _NS_PER_S)
 
 
 class SourcePulseEvidence(StrEnum):
@@ -121,10 +122,8 @@ def derive_source_pulse_pattern(
         )
     spacings = np.diff(times)
     ticks = _ns_to_ticks(spacings)
-    if np.any(ticks < 1) or np.any(
-        np.abs(spacings - _ticks_to_ns(ticks)) * _TICKS_PER_S
-        > GRID_TOLERANCE * _NS_PER_S
-    ):
+    residual = spacings * _TICKS_PER_S / _NS_PER_S - ticks  # in ticks
+    if np.any(ticks < 1) or np.any(np.abs(residual) > GRID_TOLERANCE):
         return SourcePulseEstimate(SourcePulsePattern(), SourcePulseEvidence.OFF_GRID)
     ticks_per_pulse = int(np.gcd.reduce(ticks))
     if 2 * np.count_nonzero(ticks == ticks_per_pulse) <= len(ticks):
@@ -213,11 +212,12 @@ def merge_ticks_to_source_pulses(
         ``events`` does not have the NXevent_data layout, or if the shifted
         integer ETO does not fit into its dtype.
     """
-    n = ticks_per_pulse
-    if isinstance(n, bool) or not isinstance(n, int | np.integer):
-        raise TypeError(f"ticks_per_pulse must be an integer, got {n!r}.")
-    if n < 1:
-        raise ValueError(f"ticks_per_pulse must be at least 1, got {n}.")
+    if isinstance(ticks_per_pulse, bool) or not isinstance(
+        ticks_per_pulse, int | np.integer
+    ):
+        raise TypeError(f"ticks_per_pulse must be an integer, got {ticks_per_pulse!r}.")
+    if ticks_per_pulse < 1:
+        raise ValueError(f"ticks_per_pulse must be at least 1, got {ticks_per_pulse}.")
     if (
         not isinstance(reference, sc.Variable)
         or reference.dtype != sc.DType.datetime64
@@ -227,17 +227,20 @@ def merge_ticks_to_source_pulses(
             f"reference must be a datetime64 scalar variable, got {reference!r}."
         )
     _validate_layout(events)
-    if ticks_per_pulse == 1 or events.sizes[_DIM] == 0:
+    if ticks_per_pulse == 1 or events.sizes['event_time_zero'] == 0:
         return events
 
     if not _is_contiguous(events):
         events = events.copy()
-    etz = events.coords[_DIM].to(unit='ns', copy=False).values.view(np.int64)
+    etz = (
+        events.coords['event_time_zero'].to(unit='ns', copy=False).values.view(np.int64)
+    )
     tick = _ns_to_ticks(etz - reference.to(unit='ns').value.astype(np.int64))
     pulse = tick // ticks_per_pulse
     starts_pulse = np.r_[True, pulse[1:] != pulse[:-1]]
-    first = np.flatnonzero(starts_pulse)
-    last = np.r_[first[1:] - 1, len(etz) - 1]
+    bin_of_tick = np.cumsum(starts_pulse) - 1
+    first = np.flatnonzero(starts_pulse)  # first tick of each merged bin
+    last = np.r_[first[1:] - 1, len(etz) - 1]  # last tick of each merged bin
     new_etz = etz[first] - _ticks_to_ns(tick[first] % ticks_per_pulse)
 
     constituents = events.bins.constituents
@@ -246,7 +249,7 @@ def merge_ticks_to_source_pulses(
     buffer = constituents['data']
     # Bins are contiguous, so the shift of each tick fills the range of its events.
     shift = np.zeros(buffer.sizes[constituents['dim']], dtype=np.int64)
-    tick_shift = etz - new_etz[np.cumsum(starts_pulse) - 1]
+    tick_shift = etz - new_etz[bin_of_tick]
     shift[begin[0] : end[-1]] = np.repeat(tick_shift, end - begin)
     buffer = buffer.assign_coords(
         event_time_offset=_shift_event_time_offset(
@@ -256,45 +259,58 @@ def merge_ticks_to_source_pulses(
 
     return sc.DataArray(
         sc.bins(
-            begin=sc.array(dims=[_DIM], values=begin[first], unit=None),
-            end=sc.array(dims=[_DIM], values=end[last], unit=None),
+            begin=sc.array(dims=['event_time_zero'], values=begin[first], unit=None),
+            end=sc.array(dims=['event_time_zero'], values=end[last], unit=None),
             dim=constituents['dim'],
             data=buffer,
         ),
         coords={
-            **{k: c for k, c in events.coords.items() if _DIM not in c.dims},
-            _DIM: sc.array(dims=[_DIM], values=new_etz, unit='ns', dtype='datetime64'),
+            **{
+                k: c
+                for k, c in events.coords.items()
+                if 'event_time_zero' not in c.dims
+            },
+            'event_time_zero': sc.array(
+                dims=['event_time_zero'], values=new_etz, unit='ns', dtype='datetime64'
+            ),
         },
         masks={
             k: m
-            if _DIM not in m.dims
-            else sc.array(dims=[_DIM], values=np.logical_or.reduceat(m.values, first))
+            if 'event_time_zero' not in m.dims
+            else sc.array(
+                dims=['event_time_zero'], values=np.logical_or.reduceat(m.values, first)
+            )
             for k, m in events.masks.items()
         },
     )
 
 
 def _validate_layout(events: sc.DataArray) -> None:
-    if events.bins is None or events.dims != (_DIM,):
+    if events.bins is None or events.dims != ('event_time_zero',):
         raise ValueError(
             "Expected event data binned along the single dimension "
-            f"'{_DIM}' (NXevent_data layout), got dims {events.dims} "
+            f"'event_time_zero' (NXevent_data layout), got dims {events.dims} "
             f"({'binned' if events.bins is not None else 'dense'})."
         )
-    etz = events.coords.get(_DIM)
+    etz = events.coords.get('event_time_zero')
     if etz is None:
-        raise ValueError(f"Missing coordinate '{_DIM}'.")
-    if etz.dtype != sc.DType.datetime64 or etz.dims != (_DIM,):
+        raise ValueError("Missing coordinate 'event_time_zero'.")
+    if etz.dtype != sc.DType.datetime64 or etz.dims != ('event_time_zero',):
         raise ValueError(
-            f"Coordinate '{_DIM}' must be a datetime64 array along '{_DIM}' "
+            "Coordinate 'event_time_zero' must be a datetime64 array along "
+            "'event_time_zero' "
             f"(not bin edges), got {etz!r}."
         )
     if 'event_time_offset' not in events.bins.coords:
         raise ValueError("Missing event coordinate 'event_time_offset'.")
-    others = [k for k, c in events.coords.items() if k != _DIM and _DIM in c.dims]
+    others = [
+        k
+        for k, c in events.coords.items()
+        if k != 'event_time_zero' and 'event_time_zero' in c.dims
+    ]
     if others:
         raise ValueError(
-            f"Cannot merge coordinates {others} along '{_DIM}'. "
+            f"Cannot merge coordinates {others} along 'event_time_zero'. "
             "Drop them before merging ticks to source pulses."
         )
 
