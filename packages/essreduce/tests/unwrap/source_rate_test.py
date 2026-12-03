@@ -24,7 +24,7 @@ from ess.reduce.nexus.types import (
 )
 from ess.reduce.unwrap import GenericUnwrapWorkflow, fakes
 
-tof = pytest.importorskip("tof")
+pytest.importorskip("tof")
 
 Monitor0 = NewType("Monitor0", int)
 
@@ -36,24 +36,15 @@ def simulate(
     choppers: dict, rate: float, npulses: int, distance: float
 ) -> tuple[np.ndarray, np.ndarray]:
     """Time of arrival in ns since the first pulse, and true wavelength in Å."""
-    tof_choppers = []
-    for name, ch in choppers.items():
-        chopper = tof.Chopper.from_diskchopper(ch, name=name)
-        chopper.distance = sc.norm(ch.axle_position)
-        tof_choppers.append(chopper)
-    model = tof.Model(
-        source=tof.Source(
-            facility='ess',
-            neutrons=200_000,
-            pulses=npulses,
-            frequency=sc.scalar(rate, unit='Hz'),
-            seed=1,
-        ),
-        choppers=tof_choppers,
-        detectors=[tof.Detector(distance=sc.scalar(distance, unit='m'), name='d')],
+    frequency = sc.scalar(rate, unit='Hz')
+    beamline = fakes.FakeBeamline(
+        choppers=choppers,
+        monitors={'d': sc.scalar(distance, unit='m')},
+        run_length=npulses / frequency,
+        frequency=frequency,
+        seed=1,
     )
-    events = model.run().detectors['d'].data.flatten(to='event')
-    events = events[~events.masks['blocked_by_others']]
+    _, events = beamline.get_monitor('d')
     return (
         events.coords['toa'].to(unit='ns').values,
         events.coords['wavelength'].to(unit='angstrom').values,

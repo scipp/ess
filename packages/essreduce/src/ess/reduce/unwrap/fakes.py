@@ -24,13 +24,14 @@ class FakeBeamline:
         seed: int | None = None,
         source: Callable | None = None,
         source_position: sc.Variable | None = None,
+        frequency: sc.Variable | None = None,
     ):
         import math
 
         import tof as tof_pkg
         from tof.facilities.ess_pulse import frequency as ess_frequency
 
-        self.frequency = ess_frequency
+        self.frequency = ess_frequency if frequency is None else frequency
         self.npulses = math.ceil((run_length * self.frequency).to(unit="").value)
         self.events_per_pulse = events_per_pulse
         if source_position is None:
@@ -42,6 +43,7 @@ class FakeBeamline:
                 facility="ess",
                 neutrons=self.events_per_pulse,
                 pulses=self.npulses,
+                frequency=self.frequency,
                 seed=seed,
             )
         else:
