@@ -67,6 +67,27 @@ It also stores the pixel offsets of the run file the calibration was computed fr
   A bank without calibration keeps the offsets of the run file.
   Calibrations and masks go into separate files, since they are replaced at different times.
 
+### Applying calibrations
+
+The calibration is applied when the bank is loaded.
+`NeXusComponent[NXdetector, RunType]` then holds the calibrated offsets, and all code that uses it gets calibrated positions, including packages that compute positions themselves, such as BIFROST and NMX:
+
+```python
+def load_nexus_detector(
+    location: NeXusComponentLocationSpec[snx.NXdetector, RunType],
+    calibrations: PixelCalibrations,  # read from PixelCalibrationFilenames, default []
+) -> NeXusComponent[snx.NXdetector, RunType]:
+    dg = nexus.load_component(location, nx_class=snx.NXdetector, ...)
+    return NeXusComponent[snx.NXdetector, RunType](apply_pixel_calibration(dg, calibrations))
+```
+
+The same applies to `NeXusMultiComponent`.
+Without calibration files nothing else is read.
+
+`DetectorPositionOffset`, a shift of all pixels in the lab frame added after the transformation, is removed from the generic workflow.
+Its only user with values other than zero is the ISIS SANS workflow, which loads data with Mantid and replaces the provider of `EmptyDetector`.
+It keeps the shift as its own parameter, `DetectorBankOffset`.
+
 ### Writing calibration files
 
 `ess.reduce` provides one writer for all instruments.
@@ -85,7 +106,7 @@ write_pixel_calibration(
 If a calibration is measured in the lab frame, a workflow built on `GenericNeXusWorkflow` converts it, using the transformation of the bank in the calibration run:
 
 ```python
-pixel_offset = sc.spatial.inv(transform) * (lab_position - DetectorPositionOffset)
+pixel_offset = sc.spatial.inv(transform) * lab_position
 ```
 
 This is only correct if the transformation chain of the calibration run is correct, so the banks must be surveyed before the calibration.
@@ -109,6 +130,11 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
   The models are evaluated when writing the file, and their results can be kept in `parameters`.
 - **Offsets in the lab frame, added to the positions with `DetectorPositionOffset`.**
   A correction in the lab frame is only valid for the position of moving components at the time of the calibration, such as the LoKI detector carriage.
+- **Applying the calibration after loading, with a new key for the pixel offsets.**
+  `NeXusComponent` would still hold the offsets of the run file, and code that reads it directly would get uncalibrated positions without an error.
+- **Converting `DetectorPositionOffset` to a calibration.**
+  It shifts a whole bank, which is a correction of the transformation chain, not of positions within a bank.
+  ISIS SANS has no transformation chains from NeXus, so it keeps its own parameter.
 - **Differences to the reference offsets instead of calibrated offsets.**
   The workflow uses absolute offsets, and these need no second rule for run files that already contain the calibration.
 - **Storing only the offset fields that the calibration changed, e.g., `x_pixel_offset` for straws along x.**
@@ -132,6 +158,8 @@ This also places pixels on the axis of a tube that is tilted in the frame of the
   Workflows that need calibrated sizes, e.g., for solid angles, must compute them from the calibrated positions.
 - Files hold six arrays per pixel, about 150 MB for all LoKI banks before compression.
   The writer compresses them.
-- BIFROST computes positions without `compute_detector_pixel_positions` and needs its own code to apply calibrations.
+- Loading a bank depends on the list of calibration files.
+- Workflows that do not load banks with `GenericNeXusWorkflow`, such as ISIS SANS and the DREAM Geant4 loader, do not apply calibrations.
+- Removing `DetectorPositionOffset` changes the public API of `ess.reduce` and of the packages that re-export it.
 - The calibrated offsets use NeXus field names in `NXdetector`, so a later incompatible change cannot move them to a different location, as ADR 0001 can.
   A changed format would use a renamed `reference` group, which old readers require.
