@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../_static/documentation_options.js?v=0c5c1116"></script>
+    <script src="../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.3" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -538,8 +538,8 @@
     <span class="n">OverlapMonitor</span><span class="p">,</span>
     <span class="n">ProtonCharge</span><span class="p">,</span>
     <span class="n">PSCMonitor</span><span class="p">,</span>
-    <span class="n">PulsePeriod</span><span class="p">,</span>
     <span class="n">SampleRun</span><span class="p">,</span>
+    <span class="n">SourcePulsePattern</span><span class="p">,</span>
     <span class="n">UncertaintyBroadcastMode</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -559,7 +559,6 @@
         <span class="n">NeXusMonitorName</span><span class="p">[</span><span class="n">NormalizationMonitor</span><span class="p">]:</span> <span class="s2">&quot;normalization_monitor&quot;</span><span class="p">,</span>
         <span class="n">NeXusMonitorName</span><span class="p">[</span><span class="n">OverlapMonitor</span><span class="p">]:</span> <span class="s2">&quot;overlap_monitor&quot;</span><span class="p">,</span>
         <span class="n">NeXusMonitorName</span><span class="p">[</span><span class="n">PSCMonitor</span><span class="p">]:</span> <span class="s2">&quot;psc_monitor&quot;</span><span class="p">,</span>
-        <span class="n">PulsePeriod</span><span class="p">:</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">14.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;Hz&quot;</span><span class="p">),</span>
         <span class="n">UncertaintyBroadcastMode</span><span class="p">:</span> <span class="n">UncertaintyBroadcastMode</span><span class="o">.</span><span class="n">fail</span><span class="p">,</span>
         <span class="o">**</span><span class="n">nexus</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span>
     <span class="p">}</span></div>
@@ -573,6 +572,8 @@
     <span class="k">return</span> <span class="p">{</span>
         <span class="o">**</span><span class="n">default_parameters</span><span class="p">(),</span>
         <span class="n">ProtonCharge</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">]:</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">(</span><span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;pC&#39;</span><span class="p">)),</span>
+        <span class="c1"># McStas simulates a 14 Hz source and writes no timing log.</span>
+        <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">]:</span> <span class="n">SourcePulsePattern</span><span class="p">(),</span>
         <span class="c1"># The simulated files use an older layout than the default.</span>
         <span class="n">InstrumentAnglePath</span><span class="p">:</span> <span class="p">(</span>
             <span class="s1">&#39;/entry/instrument/detector_tank_angle/transformations/&#39;</span>
@@ -732,7 +733,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSspectroscopy version: 26.11.3 (<a href="https://github.com/scipp/ess/releases?q=essspectroscopy">older versions</a>).</div>
+Current ESSspectroscopy version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essspectroscopy">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">
