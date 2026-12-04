@@ -3,13 +3,16 @@
 
 from collections.abc import Callable, Iterable
 from functools import partial
+from io import BytesIO
 from typing import Literal
 
 import ipywidgets as ipw
 import numpy as np
 import plopp as pp
 import scipp as sc
+from matplotlib import colormaps
 from matplotlib.backend_bases import MouseEvent
+from PIL import Image
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
@@ -206,6 +209,8 @@ class MaskControl(ipw.HBox):
         self.masks[name] = new_mask
         self.children = self._make_children()
         self.on_add_mask(name=new_mask.name, dims=new_mask.dims)
+        # Select the newly added mask
+        new_mask.button.value = True
 
     def cancel_new_mask(self, owner) -> None:
         self.children = self._make_children()
@@ -218,13 +223,15 @@ class MaskControl(ipw.HBox):
 
 
 class ColorControl(ipw.HBox):
-    def __init__(self, log: bool = False):
+    def __init__(self, cmap: str, log: bool = False):
         """
         The color control widget allows controlling the color scale limits and toggling
         logarithmic scaling.
 
         Parameters
         ----------
+        cmap:
+            The colormap in use.
         log:
             Whether to enable logarithmic scaling initially, by default ``False``.
         """
@@ -247,9 +254,22 @@ class ColorControl(ipw.HBox):
             icon="arrows-alt-v", tooltip="Autoscale", layout=THIN_BUTTON_STYLE
         )
 
+        # Make a tiny image of the current color scale
+        img = np.linspace(0, 1, 70).reshape(1, -1)
+        img = (colormaps[cmap](img)[:, :, :3] * 255).astype(np.uint8)
+        pil_img = Image.fromarray(img).resize((70, 20))
+        buffer = BytesIO()
+        pil_img.save(buffer, format='PNG')
+        self.label = ipw.Image(
+            value=buffer.getvalue(),
+            format='png',
+            width=70,
+            height=20,
+            layout={"padding": "0px 5px 0px 0px"},
+        )
         super().__init__(
             [
-                ipw.Label("Colorscale:"),
+                self.label,
                 self._vmin,
                 self._vmax,
                 self.log_button,
@@ -257,7 +277,8 @@ class ColorControl(ipw.HBox):
             ],
             layout={
                 'border': '1px solid black',
-                'padding': '0px 10px 0px 10px',
+                'padding': '0px 10px 0px 0px',
+                'background_color': 'lightblue',
             },
         )
 
@@ -475,6 +496,7 @@ class MaskEditor(ipw.VBox):
         vmax: float | None = None,
         cmin: float | None = None,
         cmax: float | None = None,
+        cmap: str = "viridis",
         **kwargs,
     ):
         """GUI to view and mask detector banks.
@@ -565,6 +587,7 @@ class MaskEditor(ipw.VBox):
         self.fig = pp.imagefigure(
             self.slice_node,
             cbar=True,
+            cmap=cmap,
             # Need to make some horizontal space for the toolbar
             # figsize=(0.96 * figsize[0], figsize[1]),
             figsize=figsize,
@@ -583,7 +606,7 @@ class MaskEditor(ipw.VBox):
         self.mask_control.on_save(self.save_masks)
         self.fig.fig.canvas.mpl_connect('button_press_event', self.toggle_mask)
 
-        self.color_control = ColorControl(log=log_norm)
+        self.color_control = ColorControl(log=log_norm, cmap=cmap)
         self.color_control.on_limit_change(self.update_color_range)
         self.color_control.on_log_toggle(self.toggle_log)
         self.color_control.on_fit_click(self.fit_cmap_range)
