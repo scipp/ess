@@ -182,7 +182,6 @@ OutFilename = NewType('OutFilename', str)
 """Filename of the output"""
 
 
-MaskIdCoordLocations = masking_t.MaskIdCoordLocations
 PixelMaskFilenames = masking_t.PixelMaskFilenames
 PixelMasks = masking_t.PixelMasks
 

@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2024 Scipp contributors (https://github.com/scipp)
-import re
-from collections.abc import Collection, MutableMapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, NewType
+from typing import NewType
 
 import h5py
 import numpy as np
@@ -15,11 +13,7 @@ import scippnexus as snx
 from scipp.testing import assert_identical
 from scippneutron.metadata import RadiationProbe, SourceType
 
-from ess.reduce.masking import (
-    MaskIdCoordLocations,
-    PixelMaskFilenames,
-    PixelMasks,
-)
+from ess.reduce.masking import PixelMaskFilenames, PixelMasks
 from ess.reduce.nexus import (
     compute_component_position,
     load_from_path,
@@ -312,7 +306,6 @@ def get_calibrated_detector(
         positions=positions,
         bank_sizes=bank_sizes,
         pixel_masks=PixelMasks(),
-        mask_id_coord_locs=None,
     )
 
 
@@ -1921,123 +1914,6 @@ def test_pixel_masks_loaded_from_files_applied_to_empty_detector(
 
     detector = sample_loki_workflow.compute(EmptyDetector[SampleRun])
     nums = detector.coords['detector_number'].values
-    for mask_file, masked_ids in pixel_mask_ids.items():
-        loaded_mask = detector.masks[mask_file.name].values
-        expected_mask = np.isin(nums, masked_ids)
-        assert (loaded_mask == expected_mask).all()
-
-
-@pytest.mark.parametrize(
-    ('locs', 'id_coord', 'use_provider', 'expect_error'),
-    [
-        # Default is to look at "detector_number", which we don't have
-        # since it is renamed to "foo"
-        pytest.param(
-            None,
-            'foo',
-            False,
-            (KeyError, 'detector_number'),
-            id='error-on-missing-default-loc',
-        ),
-        # If we explicitly provide a list of locs and there isn't a
-        # match in the `.coords`, we should get an error...
-        pytest.param(
-            [],
-            'foo',
-            False,
-            (ValueError, 'no locations'),
-            id='error-on-lack-of-matches',
-        ),
-        # ... and also when there are too many matches
-        pytest.param(
-            ['foo', 'bar', 'baz'],
-            ['foo', 'bar'],  # This duplicates the `detector_number`
-            False,
-            (ValueError, re.escape("too many locations (['bar', 'foo'])")),
-            id='error-on-too-many-matches',
-        ),
-        # Otherwise, we should be able to either directly supply
-        # `MaskIdCoordLocations` or a provider func for it
-        pytest.param(
-            ['foo', 'bar', 'baz'],
-            'baz',
-            False,
-            None,
-            id='locs-via-direct-provision',
-        ),
-        pytest.param(
-            ['foo', 'bar', 'baz'],
-            'baz',
-            True,
-            None,
-            id='locs-via-provider-func',
-        ),
-    ],
-)
-def test_apply_pixel_masks_to_different_coords(
-    sample_loki_workflow: sl.Pipeline,
-    pixel_mask_ids: dict[Path, list[int]],
-    locs: Collection[str] | None,
-    id_coord: str | Collection[str],
-    use_provider: bool,
-    expect_error: tuple[type[Exception], str] | None,
-) -> None:
-    def walk_and_rename(
-        data: Any,
-        old_key: str,
-        new_key: str | Collection[str],
-    ) -> Any:
-        if isinstance(data, sc.DataArray):
-            to_walk: list[MutableMapping[str, Any]] = [data.coords, data.masks]
-        elif isinstance(data, sc.Dataset):
-            to_walk = [data, data.coords]
-        elif isinstance(data, MutableMapping):
-            to_walk = [data]
-        else:
-            return data
-
-        if isinstance(new_key, str):
-            new_keys: Collection[str] = (new_key,)
-        else:
-            new_keys = new_key
-
-        for mapping in to_walk:
-            if should_replace := old_key in mapping:
-                value = walk_and_rename(mapping.pop(old_key), old_key, new_key)
-            for key, value in mapping.items():
-                mapping[key] = walk_and_rename(value, old_key, new_key)
-            if should_replace:
-                for key in new_keys:
-                    mapping[key] = value
-        return data
-
-    def locs_provider() -> MaskIdCoordLocations:
-        return MaskIdCoordLocations(None if locs is None else list(locs))
-
-    wf = sample_loki_workflow.copy()
-    DetectorPrecursor = workflow.NeXusComponent[snx.NXdetector, SampleRun]
-    detector_precursor = walk_and_rename(
-        wf.compute(DetectorPrecursor),
-        'detector_number',
-        id_coord,
-    )
-
-    sample_loki_workflow[DetectorPrecursor] = detector_precursor
-    sample_loki_workflow[PixelMaskFilenames] = PixelMaskFilenames(list(pixel_mask_ids))
-    if use_provider:
-        sample_loki_workflow.insert(locs_provider)
-    else:
-        sample_loki_workflow[MaskIdCoordLocations] = locs
-
-    if expect_error is not None:
-        ErrorType, error_message = expect_error
-        with pytest.raises(ErrorType, match=error_message):
-            sample_loki_workflow.compute(EmptyDetector[SampleRun])
-        return
-
-    assert isinstance(id_coord, str)
-    detector = sample_loki_workflow.compute(EmptyDetector[SampleRun])
-    nums = detector.coords[id_coord].values
     for mask_file, masked_ids in pixel_mask_ids.items():
         loaded_mask = detector.masks[mask_file.name].values
         expected_mask = np.isin(nums, masked_ids)

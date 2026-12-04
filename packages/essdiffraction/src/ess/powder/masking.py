@@ -7,7 +7,6 @@ Masking functions for the powder workflow.
 import scipp as sc
 
 from .types import (
-    MaskIdCoordLocations,
     RunType,
     TofMask,
     TwoThetaMask,
@@ -42,14 +41,3 @@ def apply_masks(
                 out.masks[dim] = mask(coord)
 
     return out
-
-
-def get_mask_id_coord_locs() -> MaskIdCoordLocations:
-    # The powder workflow may pull the pixel masks from a different
-    # source from the default ("detector_number"), so we splice in this
-    # provider for `get_calibrated_detector()` to get the correct
-    # source.
-    return {"detector_number", "detector_id", "spectrum"}
-
-
-providers = (get_mask_id_coord_locs,)

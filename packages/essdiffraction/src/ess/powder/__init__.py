@@ -32,7 +32,6 @@ providers = (
     *correction.providers,
     *filtering.providers,
     *grouping.providers,
-    *masking.providers,
     *workflow.providers,
 )
 

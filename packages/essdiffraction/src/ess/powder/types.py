@@ -203,7 +203,6 @@ class NormalizedDspacing(sciline.Scope[RunType, sc.DataArray], sc.DataArray):
 
 
 PixelMaskFilenames = masking_t.PixelMaskFilenames
-MaskIdCoordLocations = masking_t.MaskIdCoordLocations
 
 
 class RawDataAndMetadata(sciline.Scope[RunType, sc.DataGroup], sc.DataGroup):
