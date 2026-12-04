@@ -195,17 +195,27 @@ class MaskControl(ipw.HBox):
         self._new_mask_widget.reset()
         self.children = self._make_children(include_new_mask=True)
 
+    def _validate_new_mask(self) -> bool:
+        """
+        Validate the input for the new mask editor.
+        Returns True if the new mask is valid, False otherwise.
+        """
+        name = self._new_mask_widget.name.value
+        if not name:
+            return False
+        if not any(check.value for check in self._new_mask_widget.dims.values()):
+            return False
+        if name in self.masks:
+            return False
+        return True
+
     def add_new_mask(self, _) -> None:
         """
         Add a new mask based on the input from the new mask editor.
         """
+        if not self._validate_new_mask():
+            return
         name = self._new_mask_widget.name.value
-        if not name:
-            return
-        if not any(check.value for check in self._new_mask_widget.dims.values()):
-            return
-        if name in self.masks:
-            return
         new_mask = MaskWidget(
             name=name,
             dims=self._new_mask_widget.selected_dims,
