@@ -283,18 +283,8 @@ class ColorControl(ipw.HBox):
         )
 
         super().__init__(
-            [
-                self.label,
-                self._vmin,
-                self._vmax,
-                self.log_button,
-                self.fit_button,
-            ],
-            layout={
-                'border': '1px solid black',
-                'padding': '0px 10px 0px 0px',
-                'background_color': 'lightblue',
-            },
+            [self.label, self._vmin, self._vmax, self.log_button, self.fit_button],
+            layout={'border': '1px solid black', 'padding': '0px 10px 0px 0px'},
         )
 
     def on_limit_change(self, callback: Callable) -> None:
