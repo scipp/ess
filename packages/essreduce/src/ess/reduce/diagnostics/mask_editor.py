@@ -745,23 +745,18 @@ class MaskEditor(ipw.VBox):
         ix = _find_closest(xcoord.values, event.xdata)
         iy = _find_closest(ycoord.values, event.ydata)
 
-        if event.button == 1:
-            masks = [self._masks[self.mask_control.selected]]
-        else:
-            masks = self._masks.values()
-
-        for mask in masks:
-            slices = []
-            mask_dims = mask.dims
-            if xdim in mask_dims:
-                slices.append((xdim, ix))
-            if ydim in mask_dims:
-                slices.append((ydim, iy))
-            slices.extend(
-                [sl.value for dim, sl in self.dim_sliders.items() if dim in mask_dims]
-            )
-            m = _slice_mask(mask, slices)
-            m.values[...] = {1: True, 3: False}[event.button]
+        mask = self._masks[self.mask_control.selected]
+        slices = []
+        mask_dims = mask.dims
+        if xdim in mask_dims:
+            slices.append((xdim, ix))
+        if ydim in mask_dims:
+            slices.append((ydim, iy))
+        slices.extend(
+            [sl.value for dim, sl in self.dim_sliders.items() if dim in mask_dims]
+        )
+        m = _slice_mask(mask, slices)
+        m.values[...] = {1: True, 3: False}[event.button]
 
         self._apply_masks_node.notify_children(message=None)
 
