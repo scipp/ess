@@ -6,6 +6,8 @@ Masking functions for the powder workflow.
 
 import scipp as sc
 
+from ess.reduce.masking import read_pixel_masks
+
 from .types import (
     RunType,
     TofMask,
@@ -41,3 +43,6 @@ def apply_masks(
                 out.masks[dim] = mask(coord)
 
     return out
+
+
+providers = (read_pixel_masks,)
