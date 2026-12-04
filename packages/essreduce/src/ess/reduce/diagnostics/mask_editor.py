@@ -437,34 +437,20 @@ def _add_missing_coordinates(da: sc.DataArray) -> sc.DataArray:
     )
 
 
-def _slice_data(da: sc.DataArray, slices: list[tuple[str, int | None]]) -> sc.DataArray:
+def _chain_slice(
+    data: sc.DataArray | sc.Variable, slices: list[tuple[str, int]]
+) -> sc.DataArray | sc.Variable:
     """
-    Slice a DataArray based on the provided slices and operation.
-    If an index is out of bounds for a dimension, a blank DataArray is created to avoid
-    indexing errors.
+    Slice a DataArray or Variable based on the provided slices.
 
     Parameters
     ----------
-    da:
-        The DataArray to process.
+    data:
+        The data to process.
     slices:
-        A list of tuples, each containing a dimension name and an index or ``None``.
+        A list of tuples, each containing a dimension name and an index.
     """
-    out = da
-    for sl in slices:
-        dim, ind = sl
-        if dim not in out.sizes:
-            continue
-        if ind >= out.sizes[dim]:
-            # Make a blank data array to avoid indexing errors
-            out = sc.full_like(out[dim, 0], value=float("nan"), dtype='float64')
-        else:
-            out = out[dim, ind]
-    return out
-
-
-def _slice_mask(mask: sc.Variable, slices: list[tuple[str, int]]) -> sc.Variable:
-    out = mask
+    out = data
     for s in slices:
         if s[0] in out.dims:
             out = out[s]
@@ -507,12 +493,12 @@ class MaskEditor(ipw.VBox):
         cmap: str = "viridis",
         **kwargs,
     ):
-        """GUI to view and mask detector data.
+        """GUI to view detector data and edit masks.
 
         Parameters
         ----------
         data:
-            DataArray containing detector banks.
+            DataArray containing the detector data.
         horizontal:
             The dimension to place along the horizontal axis.
         vertical:
@@ -577,8 +563,8 @@ class MaskEditor(ipw.VBox):
             masks=self._masks,
         )
         self._slice_node = pp.Node(
-            _slice_data,
-            da=self._apply_masks_node,
+            _chain_slice,
+            data=self._apply_masks_node,
             slices=self._collect_node,
         )
 
@@ -599,7 +585,8 @@ class MaskEditor(ipw.VBox):
 
         self.mask_control = MaskControl(
             masks={name: mask.dims for name, mask in self._masks.items()},
-            dims=self._data.dims,
+            # If the detector_number coordinate exists, use its dims for the masks
+            dims=self._data.coords.get("detector_number", self._data).dims,
             on_add_mask=self._add_new_mask,
             on_remove_mask=self._remove_mask,
         )
@@ -752,7 +739,7 @@ class MaskEditor(ipw.VBox):
         slices.extend(
             [sl.value for dim, sl in self.dim_sliders.items() if dim in mask_dims]
         )
-        m = _slice_mask(mask, slices)
+        m = _chain_slice(mask, slices)
         m.values[...] = {1: True, 3: False}[event.button]
 
         self._apply_masks_node.notify_children(message=None)
