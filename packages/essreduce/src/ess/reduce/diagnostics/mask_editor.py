@@ -13,6 +13,7 @@ import scipp as sc
 from matplotlib import colormaps
 from matplotlib.backend_bases import MouseEvent
 from PIL import Image
+from plopp.core.typing import FigureLike
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
@@ -23,6 +24,9 @@ THIN_BUTTON_STYLE = {'width': '1.23em', 'padding': '0px'}
 
 class MaskWidget(ipw.HBox):
     def __init__(self, name: str, dims: Iterable[str], on_delete: Callable):
+        """
+        Widget representing a single mask with a toggle button and a delete button.
+        """
         self.name = name
         self.dims = dims
         self.button = ipw.ToggleButton(
@@ -41,6 +45,9 @@ class MaskWidget(ipw.HBox):
 
 class EditableMaskWidget(ipw.HBox):
     def __init__(self, dims: Iterable[str]):
+        """
+        Widget for creating a new mask with a name and selectable dimensions.
+        """
         self.name = ipw.Text(value='', layout={'width': '10em'})
         self.dims = {
             dim: ipw.Checkbox(
@@ -69,12 +76,18 @@ class EditableMaskWidget(ipw.HBox):
         )
 
     def reset(self) -> None:
+        """
+        Reset the widget to its initial state.
+        """
         self.name.value = ''
         for check in self.dims.values():
             check.value = False
 
     @property
     def selected_dims(self) -> list[str]:
+        """
+        Return the list of selected dimensions.
+        """
         return [dim for dim, check in self.dims.items() if check.value]
 
 
@@ -118,18 +131,6 @@ class MaskControl(ipw.HBox):
         )
         self.add_new_mask_button.style.button_color = 'lightgreen'
 
-        # self.selector = ipw.Dropdown(
-        #     options=["", *masks],
-        #     value="",
-        #     description='Edit mask:',
-        #     layout={'width': '200px'},
-        # )
-        self.clear_button = ipw.Button(
-            icon='trash',
-            tooltip='Remove all currently visible masks',
-            layout=BUTTON_STYLE,
-            disabled=True,
-        )
         self.filename_input = ipw.Text(value='', layout={"width": "150px"})
         self.save_button = ipw.Button(
             icon='save', tooltip='Save masks', layout=BUTTON_STYLE, disabled=True
@@ -162,6 +163,10 @@ class MaskControl(ipw.HBox):
         ]
 
     def sync(self, change: dict) -> None:
+        """
+        Synchronize the state of the mask buttons, ensuring only one mask is selected
+        at a time.
+        """
         if not change["new"]:
             return
         mask_toggled = change["owner"].description
@@ -170,17 +175,14 @@ class MaskControl(ipw.HBox):
                 self.masks[name].button.value = False
 
     @property
-    def selected(self) -> str:
+    def selected(self) -> str | None:
+        """
+        Return the name of the currently selected mask, or None if no mask is selected.
+        """
         for name, widget in self.masks.items():
             if widget.button.value:
                 return name
         return None
-
-    # def on_clear(self, callback: callable) -> None:
-    #     """
-    #     Register a callback to be called when the clear button is clicked.
-    #     """
-    #     self.clear_button.on_click(callback)
 
     def on_save(self, callback: callable) -> None:
         """
@@ -188,11 +190,17 @@ class MaskControl(ipw.HBox):
         """
         self.save_button.on_click(callback)
 
-    def open_new_mask(self, owner) -> None:
+    def open_new_mask(self, _) -> None:
+        """
+        Open the new mask editor, allowing the user to create a new mask.
+        """
         self._new_mask_widget.reset()
         self.children = self._make_children(include_new_mask=True)
 
-    def add_new_mask(self, owner) -> None:
+    def add_new_mask(self, _) -> None:
+        """
+        Add a new mask based on the input from the new mask editor.
+        """
         name = self._new_mask_widget.name.value
         if not name:
             return
@@ -212,10 +220,16 @@ class MaskControl(ipw.HBox):
         # Select the newly added mask
         new_mask.button.value = True
 
-    def cancel_new_mask(self, owner) -> None:
+    def cancel_new_mask(self, _) -> None:
+        """
+        Cancel the creation of a new mask and revert to the main mask editor view.
+        """
         self.children = self._make_children()
 
-    def remove_mask(self, owner, mask_name) -> None:
+    def remove_mask(self, _, mask_name: str) -> None:
+        """
+        Remove an existing mask by its name.
+        """
         self.masks[mask_name].button.unobserve(self.sync, names='value')
         del self.masks[mask_name]
         self.children = self._make_children()
@@ -267,6 +281,7 @@ class ColorControl(ipw.HBox):
             height=20,
             layout={"padding": "0px 5px 0px 0px"},
         )
+
         super().__init__(
             [
                 self.label,
@@ -303,25 +318,37 @@ class ColorControl(ipw.HBox):
 
     @property
     def vmin(self) -> float | None:
+        """
+        Get the current minimum value of the color scale.
+        """
         try:
             return float(self._vmin.value)
         except ValueError:
             return None
 
     @vmin.setter
-    def vmin(self, value: float) -> None:
+    def vmin(self, value: float | None) -> None:
+        """
+        Set the minimum value of the color scale.
+        """
         if value is not None:
             self._vmin.value = str(value)
 
     @property
     def vmax(self) -> float | None:
+        """
+        Get the current maximum value of the color scale.
+        """
         try:
             return float(self._vmax.value)
         except ValueError:
             return None
 
     @vmax.setter
-    def vmax(self, value: float) -> None:
+    def vmax(self, value: float | None) -> None:
+        """
+        Set the maximum value of the color scale.
+        """
         if value is not None:
             self._vmax.value = str(value)
 
@@ -330,8 +357,7 @@ class DimSlider(ipw.HBox, ipw.ValueWidget):
     def __init__(self, sizes: dict[str, int], dim: str):
         """
         The DimSlider widget is used to control at which index to slice a particular
-        dimension of a data array. In addition, it provides an option to sum over the
-        dimension instead of selecting a specific index.
+        dimension of a data array.
 
         Parameters
         ----------
@@ -387,13 +413,16 @@ class DimSlider(ipw.HBox, ipw.ValueWidget):
         )
 
     @property
-    def dim(self):
+    def dim(self) -> str:
+        """
+        Get the dimension this slider controls.
+        """
         return self._dim
 
-    def _on_subwidget_change(self, _=None):
+    def _on_subwidget_change(self, _=None) -> None:
         self.value = (self.dim, self.slider.value)
 
-    def _update_navigation_status(self, _=None):
+    def _update_navigation_status(self, _=None) -> None:
         self.prev.disabled = self.slider.value <= self.slider.min
         self.next.disabled = self.slider.value >= self.slider.max
 
@@ -443,20 +472,6 @@ def _slice_data(da: sc.DataArray, slices: list[tuple[str, int | None]]) -> sc.Da
     return out
 
 
-def _apply_masks(da: sc.DataArray, masks: dict[str, sc.Variable]) -> sc.DataArray:
-    return da.assign_masks(masks)
-
-
-# def _box_of_sliders(sliders: list[DimSlider]) -> ipw.HBox:
-#     return ipw.HBox(
-#         [
-#             widget
-#             for dslider in sliders
-#             for widget in (dslider, ipw.HTML('<div style="width: 20px;"></div>'))
-#         ]
-#     )
-
-
 def _find_closest(a: np.ndarray, x: float) -> int:
     i = np.searchsorted(a, x)
     if i == 0:
@@ -474,7 +489,9 @@ def _slice_mask(mask: sc.Variable, slices: list[tuple[str, int]]) -> sc.Variable
     return out
 
 
-def _find_limits(fig, scale) -> tuple[float, float]:
+def _find_limits(
+    fig: FigureLike, scale: Literal["linear", "log"]
+) -> tuple[float, float]:
     (a,) = fig.view.artists.values()
     bounds = axis_bounds(keys=('cmin', 'cmax'), x=a.data, scale=scale)
     return bounds["cmin"], bounds["cmax"]
@@ -499,7 +516,7 @@ class MaskEditor(ipw.VBox):
         cmap: str = "viridis",
         **kwargs,
     ):
-        """GUI to view and mask detector banks.
+        """GUI to view and mask detector data.
 
         Parameters
         ----------
@@ -510,7 +527,11 @@ class MaskEditor(ipw.VBox):
         vertical:
             The dimension to place along the vertical axis.
         instrument:
-            Name of the instrument.
+            Name of the instrument. This is required to identify the instrument when
+            saving the masks to a NeXus file.
+        detector_name:
+            Name of the detector. This is required to identify the detector when saving
+            the masks to a NeXus file.
         figsize:
             Size of the figures in inches (width, height).
         norm:
@@ -526,6 +547,8 @@ class MaskEditor(ipw.VBox):
             Minimum value for the color scale.
         cmax:
             Maximum value for the color scale.
+        cmap:
+            Colormap to use for the image.
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
@@ -558,7 +581,9 @@ class MaskEditor(ipw.VBox):
             *[pp.widget_node(slider) for slider in self.dim_sliders.values()],
         )
         self.apply_masks_node = pp.Node(
-            _apply_masks, da=self.input_node, masks=self.masks
+            lambda da, masks: da.assign_masks(masks),
+            da=self.input_node,
+            masks=self.masks,
         )
         self.slice_node = pp.Node(
             _slice_data,
@@ -585,16 +610,8 @@ class MaskEditor(ipw.VBox):
             **kwargs,
         }
         self.fig = pp.imagefigure(
-            self.slice_node,
-            cbar=True,
-            cmap=cmap,
-            # Need to make some horizontal space for the toolbar
-            # figsize=(0.96 * figsize[0], figsize[1]),
-            figsize=figsize,
-            **_kwargs,
+            self.slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
         )
-
-        # children = , self.fig]
 
         self.mask_control = MaskControl(
             masks={name: mask.dims for name, mask in self.masks.items()},
@@ -602,7 +619,6 @@ class MaskEditor(ipw.VBox):
             on_add_mask=self.add_new_mask,
             on_remove_mask=self.remove_mask,
         )
-        # self.mask_control.on_clear(self.clear_masks)
         self.mask_control.on_save(self.save_masks)
         self.fig.fig.canvas.mpl_connect('button_press_event', self.toggle_mask)
 
@@ -620,7 +636,6 @@ class MaskEditor(ipw.VBox):
         self.color_control.vmin = vmin or cmin or color_min
         self.color_control.vmax = vmax or cmax or color_max
 
-        # top_controls = [self.mask_control or ipw.Label(value=""), self.color_control]
         fig_box = ipw.VBox([self.fig])
 
         list_of_sliders = list(self.dim_sliders.values())
@@ -631,7 +646,6 @@ class MaskEditor(ipw.VBox):
         ]
         if len(list_of_sliders) > 2:
             box_children.extend(list_of_sliders[2:])
-
         sliders_and_color_box = ipw.GridBox(
             children=box_children,
             layout={
@@ -656,21 +670,28 @@ class MaskEditor(ipw.VBox):
         """
         Toggle the colormapper normalization between logarithmic and linear.
         """
-        self.sync_color_range()
+        self.set_color_range()
         self.update_colormapper_norm()
 
-    def update_view(self):
+    def update_view(self) -> None:
+        """
+        Update the view by autoscaling the colormapper and redrawing the figure.
+        """
         self.fig.view.colormapper.autoscale()
         self.fig.canvas.draw()
 
     def update_color_range(self, _) -> None:
-        self.sync_color_range()
+        """
+        Update the color range (vmin and vmax) based on the values in the color control
+        widgets.
+        """
+        self.set_color_range()
         self.update_view()
 
-    def sync_color_range(self) -> None:
+    def set_color_range(self) -> None:
         """
-        Update the color range (vmin and vmax) for all current figures based on the
-        values in the color control widgets.
+        Set the color range (vmin and vmax) with sensible limits, taking the
+        normalization scale into account.
         """
         bounds = {"cmin": self.color_control.vmin, "cmax": self.color_control.vmax}
         if self.color_control.log_button.value:
@@ -678,8 +699,6 @@ class MaskEditor(ipw.VBox):
                 if (bound is not None) and (bound <= 0):
                     bounds[key] = None
 
-        # figs = self.current_figs
-        # for f in figs:
         for bound, new in bounds.items():
             if new is None:
                 getattr(self.fig.view.colormapper, f"_{bound}").pop('user', None)
@@ -688,7 +707,7 @@ class MaskEditor(ipw.VBox):
 
     def fit_cmap_range(self, _=None) -> None:
         """
-        Fit the color map range (vmin and vmax) to the data for all current figures.
+        Fit the color map range (vmin and vmax) to the data.
         """
         vmin, vmax = _find_limits(
             self.fig, scale="log" if self.color_control.log_button.value else "linear"
@@ -759,12 +778,18 @@ class MaskEditor(ipw.VBox):
         self.apply_masks_node.notify_children(message=None)
 
     def add_new_mask(self, name: str, dims: Iterable[str]) -> None:
+        """
+        Add a new empty mask to the dict of masks with the given name and dimensions.
+        """
         new_mask = sc.zeros(
             sizes={dim: self.data.sizes[dim] for dim in dims}, dtype=bool
         )
         self.masks[name] = new_mask
 
     def remove_mask(self, name: str) -> None:
+        """
+        Remove the mask with the given name from the dict of masks.
+        """
         del self.masks[name]
         self.apply_masks_node.notify_children(message=None)
 
@@ -775,11 +800,9 @@ class MaskEditor(ipw.VBox):
         in principle never happen because the save button should be disabled when no
         filename is provided.
         """
-
         filename = self.mask_control.filename_input.value
         if not filename:
             return
-
         write_pixel_masks(
             filename, {self._detector_name: self.masks}, instrument=self._instrument
         )
