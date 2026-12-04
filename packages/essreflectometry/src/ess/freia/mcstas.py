@@ -436,6 +436,12 @@ def mcstas_detector_geometry(
 
     Works with Mantid pixel maps or banana histogram axes without reading events
     or intensities. The selected component's name and axes are read from metadata.
+
+    Notes
+    -----
+    Unlike :func:`ess.reduce.nexus.workflow.get_calibrated_detector`,
+    this provider does not incorporate instrument pixel-mask info
+    because it merely loads simulated data.
     """
     with _open_mcstas(filename) as data:
         return EmptyDetector[RunType](_detector_geometry(data, detector_name))
