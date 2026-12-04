@@ -554,31 +554,31 @@ class MaskEditor(ipw.VBox):
             dim for dim in data.dims if dim not in (self._horizontal, self._vertical)
         ]
 
-        self.data = _add_missing_coordinates(
+        self._data = _add_missing_coordinates(
             data.transpose([self._vertical, self._horizontal, *other_dims])
         )
 
-        self.input_node = pp.Node(self.data.drop_masks(self.data.masks))
-        self.masks = {
-            key: mask.copy(deep=True) for key, mask in self.data.masks.items()
+        self._input_node = pp.Node(self._data.drop_masks(self._data.masks))
+        self._masks = {
+            key: mask.copy(deep=True) for key, mask in self._data.masks.items()
         }
 
         self.dim_sliders = {
-            dim: DimSlider(sizes=self.data.sizes, dim=dim) for dim in other_dims
+            dim: DimSlider(sizes=self._data.sizes, dim=dim) for dim in other_dims
         }
-        self.collect_node = pp.Node(
+        self._collect_node = pp.Node(
             lambda *args: args,
             *[pp.widget_node(slider) for slider in self.dim_sliders.values()],
         )
-        self.apply_masks_node = pp.Node(
+        self._apply_masks_node = pp.Node(
             lambda da, masks: da.assign_masks(masks),
-            da=self.input_node,
-            masks=self.masks,
+            da=self._input_node,
+            masks=self._masks,
         )
-        self.slice_node = pp.Node(
+        self._slice_node = pp.Node(
             _slice_data,
-            da=self.apply_masks_node,
-            slices=self.collect_node,
+            da=self._apply_masks_node,
+            slices=self._collect_node,
         )
 
         if None not in (logc, norm):
@@ -600,22 +600,22 @@ class MaskEditor(ipw.VBox):
             **kwargs,
         }
         self.fig = pp.imagefigure(
-            self.slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
+            self._slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
         )
 
         self.mask_control = MaskControl(
-            masks={name: mask.dims for name, mask in self.masks.items()},
-            dims=self.data.dims,
-            on_add_mask=self.add_new_mask,
-            on_remove_mask=self.remove_mask,
+            masks={name: mask.dims for name, mask in self._masks.items()},
+            dims=self._data.dims,
+            on_add_mask=self._add_new_mask,
+            on_remove_mask=self._remove_mask,
         )
-        self.mask_control.on_save(self.save_masks)
-        self.fig.fig.canvas.mpl_connect('button_press_event', self.toggle_mask)
+        self.mask_control.on_save(self._save_masks)
+        self.fig.fig.canvas.mpl_connect('button_press_event', self._toggle_mask)
 
         self.color_control = ColorControl(log=log_norm, cmap=cmap)
-        self.color_control.on_limit_change(self.update_color_range)
-        self.color_control.on_log_toggle(self.toggle_log)
-        self.color_control.on_fit_click(self.fit_cmap_range)
+        self.color_control.on_limit_change(self._update_color_range)
+        self.color_control.on_log_toggle(self._toggle_log)
+        self.color_control.on_fit_click(self._fit_cmap_range)
         color_min, color_max = _find_limits(
             self.fig, scale="log" if log_norm else "linear"
         )
@@ -625,8 +625,6 @@ class MaskEditor(ipw.VBox):
             raise ValueError("Cannot specify both 'vmax' and 'cmax'.")
         self.color_control.vmin = vmin or cmin or color_min
         self.color_control.vmax = vmax or cmax or color_max
-
-        fig_box = ipw.VBox([self.fig])
 
         list_of_sliders = list(self.dim_sliders.values())
         box_children = [
@@ -646,9 +644,9 @@ class MaskEditor(ipw.VBox):
             },
         )
 
-        super().__init__([self.mask_control, sliders_and_color_box, fig_box])
+        super().__init__([self.mask_control, sliders_and_color_box, self.fig])
 
-    def update_colormapper_norm(self) -> None:
+    def _update_colormapper_norm(self) -> None:
         """
         Update the colormapper normalization (logarithmic or linear).
         """
@@ -656,29 +654,29 @@ class MaskEditor(ipw.VBox):
             "log" if self.color_control.log_button.value else "linear"
         )
 
-    def toggle_log(self, _: dict) -> None:
+    def _toggle_log(self, _: dict) -> None:
         """
         Toggle the colormapper normalization between logarithmic and linear.
         """
-        self.set_color_range()
-        self.update_colormapper_norm()
+        self._set_color_range()
+        self._update_colormapper_norm()
 
-    def update_view(self) -> None:
+    def _update_view(self) -> None:
         """
         Update the view by autoscaling the colormapper and redrawing the figure.
         """
         self.fig.view.colormapper.autoscale()
         self.fig.canvas.draw()
 
-    def update_color_range(self, _) -> None:
+    def _update_color_range(self, _) -> None:
         """
         Update the color range (vmin and vmax) based on the values in the color control
         widgets.
         """
-        self.set_color_range()
-        self.update_view()
+        self._set_color_range()
+        self._update_view()
 
-    def set_color_range(self) -> None:
+    def _set_color_range(self) -> None:
         """
         Set the color range (vmin and vmax) with sensible limits, taking the
         normalization scale into account.
@@ -695,7 +693,7 @@ class MaskEditor(ipw.VBox):
             else:
                 setattr(self.fig.view.colormapper, bound, new)
 
-    def fit_cmap_range(self, _=None) -> None:
+    def _fit_cmap_range(self, _=None) -> None:
         """
         Fit the color map range (vmin and vmax) to the data.
         """
@@ -713,9 +711,9 @@ class MaskEditor(ipw.VBox):
         else:
             self.color_control.vmin = vmin
             self.color_control.vmax = vmax
-        self.update_view()
+        self._update_view()
 
-    def toggle_mask(self, event: MouseEvent) -> None:
+    def _toggle_mask(self, event: MouseEvent) -> None:
         """
         Toggle a mask at the current mouse position based on the selected masking mode.
         """
@@ -738,19 +736,19 @@ class MaskEditor(ipw.VBox):
         ydim, xdim = self._vertical, self._horizontal
 
         # Find the closest coordinate index to the x, y event coords
-        xcoord = self.data.coords[xdim]
-        if self.data.coords.is_edges(xdim):
+        xcoord = self._data.coords[xdim]
+        if self._data.coords.is_edges(xdim):
             xcoord = sc.midpoints(xcoord, dim=xdim)
-        ycoord = self.data.coords[ydim]
-        if self.data.coords.is_edges(ydim):
+        ycoord = self._data.coords[ydim]
+        if self._data.coords.is_edges(ydim):
             ycoord = sc.midpoints(ycoord, dim=ydim)
         ix = _find_closest(xcoord.values, event.xdata)
         iy = _find_closest(ycoord.values, event.ydata)
 
         if event.button == 1:
-            masks = [self.masks[self.mask_control.selected]]
+            masks = [self._masks[self.mask_control.selected]]
         else:
-            masks = self.masks.values()
+            masks = self._masks.values()
 
         for mask in masks:
             slices = []
@@ -765,25 +763,25 @@ class MaskEditor(ipw.VBox):
             m = _slice_mask(mask, slices)
             m.values[...] = {1: True, 3: False}[event.button]
 
-        self.apply_masks_node.notify_children(message=None)
+        self._apply_masks_node.notify_children(message=None)
 
-    def add_new_mask(self, name: str, dims: Iterable[str]) -> None:
+    def _add_new_mask(self, name: str, dims: Iterable[str]) -> None:
         """
         Add a new empty mask to the dict of masks with the given name and dimensions.
         """
         new_mask = sc.zeros(
-            sizes={dim: self.data.sizes[dim] for dim in dims}, dtype=bool
+            sizes={dim: self._data.sizes[dim] for dim in dims}, dtype=bool
         )
-        self.masks[name] = new_mask
+        self._masks[name] = new_mask
 
-    def remove_mask(self, name: str) -> None:
+    def _remove_mask(self, name: str) -> None:
         """
         Remove the mask with the given name from the dict of masks.
         """
-        del self.masks[name]
-        self.apply_masks_node.notify_children(message=None)
+        del self._masks[name]
+        self._apply_masks_node.notify_children(message=None)
 
-    def save_masks(self, _) -> None:
+    def _save_masks(self, _) -> None:
         """
         Save the current masks to an HDF5 file specified by the filename input.
         If no filename is provided, the method will return without saving. This should
@@ -794,5 +792,19 @@ class MaskEditor(ipw.VBox):
         if not filename:
             return
         write_pixel_masks(
-            filename, {self._detector_name: self.masks}, instrument=self._instrument
+            filename, {self._detector_name: self._masks}, instrument=self._instrument
         )
+
+    @property
+    def masked_data(self) -> sc.DataArray:
+        """
+        Get the data array with the current masks applied.
+        """
+        return self._data.copy(deep=True).assign_masks(self.masks)
+
+    @property
+    def masks(self) -> dict[str, sc.DataArray]:
+        """
+        Get a copy of the current masks.
+        """
+        return {name: mask.copy(deep=True) for name, mask in self._masks.items()}
