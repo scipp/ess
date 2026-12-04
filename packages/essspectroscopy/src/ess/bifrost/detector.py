@@ -3,7 +3,7 @@
 
 """Detector handling for BIFROST."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 
 import numpy as np
 import scipp as sc
@@ -18,6 +18,7 @@ from ess.spectroscopy.types import (
     NeXusMultiComponent,
     NeXusMultiTransformation,
     NeXusTransformation,
+    PixelMasks,
     PrimarySpecCoordTransformGraph,
     RunType,
     SecondarySpecCoordTransformGraph,
@@ -92,6 +93,7 @@ def get_calibrated_detector_bifrost(
     secondary_graph: SecondarySpecCoordTransformGraph[RunType],
     transforms: NeXusMultiTransformation[snx.NXdetector, RunType],
     offset: DetectorPositionOffset[RunType],
+    pixel_masks: PixelMasks,
 ) -> EmptyDetector[RunType]:
     """Extract the data array corresponding to a detector's signal field.
 
@@ -118,6 +120,8 @@ def get_calibrated_detector_bifrost(
         NeXus transformations for the detectors.
     offset:
         Offset to add to the detector position.
+    pixel_masks:
+        Pixel masks of the instrument.
 
     Returns
     -------
@@ -131,6 +135,8 @@ def get_calibrated_detector_bifrost(
             detector_components[detector_name],
             transform=transforms.value[detector_name],
             offset=offset,
+            detector_name=detector_name,
+            pixel_masks=pixel_masks,
         )
         da = da.rename(dim_0='tube', dim_1='length')
 
@@ -143,7 +149,7 @@ def get_calibrated_detector_bifrost(
 
     entries.sort(key=lambda t: t[:2])  # sort by (arc, channel)
     arcs, channels, dets, analyzer_params = zip(*entries, strict=True)
-    detector = sc.concat(dets, dim='triplet')
+    detector = sc.concat(_unify_mask_names(dets), dim='triplet')
     if len(dets) == 1:
         # concat does not introduce a 'triplet' dim when there is only 1 detector.
         # But downstream code requires these coords to have that dim.
@@ -164,6 +170,23 @@ def get_calibrated_detector_bifrost(
         ),
     )
     return _fold_detector_to_arc_and_channel(detector, arcs, channels)
+
+
+def _unify_mask_names(
+    arrays: Collection[sc.DataArray],
+) -> list[sc.DataArray]:
+    """For each of the ``arrays``, insert ``.masks`` entries so that all
+    arrays have masks of the same names (and are thus ready for
+    :func:`sc.concat`).
+    """
+    all_masks = set().union(*(da.masks for da in arrays))
+    result: list[sc.DataArray] = []
+    for da in arrays:
+        if missing := all_masks.difference(da.masks):
+            dummy = sc.zeros_like(da, dtype=bool)  # All false
+            da = da.assign_masks(dict.fromkeys(missing, dummy))
+        result.append(da)
+    return result
 
 
 def _fold_detector_to_arc_and_channel(
@@ -219,6 +242,8 @@ def get_single_calibrated_detector_bifrost(
     *,
     transform: NeXusTransformation[snx.NXdetector, RunType],
     offset: DetectorPositionOffset[RunType],
+    detector_name: str,
+    pixel_masks: PixelMasks,
 ) -> sc.DataArray:
     """Extract the data array corresponding to a detector's signal field.
 
@@ -234,6 +259,10 @@ def get_single_calibrated_detector_bifrost(
         Transformation that determines the detector position.
     offset:
         Offset to add to the detector position.
+    detector_name:
+        Name of the detector.
+    pixel_masks:
+        Pixel masks of the instrument.
 
     Returns
     -------
@@ -241,6 +270,7 @@ def get_single_calibrated_detector_bifrost(
         Detector with geometry coordinates.
     """
 
+    from ess.reduce.masking import to_detector_masks
     from ess.reduce.nexus import compute_detector_position, extract_signal_data_array
 
     da = extract_signal_data_array(detector)
@@ -249,7 +279,11 @@ def get_single_calibrated_detector_bifrost(
     # transformation chain is the handle. compute_detector_position requires the
     # argument, so pin it to zero here.
     position = compute_detector_position(da, transform=transform, offset=offset)
-    return _assign_detector_position(da, position)
+    da = _assign_detector_position(da, position)
+    # Calculate and assign the detector masks (see analogous code in
+    # `ess.reduce.nexus.workflow.get_calibrated_detector()`)
+    masks = to_detector_masks(pixel_masks, da, bank=detector_name)
+    return da.assign_masks(masks)
 
 
 def _assign_detector_position(

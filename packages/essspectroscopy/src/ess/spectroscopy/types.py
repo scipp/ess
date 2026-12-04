@@ -9,6 +9,7 @@ import sciline
 import scipp as sc
 
 from ess.reduce import unwrap
+from ess.reduce.masking import PixelMasks  # noqa: F401
 from ess.reduce.nexus import types as reduce_t
 from ess.reduce.uncertainty import UncertaintyBroadcastMode as _UncertaintyBroadcastMode
 
