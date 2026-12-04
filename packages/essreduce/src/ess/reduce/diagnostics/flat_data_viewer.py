@@ -13,6 +13,8 @@ import plopp as pp
 import scipp as sc
 from plopp.core.utils import coord_as_bin_edges, scalar_to_string
 
+from .utils import find_bin_index
+
 
 class FlatDataViewer(ipw.VBox):
     """A viewer that flattens and slices all dimensions to get a 2D plot."""
@@ -232,8 +234,8 @@ def _coord_formatter(
     def format_coord(x: float, y: float) -> str:
         """Show the indices of all flattened dims and the value under the cursor."""
         data = plotted_node()
-        i = _bin_index(data.coords[horizontal_dim], n_horizontal, x)
-        j = _bin_index(data.coords[vertical_dim], n_vertical, y)
+        i = find_bin_index(data.coords[horizontal_dim], n_horizontal, x)
+        j = find_bin_index(data.coords[vertical_dim], n_vertical, y)
         if i is None or j is None:
             return ""
 
@@ -253,27 +255,6 @@ def _coord_formatter(
         return f"{{{formatted_coords}}}: {value}"
 
     return format_coord
-
-
-def _bin_index(coord: sc.Variable, size: int, pos: float) -> int | None:
-    """Return the index of the bin containing ``pos`` or ``None`` if out of range."""
-    edges = np.asarray(coord.values, dtype=float)
-    if len(edges) == size:
-        edges = _centers_to_edges(edges)
-    descending = edges[0] > edges[-1]
-    if descending:
-        edges = edges[::-1]
-    index = int(np.searchsorted(edges, pos, side="right")) - 1
-    if not 0 <= index < size:
-        return None
-    return size - 1 - index if descending else index
-
-
-def _centers_to_edges(centers: np.ndarray) -> np.ndarray:
-    if len(centers) == 1:
-        return np.array([centers[0] - 0.5, centers[0] + 0.5])
-    mid = (centers[1:] + centers[:-1]) / 2
-    return np.concatenate([[2 * centers[0] - mid[0]], mid, [2 * centers[-1] - mid[-1]]])
 
 
 def _unwrap_flat_index(index: int, sizes: dict[str, int]) -> dict[str, int]:

@@ -4,7 +4,7 @@
 from collections.abc import Callable, Iterable
 from functools import partial
 from io import BytesIO
-from typing import Literal
+from typing import Any, Literal
 
 import ipywidgets as ipw
 import numpy as np
@@ -17,6 +17,7 @@ from plopp.core.typing import FigureLike
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
+from .utils import find_bin_index
 
 BUTTON_STYLE = {"width": "3.0em"}
 THIN_BUTTON_STYLE = {'width': '1.23em', 'padding': '0px'}
@@ -462,15 +463,6 @@ def _slice_data(da: sc.DataArray, slices: list[tuple[str, int | None]]) -> sc.Da
     return out
 
 
-def _find_closest(a: np.ndarray, x: float) -> int:
-    i = np.searchsorted(a, x)
-    if i == 0:
-        return 0
-    if i == len(a):
-        return len(a) - 1
-    return i - 1 if abs(a[i - 1] - x) <= abs(a[i] - x) else i
-
-
 def _slice_mask(mask: sc.Variable, slices: list[tuple[str, int]]) -> sc.Variable:
     out = mask
     for s in slices:
@@ -485,6 +477,15 @@ def _find_limits(
     (a,) = fig.view.artists.values()
     bounds = axis_bounds(keys=('cmin', 'cmax'), x=a.data, scale=scale)
     return bounds["cmin"], bounds["cmax"]
+
+
+def _get_not_none(args: dict[str, Any], default: Any) -> Any:
+    not_none = [k for k, v in args.items() if v is not None]
+    if len(not_none) > 1:
+        raise ValueError(f"Cannot specify both {not_none[0]} and {not_none[1]}")
+    if not_none:
+        return args[not_none[0]]
+    return default
 
 
 class MaskEditor(ipw.VBox):
@@ -581,15 +582,8 @@ class MaskEditor(ipw.VBox):
             slices=self._collect_node,
         )
 
-        if None not in (logc, norm):
-            raise ValueError("Only one of 'logc' and 'norm' can be specified.")
-        log_norm = {
-            None: False,
-            True: True,
-            False: False,
-            "log": True,
-            "linear": False,
-        }[logc or norm]
+        log_norm = _get_not_none({"logc": logc, "norm": norm}, False)
+        log_norm = {"log": True, "linear": False}.get(log_norm, log_norm)
         _kwargs = {
             **{
                 "hide_log_buttons": True,
@@ -619,12 +613,15 @@ class MaskEditor(ipw.VBox):
         color_min, color_max = _find_limits(
             self.fig, scale="log" if log_norm else "linear"
         )
-        if (vmin is not None) and (cmin is not None):
-            raise ValueError("Cannot specify both 'vmin' and 'cmin'.")
-        if (vmax is not None) and (cmax is not None):
-            raise ValueError("Cannot specify both 'vmax' and 'cmax'.")
-        self.color_control.vmin = vmin or cmin or color_min
-        self.color_control.vmax = vmax or cmax or color_max
+        # if (vmin is not None) and (cmin is not None):
+        #     raise ValueError("Cannot specify both 'vmin' and 'cmin'.")
+        # if (vmax is not None) and (cmax is not None):
+        #     raise ValueError("Cannot specify both 'vmax' and 'cmax'.")
+        # if
+        # self.color_control.vmin = vmin or cmin or color_min
+        # self.color_control.vmax = vmax or cmax or color_max
+        self.color_control.vmin = _get_not_none({"vmin": vmin, "cmin": cmin}, color_min)
+        self.color_control.vmax = _get_not_none({"vmax": vmax, "cmax": cmax}, color_max)
 
         list_of_sliders = list(self.dim_sliders.values())
         box_children = [
@@ -742,8 +739,8 @@ class MaskEditor(ipw.VBox):
         ycoord = self._data.coords[ydim]
         if self._data.coords.is_edges(ydim):
             ycoord = sc.midpoints(ycoord, dim=ydim)
-        ix = _find_closest(xcoord.values, event.xdata)
-        iy = _find_closest(ycoord.values, event.ydata)
+        ix = find_bin_index(xcoord, size=self._data.sizes[xdim], pos=event.xdata)
+        iy = find_bin_index(ycoord, size=self._data.sizes[ydim], pos=event.ydata)
 
         mask = self._masks[self.mask_control.selected]
         slices = []

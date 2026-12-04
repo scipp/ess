@@ -26,7 +26,9 @@ def widget_backend():
         plt.switch_backend(previous_backend)
 
 
-def make_data(*, masks=None) -> sc.DataArray:
+def make_data(*, masks=None, edges=False) -> sc.DataArray:
+    x = [0.0, 2.0, 4.0, 6.0] if edges else [0.0, 2.0, 4.0]
+    y = [10.0, 20.0, 30.0] if edges else [10.0, 20.0]
     return sc.DataArray(
         sc.array(
             dims=["y", "x", "frame"],
@@ -34,8 +36,8 @@ def make_data(*, masks=None) -> sc.DataArray:
             unit="counts",
         ),
         coords={
-            "x": sc.array(dims=["x"], values=[0.0, 2.0, 4.0], unit="m"),
-            "y": sc.array(dims=["y"], values=[10.0, 20.0], unit="m"),
+            "x": sc.array(dims=["x"], values=x, unit="m"),
+            "y": sc.array(dims=["y"], values=y, unit="m"),
             "frame": sc.array(dims=["frame"], values=[0, 1]),
         },
         masks=masks or {},
@@ -53,8 +55,9 @@ def make_editor(data=None) -> MaskEditor:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_editor_updates_slice() -> None:
-    editor = make_editor()
+@pytest.mark.parametrize("edges", [False, True])
+def test_editor_updates_slice(edges) -> None:
+    editor = make_editor(make_data(edges=edges))
 
     assert editor.slice_node().dims == ("y", "x")
     np.testing.assert_array_equal(editor.slice_node().values, [[0, 2, 4], [6, 8, 10]])
@@ -99,8 +102,9 @@ def test_editor_rejects_conflicting_log_options() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_mask_control_adds_mask() -> None:
-    editor = make_editor()
+@pytest.mark.parametrize("edges", [False, True])
+def test_mask_control_adds_mask(edges) -> None:
+    editor = make_editor(make_data(edges=edges))
     control = editor.mask_control
 
     control.open_new_mask(None)
@@ -114,9 +118,10 @@ def test_mask_control_adds_mask() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_mask_control_removes_mask() -> None:
+@pytest.mark.parametrize("edges", [False, True])
+def test_mask_control_removes_mask(edges) -> None:
     mask = sc.zeros(sizes={"x": 3}, dtype="bool")
-    editor = make_editor(make_data(masks={"bad_pixels": mask}))
+    editor = make_editor(make_data(masks={"bad_pixels": mask}, edges=edges))
     control = editor.mask_control
 
     control.remove_mask(None, "bad_pixels")
@@ -176,12 +181,13 @@ def test_mask_control_selects_only_one_mask() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_left_click_sets_nearest_pixel_in_selected_mask_only() -> None:
+@pytest.mark.parametrize("edges", [False, True])
+def test_left_click_sets_nearest_pixel_in_selected_mask_only(edges) -> None:
     masks = {
         "first": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
         "second": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
     }
-    editor = make_editor(make_data(masks=masks))
+    editor = make_editor(make_data(masks=masks, edges=edges))
     editor.mask_control.masks["second"].button.value = True
 
     event = SimpleNamespace(
@@ -197,12 +203,13 @@ def test_left_click_sets_nearest_pixel_in_selected_mask_only() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_right_click_clears_all_masks_at_current_slice() -> None:
+@pytest.mark.parametrize("edges", [False, True])
+def test_right_click_clears_mask_at_current_slice(edges) -> None:
     masks = {
         "first": sc.ones(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
         "second": sc.ones(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
     }
-    editor = make_editor(make_data(masks=masks))
+    editor = make_editor(make_data(masks=masks, edges=edges))
     editor.mask_control.masks["first"].button.value = True
 
     editor.toggle_mask(
