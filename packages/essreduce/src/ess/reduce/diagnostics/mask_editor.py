@@ -134,14 +134,12 @@ class MaskControl(ipw.HBox):
 
         self.filename_input = ipw.Text(value='', layout={"width": "150px"})
         self.save_button = ipw.Button(
-            icon='save', tooltip='Save masks', layout=BUTTON_STYLE, disabled=True
+            description="",
+            icon='save',
+            disabled=True,
+            tooltip="Enter a filename to save",
         )
-        self.filename_input.observe(
-            lambda change: setattr(
-                self.save_button, 'disabled', not bool(change['new'])
-            ),
-            names='value',
-        )
+        self.filename_input.observe(self._set_save_button_state, names='value')
 
         self.add_new_mask_button.on_click(self.open_new_mask)
         self._new_mask_widget = EditableMaskWidget(dims=self.dims)
@@ -149,7 +147,6 @@ class MaskControl(ipw.HBox):
         self._new_mask_widget.cancel.on_click(self.cancel_new_mask)
 
         self.main_label = ipw.HTML(value="Masks: &nbsp;")
-        self.save_label = ipw.HTML(value="&nbsp;&nbsp; Save to file: &nbsp;")
 
         super().__init__(self._make_children())
 
@@ -158,7 +155,7 @@ class MaskControl(ipw.HBox):
             self.main_label,
             *self.masks.values(),
             self._new_mask_widget if include_new_mask else self.add_new_mask_button,
-            self.save_label,
+            ipw.HTML(value="&nbsp;&nbsp;"),
             self.filename_input,
             self.save_button,
         ]
@@ -220,6 +217,7 @@ class MaskControl(ipw.HBox):
         self.on_add_mask(name=new_mask.name, dims=new_mask.dims)
         # Select the newly added mask
         new_mask.button.value = True
+        self.set_status("outdated")
 
     def cancel_new_mask(self, _) -> None:
         """
@@ -235,6 +233,31 @@ class MaskControl(ipw.HBox):
         del self.masks[mask_name]
         self.children = self._make_children()
         self.on_remove_mask(name=mask_name)
+
+    def set_status(self, status: str) -> None:
+        """
+        Set the status message for the save button.
+        """
+        styles = {
+            "success": {"description": "All masks saved✓", "color": "#04aa6d"},
+            "outdated": {"description": "Not saved", "color": "#ff6600"},
+            "error": {"description": "Save failed!", "color": "red"},
+        }
+        self.save_button.description = styles[status]["description"]
+        self.save_button.style = {
+            'text_color': styles[status]["color"],
+            'font_weight': 'bold',
+        }
+
+    def set_save_button_state(self, change) -> None:
+        """
+        Enable or disable the save button based on the given change.
+        """
+        self.save_button.disabled = not bool(change['new'])
+        if self.save_button.disabled:
+            self.save_button.tooltip = "Enter a filename to save"
+        else:
+            self.save_button.tooltip = ""
 
 
 class ColorControl(ipw.HBox):
@@ -739,6 +762,7 @@ class MaskEditor(ipw.VBox):
         m.values[...] = {1: True, 3: False}[event.button]
 
         self._apply_masks_node.notify_children(message=None)
+        self.mask_control.set_status("outdated")
 
     def _add_new_mask(self, name: str, dims: Iterable[str]) -> None:
         """
@@ -765,10 +789,19 @@ class MaskEditor(ipw.VBox):
         """
         filename = self.mask_control.filename_input.value
         if not filename:
+            self.mask_control.set_status("error")
             return
-        write_pixel_masks(
-            filename, {self._detector_name: self._masks}, instrument=self._instrument
-        )
+
+        try:
+            write_pixel_masks(
+                filename,
+                {self._detector_name: self._masks},
+                instrument=self._instrument,
+            )
+        except Exception:
+            self.mask_control.set_status("error")
+            return
+        self.mask_control.set_status("success")
 
     @property
     def masked_data(self) -> sc.DataArray:
