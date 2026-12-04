@@ -7,6 +7,7 @@ from ess.powder.types import (
     EmptyCanRun,
     KeepEvents,
     NeXusDetectorName,
+    PixelMaskFilenames,
     SampleRun,
     TwoThetaBins,
     VanadiumRun,
@@ -24,6 +25,7 @@ def default_parameters() -> dict:
         KeepEvents[VanadiumRun]: KeepEvents[VanadiumRun](False),
         KeepEvents[EmptyCanRun]: KeepEvents[EmptyCanRun](True),
         NeXusDetectorName: "powgen_detector",
+        PixelMaskFilenames: [],
         TwoThetaBins: None,
     }
 
