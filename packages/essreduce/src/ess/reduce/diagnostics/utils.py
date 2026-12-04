@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 """Common utilities for diagnostic tools."""
 
+import matplotlib as mpl
 import numpy as np
 import scipp as sc
 
@@ -44,3 +45,14 @@ def centers_to_edges(centers: np.ndarray) -> np.ndarray:
         return np.array([centers[0] - 0.5, centers[0] + 0.5])
     mid = (centers[1:] + centers[:-1]) / 2
     return np.concatenate([[2 * centers[0] - mid[0]], mid, [2 * centers[-1] - mid[-1]]])
+
+
+def check_interactive_backend() -> None:
+    """
+    Check if the current matplotlib backend is interactive.
+    """
+    if not any(b in mpl.get_backend().lower() for b in ('ipympl', 'widget')):
+        raise RuntimeError(
+            "MaskEditor requires an interactive backend. "
+            "Use `%matplotlib widget` at the start of your notebook."
+        )

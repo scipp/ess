@@ -9,6 +9,7 @@ import pytest
 import scipp as sc
 
 from ess.reduce.diagnostics.mask_editor import MaskEditor
+from ess.reduce.masking import read_pixel_masks
 
 pytestmark = pytest.mark.filterwarnings(
     r"ignore:Passing unrecognized arguments to super\(Toolbar\):DeprecationWarning"
@@ -275,18 +276,28 @@ def test_fit_color_range_uses_visible_data() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_save_masks_uses_detector_name_in_output(monkeypatch, tmp_path) -> None:
-    editor = make_editor()
+def test_save_masks_uses_detector_name_in_output(tmp_path) -> None:
+    masks = {
+        "first": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
+        "second": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
+    }
+    editor = make_editor(make_data(masks=masks))
+    editor.mask_control.masks["second"].button.value = True
+
+    event = SimpleNamespace(
+        inaxes=editor.fig.ax,
+        button=1,
+        xdata=2.8,
+        ydata=19.0,
+    )
+    editor._toggle_mask(event)
+
+    expected = editor.masks
+
     filename = tmp_path / "masks.nxs"
     editor.mask_control.filename_input.value = str(filename)
-    calls = []
+    editor.mask_control.save_button.click()
 
-    def record_save(path, masks, *, instrument):
-        calls.append((path, masks, instrument))
-
-    monkeypatch.setattr(
-        "ess.reduce.diagnostics.mask_editor.write_pixel_masks", record_save
-    )
-    editor.save_masks(None)
-
-    assert calls == [(str(filename), {"bank_0": {}}, "TEST")]
+    assert filename.exists()
+    from_file = read_pixel_masks([filename]).by_bank
+    assert sc.identical(from_file["bank_0"], expected)

@@ -13,7 +13,7 @@ import plopp as pp
 import scipp as sc
 from plopp.core.utils import coord_as_bin_edges, scalar_to_string
 
-from .utils import find_bin_index
+from .utils import check_interactive_backend, find_bin_index
 
 
 class FlatDataViewer(ipw.VBox):
@@ -63,6 +63,9 @@ class FlatDataViewer(ipw.VBox):
         **fig_kwargs:
             Additional arguments passed to :func:`plopp.imagefigure`.
         """
+
+        check_interactive_backend()
+
         data_dict, horizontal_dims, vertical_dims = _build_dim_layout(
             data, horizontal, vertical
         )

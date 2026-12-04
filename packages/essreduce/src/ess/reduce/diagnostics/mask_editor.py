@@ -7,17 +7,17 @@ from io import BytesIO
 from typing import Any, Literal
 
 import ipywidgets as ipw
+import matplotlib as mpl
 import numpy as np
 import plopp as pp
 import scipp as sc
-from matplotlib import colormaps
 from matplotlib.backend_bases import MouseEvent
 from PIL import Image
 from plopp.core.typing import FigureLike
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
-from .utils import find_bin_index
+from .utils import check_interactive_backend, find_bin_index
 
 BUTTON_STYLE = {"width": "3.0em"}
 THIN_BUTTON_STYLE = {'width': '1.23em', 'padding': '0px'}
@@ -271,7 +271,7 @@ class ColorControl(ipw.HBox):
 
         # Make a tiny image of the current color scale
         img = np.linspace(0, 1, 70).reshape(1, -1)
-        img = (colormaps[cmap](img)[:, :, :3] * 255).astype(np.uint8)
+        img = (mpl.colormaps[cmap](img)[:, :, :3] * 255).astype(np.uint8)
         pil_img = Image.fromarray(img).resize((70, 20))
         buffer = BytesIO()
         pil_img.save(buffer, format='PNG')
@@ -529,6 +529,9 @@ class MaskEditor(ipw.VBox):
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
+
+        check_interactive_backend()
+
         self._instrument = instrument
         self._detector_name = detector_name
 
@@ -600,13 +603,6 @@ class MaskEditor(ipw.VBox):
         color_min, color_max = _find_limits(
             self.fig, scale="log" if log_norm else "linear"
         )
-        # if (vmin is not None) and (cmin is not None):
-        #     raise ValueError("Cannot specify both 'vmin' and 'cmin'.")
-        # if (vmax is not None) and (cmax is not None):
-        #     raise ValueError("Cannot specify both 'vmax' and 'cmax'.")
-        # if
-        # self.color_control.vmin = vmin or cmin or color_min
-        # self.color_control.vmax = vmax or cmax or color_max
         self.color_control.vmin = _get_not_none({"vmin": vmin, "cmin": cmin}, color_min)
         self.color_control.vmax = _get_not_none({"vmax": vmax, "cmax": cmax}, color_max)
 
@@ -786,4 +782,6 @@ class MaskEditor(ipw.VBox):
         """
         Get a copy of the current masks.
         """
-        return {name: mask.copy(deep=True) for name, mask in self._masks.items()}
+        return sc.DataGroup(
+            {name: mask.copy(deep=True) for name, mask in self._masks.items()}
+        )
