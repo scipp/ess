@@ -45,11 +45,12 @@ class MaskWidget(ipw.HBox):
 
 
 class EditableMaskWidget(ipw.HBox):
-    def __init__(self, dims: Iterable[str]):
+    def __init__(self, dims: Iterable[str], existing_masks: Iterable[str]):
         """
         Widget for creating a new mask with a name and selectable dimensions.
         """
         self.name = ipw.Text(value='', layout={'width': '10em'})
+        self._existing_masks = existing_masks
         self.dims = {
             dim: ipw.Checkbox(
                 description=dim,
@@ -71,6 +72,11 @@ class EditableMaskWidget(ipw.HBox):
             tooltip='Cancel',
             button_style='danger',
         )
+        self.name.observe(self._validate_inputs, 'value')
+        for check in self.dims.values():
+            check.observe(self._validate_inputs, 'value')
+        self._validate_inputs(None)
+
         super().__init__(
             [self.name, *self.dims.values(), self.add, self.cancel],
             layout={'border': '1px solid black'},
@@ -90,6 +96,34 @@ class EditableMaskWidget(ipw.HBox):
         Return the list of selected dimensions.
         """
         return [dim for dim, check in self.dims.items() if check.value]
+
+    def _validate_inputs(self, _: dict | None) -> None:
+        """
+        Validate the input for the new mask editor.
+        Updates the state of the add button based on the validity of the inputs.
+        """
+        disabled = False
+        name = self.name.value
+        if not name:
+            disabled = True
+            reason = "Name cannot be empty"
+        if not any(check.value for check in self.dims.values()):
+            disabled = True
+            reason = "At least one dimension must be selected"
+        if "/" in name:
+            disabled = True
+            reason = "Name cannot contain '/'"
+        if name in self._existing_masks:
+            disabled = True
+            reason = "Name already exists"
+        self.add.disabled = disabled
+
+        if disabled:
+            self.add.tooltip = reason
+            self.name.tooltip = reason
+        else:
+            self.add.tooltip = "Add mask"
+            self.name.tooltip = ""
 
 
 class MaskControl(ipw.HBox):
@@ -142,7 +176,9 @@ class MaskControl(ipw.HBox):
         self.filename_input.observe(self._set_save_button_state, names='value')
 
         self.add_new_mask_button.on_click(self.open_new_mask)
-        self._new_mask_widget = EditableMaskWidget(dims=self.dims)
+        self._new_mask_widget = EditableMaskWidget(
+            dims=self.dims, existing_masks=self.masks
+        )
         self._new_mask_widget.add.on_click(self.add_new_mask)
         self._new_mask_widget.cancel.on_click(self.cancel_new_mask)
 
@@ -259,7 +295,7 @@ class MaskControl(ipw.HBox):
             'font_weight': 'bold',
         }
 
-    def set_save_button_state(self, change) -> None:
+    def _set_save_button_state(self, change) -> None:
         """
         Enable or disable the save button based on the given change.
         """
