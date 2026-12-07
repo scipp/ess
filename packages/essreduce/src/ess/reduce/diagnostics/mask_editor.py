@@ -742,6 +742,11 @@ class MaskEditor(ipw.VBox):
         Update the colormapper normalization (logarithmic or linear).
         """
         norm = "log" if self.color_control.log_button.value else "linear"
+        print(self.fig.view.colormapper.cmin, self.fig.view.colormapper.cmax)
+        print(
+            self._mask_overlay.view.colormapper.cmin,
+            self._mask_overlay.view.colormapper.cmax,
+        )
         self.fig.view.colormapper.norm = norm
         self._mask_overlay.view.colormapper.norm = norm
 
@@ -791,10 +796,12 @@ class MaskEditor(ipw.VBox):
         for bound, new in bounds.items():
             if new is None:
                 getattr(self.fig.view.colormapper, f"_{bound}").pop('user', None)
+                getattr(self._mask_overlay.view.colormapper, f"_{bound}").pop(
+                    'user', None
+                )
             else:
                 setattr(self.fig.view.colormapper, bound, new)
-
-        self._sync_mask_overlay_colormapper()
+                setattr(self._mask_overlay.view.colormapper, bound, new)
 
     def _fit_cmap_range(self, _=None) -> None:
         """
@@ -814,7 +821,7 @@ class MaskEditor(ipw.VBox):
         else:
             self.color_control.vmin = vmin
             self.color_control.vmax = vmax
-        self._sync_mask_overlay_colormapper()
+        # self._sync_mask_overlay_colormapper()
         self._update_view()
 
     def _toggle_mask(self, event: MouseEvent) -> None:
