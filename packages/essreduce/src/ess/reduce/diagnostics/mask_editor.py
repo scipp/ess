@@ -12,6 +12,7 @@ import numpy as np
 import plopp as pp
 import scipp as sc
 from matplotlib.backend_bases import MouseEvent
+from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 from plopp.core.typing import FigureLike
 from plopp.graphics.bbox import axis_bounds
@@ -684,7 +685,7 @@ class MaskEditor(ipw.VBox):
         )
         self._mask_overlay = pp.imagefigure(
             self._extract_selected_mask,
-            cmap="Reds_r",
+            cmap=LinearSegmentedColormap.from_list('tmp', ["#e84949", "white"]),
             cbar=False,
             zorder=0,
             figsize=figsize,
