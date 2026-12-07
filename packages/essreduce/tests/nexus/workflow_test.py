@@ -1124,6 +1124,7 @@ def _make_empty_log():
 
 def test_convert_raw_to_disk_choppers():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.total_delay
     choppers = sc.DataGroup(
         {
             'chopper1': sc.DataGroup(
@@ -1157,6 +1158,7 @@ def test_convert_raw_to_disk_choppers():
 
 def test_convert_raw_to_disk_choppers_no_beam_position():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.total_delay
     choppers = sc.DataGroup(
         {
             'chopper1': sc.DataGroup(
@@ -1187,6 +1189,7 @@ def test_convert_raw_to_disk_choppers_no_beam_position():
 
 def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.total_delay
     choppers = sc.DataGroup(
         {
             'chopper1': sc.DataGroup(
@@ -1230,6 +1233,7 @@ def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
 
 def test_convert_raw_to_disk_choppers_no_setpoint_fallsback_to_rotation_speed():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.total_delay
     choppers = sc.DataGroup(
         {
             'chopper1': sc.DataGroup(
@@ -1257,6 +1261,7 @@ def test_convert_raw_to_disk_choppers_no_setpoint_fallsback_to_rotation_speed():
 
 def test_convert_raw_to_disk_choppers_moving_position():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.total_delay
 
     pos = sc.vector([0, 0, 6], unit="m")
 

@@ -1308,7 +1308,7 @@ def GenericNeXusWorkflow(
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
-            ChopperTiming: ChopperTiming.total_delay,
+            ChopperTiming: ChopperTiming.reference_opening,
         },
         constraints=_gather_constraints(
             run_types=run_types, monitor_types=monitor_types
