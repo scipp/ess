@@ -126,7 +126,7 @@ class EditableMaskWidget(ipw.HBox):
             self.name.tooltip = ""
 
 
-class MaskControl(ipw.HBox):
+class MaskControl(ipw.HBox, ipw.ValueWidget):
     def __init__(
         self,
         masks: dict[str, Iterable[str]],
@@ -202,11 +202,13 @@ class MaskControl(ipw.HBox):
         at a time.
         """
         if not change["new"]:
+            self.value = None
             return
         mask_toggled = change["owner"].description
         for name in [key for key in self.masks.keys() if key != mask_toggled]:
             if self.masks[name].button.value:
                 self.masks[name].button.value = False
+        self.value = mask_toggled
 
     @property
     def selected(self) -> str | None:
@@ -543,6 +545,19 @@ def _get_not_none(args: dict[str, Any], default: Any) -> Any:
     return default
 
 
+def _make_overlay_from_mask(da: sc.DataArray, mask_name: str | None) -> sc.DataArray:
+    if mask_name not in da.masks:
+        return sc.full_like(da.drop_masks(da.masks), float("nan"))
+    return sc.DataArray(
+        data=sc.where(
+            da.masks[mask_name],
+            da.data,
+            sc.scalar(float("nan"), unit=da.unit, dtype=da.dtype),
+        ),
+        coords=da.coords,
+    )
+
+
 class MaskEditor(ipw.VBox):
     def __init__(
         self,
@@ -651,9 +666,6 @@ class MaskEditor(ipw.VBox):
             },
             **kwargs,
         }
-        self.fig = pp.imagefigure(
-            self._slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
-        )
 
         self.mask_control = MaskControl(
             masks={name: mask.dims for name, mask in self._masks.items()},
@@ -663,6 +675,35 @@ class MaskEditor(ipw.VBox):
             on_remove_mask=self._remove_mask,
         )
         self.mask_control.on_save(self._save_masks)
+
+        self._selected_mask_node = pp.widget_node(self.mask_control)
+        self._extract_selected_mask = pp.Node(
+            _make_overlay_from_mask,
+            da=self._slice_node,
+            mask_name=self._selected_mask_node,
+        )
+        self._mask_overlay = pp.imagefigure(
+            self._extract_selected_mask,
+            cmap="Reds_r",
+            cbar=False,
+            zorder=0,
+            figsize=figsize,
+            **_kwargs,
+        )
+
+        # Note that order is important here: we need to create the figure with the data
+        # after the overlay figure, so that the cursor reads out the data values rather
+        # than mostly NaNs everywhere.
+        self.fig = pp.imagefigure(
+            self._slice_node,
+            cbar=True,
+            cmap=cmap,
+            figsize=figsize,
+            ax=self._mask_overlay.ax,
+            zorder=-1,
+            **_kwargs,
+        )
+
         self.fig.fig.canvas.mpl_connect('button_press_event', self._toggle_mask)
 
         self.color_control = ColorControl(log=log_norm, cmap=cmap)
@@ -702,6 +743,9 @@ class MaskEditor(ipw.VBox):
         self.fig.view.colormapper.norm = (
             "log" if self.color_control.log_button.value else "linear"
         )
+        self._mask_overlay.view.colormapper.norm = (
+            "log" if self.color_control.log_button.value else "linear"
+        )
 
     def _toggle_log(self, _: dict) -> None:
         """
@@ -715,7 +759,16 @@ class MaskEditor(ipw.VBox):
         Update the view by autoscaling the colormapper and redrawing the figure.
         """
         self.fig.view.colormapper.autoscale()
+        self._sync_mask_overlay_colormapper()
         self.fig.canvas.draw()
+
+    def _sync_mask_overlay_colormapper(self) -> None:
+        """
+        Synchronize the colormapper of the mask overlay with the main figure.
+        """
+        self._mask_overlay.view.colormapper.cmin = self.fig.view.colormapper.cmin
+        self._mask_overlay.view.colormapper.cmax = self.fig.view.colormapper.cmax
+        self._mask_overlay.view.colormapper.autoscale()
 
     def _update_color_range(self, _) -> None:
         """
@@ -742,6 +795,8 @@ class MaskEditor(ipw.VBox):
             else:
                 setattr(self.fig.view.colormapper, bound, new)
 
+        self._sync_mask_overlay_colormapper()
+
     def _fit_cmap_range(self, _=None) -> None:
         """
         Fit the color map range (vmin and vmax) to the data.
@@ -760,6 +815,7 @@ class MaskEditor(ipw.VBox):
         else:
             self.color_control.vmin = vmin
             self.color_control.vmax = vmax
+        self._sync_mask_overlay_colormapper()
         self._update_view()
 
     def _toggle_mask(self, event: MouseEvent) -> None:
@@ -778,8 +834,8 @@ class MaskEditor(ipw.VBox):
         # Ignore the event if it occurred outside the current tab's axes (e.g. colorbar)
         if event.inaxes is not self.fig.ax:
             return
-        # Ignore the event if it is not a left or right click
-        if event.button not in (1, 3):
+        # Ignore the event if it is not a left
+        if event.button != 1:
             return
 
         ydim, xdim = self._vertical, self._horizontal
@@ -805,7 +861,7 @@ class MaskEditor(ipw.VBox):
             [sl.value for dim, sl in self.dim_sliders.items() if dim in mask_dims]
         )
         m = _chain_slice(mask, slices)
-        m.values[...] = {1: True, 3: False}[event.button]
+        m.values[...] = False if m.values.any() else True
 
         self._apply_masks_node.notify_children(message=None)
         self.mask_control.set_status("outdated")
