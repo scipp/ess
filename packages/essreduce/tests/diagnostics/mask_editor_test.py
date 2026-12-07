@@ -3,7 +3,6 @@
 
 from types import SimpleNamespace
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import scipp as sc
@@ -14,17 +13,6 @@ from ess.reduce.masking import read_pixel_masks
 pytestmark = pytest.mark.filterwarnings(
     r"ignore:Passing unrecognized arguments to super\(Toolbar\):DeprecationWarning"
 )
-
-
-@pytest.fixture
-def widget_backend():
-    previous_backend = plt.get_backend()
-    plt.switch_backend("module://ipympl.backend_nbagg")
-    try:
-        yield
-    finally:
-        plt.close("all")
-        plt.switch_backend(previous_backend)
 
 
 def make_data(*, masks=None, edges=False) -> sc.DataArray:
@@ -60,11 +48,11 @@ def make_editor(data=None) -> MaskEditor:
 def test_editor_updates_slice(edges) -> None:
     editor = make_editor(make_data(edges=edges))
 
-    assert editor.slice_node().dims == ("y", "x")
-    np.testing.assert_array_equal(editor.slice_node().values, [[0, 2, 4], [6, 8, 10]])
+    assert editor._slice_node().dims == ("y", "x")
+    np.testing.assert_array_equal(editor._slice_node().values, [[0, 2, 4], [6, 8, 10]])
 
     editor.dim_sliders["frame"].slider.value = 1
-    np.testing.assert_array_equal(editor.slice_node().values, [[1, 3, 5], [7, 9, 11]])
+    np.testing.assert_array_equal(editor._slice_node().values, [[1, 3, 5], [7, 9, 11]])
 
 
 @pytest.mark.usefixtures("widget_backend")
@@ -76,7 +64,7 @@ def test_editor_rejects_grouped_input() -> None:
 @pytest.mark.usefixtures("widget_backend")
 def test_editor_rejects_conflicting_color_options() -> None:
     data = make_data()
-    with pytest.raises(ValueError, match="both 'vmin' and 'cmin'"):
+    with pytest.raises(ValueError, match="both vmin and cmin"):
         MaskEditor(
             data,
             horizontal="x",
@@ -90,7 +78,7 @@ def test_editor_rejects_conflicting_color_options() -> None:
 
 @pytest.mark.usefixtures("widget_backend")
 def test_editor_rejects_conflicting_log_options() -> None:
-    with pytest.raises(ValueError, match="Only one of 'logc' and 'norm'"):
+    with pytest.raises(ValueError, match="both logc and norm"):
         MaskEditor(
             make_data(),
             horizontal="x",
@@ -183,7 +171,7 @@ def test_mask_control_selects_only_one_mask() -> None:
 
 @pytest.mark.usefixtures("widget_backend")
 @pytest.mark.parametrize("edges", [False, True])
-def test_left_click_sets_nearest_pixel_in_selected_mask_only(edges) -> None:
+def test_click_sets_nearest_pixel_in_selected_mask_only(edges) -> None:
     masks = {
         "first": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
         "second": sc.zeros(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
@@ -195,9 +183,9 @@ def test_left_click_sets_nearest_pixel_in_selected_mask_only(edges) -> None:
         inaxes=editor.fig.ax,
         button=1,
         xdata=2.8,
-        ydata=19.0,
+        ydata=21.0,
     )
-    editor.toggle_mask(event)
+    editor._toggle_mask(event)
 
     assert editor.masks["second"].values[1, 1, 0]
     assert not editor.masks["first"].values.any()
@@ -205,7 +193,7 @@ def test_left_click_sets_nearest_pixel_in_selected_mask_only(edges) -> None:
 
 @pytest.mark.usefixtures("widget_backend")
 @pytest.mark.parametrize("edges", [False, True])
-def test_right_click_clears_mask_at_current_slice(edges) -> None:
+def test_click_clears_mask_at_current_slice(edges) -> None:
     masks = {
         "first": sc.ones(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
         "second": sc.ones(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool"),
@@ -213,16 +201,16 @@ def test_right_click_clears_mask_at_current_slice(edges) -> None:
     editor = make_editor(make_data(masks=masks, edges=edges))
     editor.mask_control.masks["first"].button.value = True
 
-    editor.toggle_mask(
-        SimpleNamespace(inaxes=editor.fig.ax, button=3, xdata=0.0, ydata=10.0)
+    editor._toggle_mask(
+        SimpleNamespace(inaxes=editor.fig.ax, button=1, xdata=0.0, ydata=10.0)
     )
     assert not editor.masks["first"].values[0, 0, 0]
-    assert not editor.masks["second"].values[0, 0, 0]
+    assert editor.masks["second"].values[0, 0, 0]
     assert editor.masks["first"].values[1, 1, 1]
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_mouse_click_ignores_non_left_right_button() -> None:
+def test_mouse_click_ignores_non_left_button() -> None:
     editor = make_editor(
         make_data(
             masks={"first": sc.ones(sizes={"y": 2, "x": 3, "frame": 2}, dtype="bool")}
@@ -230,8 +218,12 @@ def test_mouse_click_ignores_non_left_right_button() -> None:
     )
     editor.mask_control.masks["first"].button.value = True
 
-    editor.toggle_mask(
+    editor._toggle_mask(
         SimpleNamespace(inaxes=editor.fig.ax, button=2, xdata=0.0, ydata=10.0)
+    )
+    assert editor.masks["first"].values.all()
+    editor._toggle_mask(
+        SimpleNamespace(inaxes=editor.fig.ax, button=3, xdata=0.0, ydata=10.0)
     )
     assert editor.masks["first"].values.all()
 
@@ -245,7 +237,7 @@ def test_mouse_click_ignores_event_outside_axes() -> None:
     )
     editor.mask_control.masks["first"].button.value = True
 
-    editor.toggle_mask(SimpleNamespace(inaxes=None, button=3, xdata=0.0, ydata=10.0))
+    editor._toggle_mask(SimpleNamespace(inaxes=None, button=1, xdata=0.0, ydata=10.0))
     assert editor.masks["first"].values.all()
 
 

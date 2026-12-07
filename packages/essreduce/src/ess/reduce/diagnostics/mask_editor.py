@@ -741,12 +741,9 @@ class MaskEditor(ipw.VBox):
         """
         Update the colormapper normalization (logarithmic or linear).
         """
-        self.fig.view.colormapper.norm = (
-            "log" if self.color_control.log_button.value else "linear"
-        )
-        self._mask_overlay.view.colormapper.norm = (
-            "log" if self.color_control.log_button.value else "linear"
-        )
+        norm = "log" if self.color_control.log_button.value else "linear"
+        self.fig.view.colormapper.norm = norm
+        self._mask_overlay.view.colormapper.norm = norm
 
     def _toggle_log(self, _: dict) -> None:
         """
@@ -760,7 +757,8 @@ class MaskEditor(ipw.VBox):
         Update the view by autoscaling the colormapper and redrawing the figure.
         """
         self.fig.view.colormapper.autoscale()
-        self._sync_mask_overlay_colormapper()
+        self._mask_overlay.view.colormapper.autoscale()
+        # self._sync_mask_overlay_colormapper()
         self.fig.canvas.draw()
 
     def _sync_mask_overlay_colormapper(self) -> None:
@@ -769,7 +767,7 @@ class MaskEditor(ipw.VBox):
         """
         self._mask_overlay.view.colormapper.cmin = self.fig.view.colormapper.cmin
         self._mask_overlay.view.colormapper.cmax = self.fig.view.colormapper.cmax
-        self._mask_overlay.view.colormapper.autoscale()
+        # self._mask_overlay.view.colormapper.autoscale()
 
     def _update_color_range(self, _) -> None:
         """
