@@ -571,19 +571,24 @@ class DiskChoppers(
 class ChopperTiming(StrEnum):
     """Which NeXus fields define when a chopper's slits are at the beam.
 
-    ``delay`` is the time at which the top-dead-center (TDC) sensor fires,
-    relative to the pulse. ESS chopper controls compute it as::
+    ESS chopper controls log three delays per chopper, and their sum. See
+    https://confluence.ess.eu/spaces/ECDC/pages/660638108/Choppers
+
+    - ``mechanical_delay`` (an angle) is calibrated per chopper such that, with the
+      other two delays at zero, the centre of the reference opening is at the beam
+      at the pulse time. It contains the angle from the top-dead-center (TDC) to
+      that centre and a drive lag that depends on the rotation speed.
+    - ``pulse_delay`` shifts all choppers of a beamline together to match the
+      neutron pulse. It is fixed during an experiment.
+    - ``experiment_delay`` is set per chopper by the instrument team to select the
+      wavelengths that pass.
+    - ``delay`` is the time at which the TDC sensor fires, relative to the pulse::
 
         delay = (
             mechanical_delay / (360 deg * |frequency|)
             + pulse_delay
             + experiment_delay
         )
-
-    where ``mechanical_delay`` is calibrated per chopper such that, with the other
-    two delays at zero, the centre of the reference opening is at the beam at the
-    pulse time. It contains the angle from TDC to that centre and a drive lag
-    that depends on the rotation speed.
     """
 
     total_delay = 'total_delay'

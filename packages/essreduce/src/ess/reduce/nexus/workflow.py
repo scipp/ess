@@ -886,9 +886,10 @@ def set_reference_opening_time(chopper: DiskChopper, time: sc.Variable) -> DiskC
     -------
     :
         Chopper with a phase that reproduces ``time``, modulo the rotation period.
-        This phase is not the phase of the top-dead-center sensor,
-        unless ``slit_begin``, ``slit_end``, and ``beam_position`` of the input
-        are exact and the sensor has no lag.
+        The phase is an effective value, not the phase of the top-dead-center (TDC)
+        signal: it also contains any lag of that signal and any offset between the
+        chopper's angles (``slit_begin``, ``slit_end``, ``beam_position``) and the
+        true angles relative to TDC.
     """
     rad = sc.scalar(1.0, unit='rad')
     centre = (chopper.slit_begin[0] + chopper.slit_end[0]) / 2
@@ -950,7 +951,8 @@ def to_disk_choppers(
         # If there is no beam_position, we set it to 0 by default.
         ch = {'beam_position': sc.scalar(0.0, unit='deg'), **ch}
         if timing == ChopperTiming.reference_opening:
-            # from_nexus needs a phase; set_reference_opening_time replaces it.
+            # The phase depends on frequency, slit edges, and beam position.
+            # from_nexus parses those, so it runs first with a placeholder phase.
             disk_choppers[key] = set_reference_opening_time(
                 DiskChopper.from_nexus({**ch, 'phase': sc.scalar(0.0, unit='rad')}),
                 _reference_opening_time(ch, key),
