@@ -3,6 +3,7 @@
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 from typing import Any, BinaryIO, Generic, NewType, Self, TypeVar
 
@@ -565,3 +566,42 @@ class DiskChoppers(
     sciline.Scope[RunType, dict[str, DiskChopper]], dict[str, DiskChopper]
 ):
     """All disk choppers parsed from a NeXus file."""
+
+
+class ChopperTiming(StrEnum):
+    """Which NeXus fields define when a chopper's slits are at the beam.
+
+    ESS chopper controls log three delays per chopper, and their sum. See
+    https://confluence.ess.eu/spaces/ECDC/pages/660638108/Choppers
+
+    - ``mechanical_delay`` (an angle) is calibrated per chopper such that, with the
+      other two delays at zero, the centre of the reference opening is at the beam
+      at the pulse time. It contains the angle from the top-dead-center (TDC) to
+      that centre and a drive lag that depends on the rotation speed.
+    - ``pulse_delay`` shifts all choppers of a beamline together to match the
+      neutron pulse. It is fixed during an experiment.
+    - ``experiment_delay`` is set per chopper by the instrument team to select the
+      wavelengths that pass.
+    - ``delay`` is the time at which the TDC sensor fires, relative to the pulse::
+
+        delay = (
+            mechanical_delay / (360 deg * |frequency|)
+            + pulse_delay
+            + experiment_delay
+        )
+    """
+
+    total_delay = 'total_delay'
+    """Use ``phase``, or ``2*pi*frequency*delay`` if there is no ``phase``.
+
+    Slit times follow from ``slit_edges`` and ``beam_position``, which are angles
+    relative to TDC. The result is off by the drive lag, because the lag is part of
+    ``delay`` but of neither angle.
+    """
+    reference_opening = 'reference_opening'
+    """Place the centre of the reference opening at the beam at
+    ``pulse_delay + experiment_delay``.
+
+    The reference opening is the first slit in ``slit_edges``.
+    ``delay``, ``phase``, and ``beam_position`` do not affect the slit times.
+    """
