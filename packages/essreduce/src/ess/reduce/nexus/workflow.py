@@ -3,6 +3,7 @@
 
 """Workflow and workflow components for interacting with NeXus files."""
 
+import dataclasses
 import warnings
 from collections.abc import Iterable
 from copy import deepcopy
@@ -27,6 +28,7 @@ from ._source_pulses import (
 from .types import (
     COMPONENT_CONSTRAINTS,
     Beamline,
+    ChopperTiming,
     Component,
     DetectorBankSizes,
     DetectorPixelPositions,
@@ -867,30 +869,94 @@ def _size_or_0(dg, key) -> int:
     return dg.get(key, np.array([])).size
 
 
-def to_disk_choppers(choppers: RawChoppers[RunType]) -> DiskChoppers[RunType]:
+def set_reference_opening_time(chopper: DiskChopper, time: sc.Variable) -> DiskChopper:
+    """Return a copy of a chopper with the phase set from its reference opening.
+
+    The reference opening is the first slit of the chopper.
+
+    Parameters
+    ----------
+    chopper:
+        Chopper with any phase.
+    time:
+        Time after the pulse at which the centre of the reference opening is
+        at the beam.
+
+    Returns
+    -------
+    :
+        Chopper with a phase that reproduces ``time``, modulo the rotation period.
+        This phase is not the phase of the top-dead-center sensor,
+        unless ``slit_begin``, ``slit_end``, and ``beam_position`` of the input
+        are exact and the sensor has no lag.
+    """
+    rad = sc.scalar(1.0, unit='rad')
+    centre = (chopper.slit_begin[0] + chopper.slit_end[0]) / 2
+    # Solves DiskChopper.time_offset_angle_at_beam(angle=centre) == time for the phase.
+    phase = (
+        (chopper.angular_frequency * time.to(unit='s', dtype=float)).to(unit='rad')
+        + centre.to(unit='rad', dtype=float)
+        - chopper.beam_position.to(unit='rad', dtype=float)
+    )
+    return dataclasses.replace(chopper, phase=phase % (2 * sc.constants.pi * rad))
+
+
+def _reference_opening_time(chopper: sc.DataGroup, name: str) -> sc.Variable:
+    time = sc.scalar(0.0, unit='s')
+    for field in ('pulse_delay', 'experiment_delay'):
+        if _size_or_0(chopper, field) != 1:
+            raise ValueError(
+                f"Chopper '{name}' needs a single value for '{field}' to use "
+                f"{ChopperTiming.reference_opening!r}, "
+                f"got {_size_or_0(chopper, field)} values."
+            )
+        value = chopper[field]
+        if isinstance(value, sc.DataArray):
+            value = value.data
+        time += value.squeeze().to(unit='s', dtype=float)
+    return time
+
+
+def to_disk_choppers(
+    choppers: RawChoppers[RunType], timing: ChopperTiming
+) -> DiskChoppers[RunType]:
     """
     Convert the raw choppers (DataGroup with chopper information) to the
     ``scippneutron.DiskChopper`` objects used for wavelength calculation.
-    If a chopper has either empty rotation speed or phase/delay logs, it is dropped
-    from the final chopper list.
+    A chopper with an empty rotation speed log is dropped from the final chopper list.
+    So is a chopper with empty phase and delay logs, if ``timing`` is
+    :attr:`~ess.reduce.nexus.types.ChopperTiming.total_delay`.
 
     Parameters
     ----------
     choppers:
         Raw choppers loaded from the NeXus file, as a DataGroup.
+    timing:
+        Selects the fields that define the chopper phase.
+
+    Raises
+    ------
+    ValueError
+        If ``timing`` is :attr:`~ess.reduce.nexus.types.ChopperTiming.reference_opening`
+        and a chopper with a rotation speed does not have exactly one value for
+        each of ``pulse_delay`` and ``experiment_delay``.
     """
     disk_choppers = {}
     for key, ch in choppers.items():
-        if (
-            (_size_or_0(ch, "rotation_speed_setpoint") == 0)
-            and (_size_or_0(ch, "rotation_speed") == 0)
-        ) or ((_size_or_0(ch, "phase") == 0) and (_size_or_0(ch, "delay") == 0)):
+        if (_size_or_0(ch, "rotation_speed_setpoint") == 0) and (
+            _size_or_0(ch, "rotation_speed") == 0
+        ):
             continue
-
         # If there is no beam_position, we set it to 0 by default.
-        disk_choppers[key] = DiskChopper.from_nexus(
-            {**{'beam_position': sc.scalar(0.0, unit='deg')}, **ch}
-        )
+        ch = {'beam_position': sc.scalar(0.0, unit='deg'), **ch}
+        if timing == ChopperTiming.reference_opening:
+            # from_nexus needs a phase; set_reference_opening_time replaces it.
+            disk_choppers[key] = set_reference_opening_time(
+                DiskChopper.from_nexus({**ch, 'phase': sc.scalar(0.0, unit='rad')}),
+                _reference_opening_time(ch, key),
+            )
+        elif (_size_or_0(ch, "phase") != 0) or (_size_or_0(ch, "delay") != 0):
+            disk_choppers[key] = DiskChopper.from_nexus(ch)
 
     return DiskChoppers[RunType](disk_choppers)
 
@@ -1242,6 +1308,7 @@ def GenericNeXusWorkflow(
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
             TransformationOverrides: {},
+            ChopperTiming: ChopperTiming.total_delay,
         },
         constraints=_gather_constraints(
             run_types=run_types, monitor_types=monitor_types

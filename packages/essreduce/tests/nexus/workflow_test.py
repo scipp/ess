@@ -11,6 +11,7 @@ import sciline as sl
 import scipp as sc
 import scippnexus as snx
 from scipp.testing import assert_identical
+from scippneutron.chopper import DiskChopper
 from scippneutron.metadata import RadiationProbe, SourceType
 
 from ess.reduce.nexus import (
@@ -21,6 +22,7 @@ from ess.reduce.nexus import (
 )
 from ess.reduce.nexus.types import (
     Beamline,
+    ChopperTiming,
     DetectorPixelPositions,
     DiskChoppers,
     EmptyDetector,
@@ -1294,6 +1296,130 @@ def test_convert_raw_to_disk_choppers_moving_position():
         disk_choppers['chopper1'].axle_position,
         sc.vector([0, 0, 6], unit='m'),
     ), "Expected position to be taken from the first time point of the log"
+
+
+def _raw_chopper_with_delays(
+    *,
+    frequency: float = 14.0,
+    slit_edges: tuple[float, ...] = (7.35, 54.08),
+    beam_position: float = 0.0,
+    delay: float = 0.0,
+) -> sc.DataGroup:
+    return sc.DataGroup(
+        {
+            'position': sc.vector([0, 0, 6], unit='m'),
+            'delay': _make_chopper_log(sc.scalar(delay, unit='ns')),
+            'pulse_delay': _make_chopper_log(sc.scalar(10_000, unit='ns')),
+            'experiment_delay': _make_chopper_log(sc.scalar(3_000_000, unit='ns')),
+            'rotation_speed_setpoint': _make_chopper_log(
+                sc.scalar(frequency, unit='Hz')
+            ),
+            'slit_edges': sc.array(dims=['edge'], values=slit_edges, unit='deg'),
+            'beam_position': sc.scalar(beam_position, unit='deg'),
+        }
+    )
+
+
+def _reference_opening_choppers(**raw_choppers: sc.DataGroup) -> dict[str, DiskChopper]:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[ChopperTiming] = ChopperTiming.reference_opening
+    wf[RawChoppers[SampleRun]] = sc.DataGroup(raw_choppers)
+    return wf.compute(DiskChoppers[SampleRun])
+
+
+def _assert_same_time_in_rotation(
+    chopper: DiskChopper, a: sc.Variable, b: sc.Variable
+) -> None:
+    period = (1 / abs(chopper.frequency)).to(unit='ms')
+    # Shift by half a period so that equal times do not straddle the wrap-around.
+    diff = (a.to(unit='ms') - b.to(unit='ms') + period / 2) % period - period / 2
+    assert sc.allclose(diff, sc.zeros_like(diff), atol=sc.scalar(1e-9, unit='ms'))
+
+
+@pytest.mark.parametrize('frequency', [14.0, -14.0, 7.0, -28.0])
+@pytest.mark.parametrize('beam_position', [0.0, 298.0])
+@pytest.mark.parametrize(
+    'slit_edges', [(7.35, 54.08), (350.0, 380.0), (10.0, 20.0, 90.0, 130.0)]
+)
+def test_reference_opening_timing_centres_first_slit_at_sum_of_delays(
+    frequency: float, beam_position: float, slit_edges: tuple[float, ...]
+) -> None:
+    chopper = _reference_opening_choppers(
+        chopper1=_raw_chopper_with_delays(
+            frequency=frequency, slit_edges=slit_edges, beam_position=beam_position
+        )
+    )['chopper1']
+
+    centre = sc.scalar((slit_edges[0] + slit_edges[1]) / 2, unit='deg')
+    _assert_same_time_in_rotation(
+        chopper,
+        chopper.time_offset_angle_at_beam(angle=centre),
+        sc.scalar(3.01, unit='ms'),
+    )
+
+
+@pytest.mark.parametrize('frequency', [14.0, -14.0])
+def test_reference_opening_timing_opens_and_closes_around_sum_of_delays(
+    frequency: float,
+) -> None:
+    chopper = _reference_opening_choppers(
+        chopper1=_raw_chopper_with_delays(frequency=frequency, slit_edges=(10.0, 46.0))
+    )['chopper1']
+
+    # 36 deg is a tenth of a rotation.
+    half_open = sc.scalar(50 / 14.0, unit='ms')
+    pulse_frequency = sc.scalar(14.0, unit='Hz')
+    _assert_same_time_in_rotation(
+        chopper,
+        chopper.time_offset_open(pulse_frequency=pulse_frequency),
+        sc.scalar(3.01, unit='ms') - half_open,
+    )
+    _assert_same_time_in_rotation(
+        chopper,
+        chopper.time_offset_close(pulse_frequency=pulse_frequency),
+        sc.scalar(3.01, unit='ms') + half_open,
+    )
+
+
+def test_reference_opening_timing_ignores_delay_and_position_of_tdc() -> None:
+    # The same slit, described relative to two different TDC positions.
+    choppers = _reference_opening_choppers(
+        a=_raw_chopper_with_delays(slit_edges=(10.0, 46.0), beam_position=0.0),
+        b=_raw_chopper_with_delays(
+            slit_edges=(190.0, 226.0), beam_position=180.0, delay=2e7
+        ),
+    )
+
+    pulse_frequency = sc.scalar(14.0, unit='Hz')
+    for time_offset in (DiskChopper.time_offset_open, DiskChopper.time_offset_close):
+        _assert_same_time_in_rotation(
+            choppers['a'],
+            time_offset(choppers['a'], pulse_frequency=pulse_frequency),
+            time_offset(choppers['b'], pulse_frequency=pulse_frequency),
+        )
+
+
+@pytest.mark.parametrize('field', ['pulse_delay', 'experiment_delay'])
+@pytest.mark.parametrize('how', ['missing', 'empty'])
+def test_reference_opening_timing_raises_without_delay_value(
+    field: str, how: str
+) -> None:
+    raw = _raw_chopper_with_delays()
+    if how == 'missing':
+        del raw[field]
+    else:
+        raw[field] = _make_empty_log()
+
+    with pytest.raises(ValueError, match=f"'chopper1'.*'{field}'"):
+        _reference_opening_choppers(chopper1=raw)
+
+
+def test_reference_opening_timing_drops_chopper_with_empty_rotation_speed() -> None:
+    raw = _raw_chopper_with_delays()
+    raw['rotation_speed_setpoint'] = _make_empty_log()
+    raw['experiment_delay'] = _make_empty_log()
+
+    assert _reference_opening_choppers(chopper1=raw) == {}
 
 
 def test_load_proton_charge(odin_lego_images: Path) -> None:

@@ -32,7 +32,7 @@ from ._source_pulses import (
     derive_source_pulse_pattern,
     merge_ticks_to_source_pulses,
 )
-from .workflow import GenericNeXusWorkflow
+from .workflow import GenericNeXusWorkflow, set_reference_opening_time
 
 __all__ = [
     'GenericNeXusWorkflow',
@@ -51,5 +51,6 @@ __all__ = [
     'merge_ticks_to_source_pulses',
     'open_component_group',
     'open_nexus_file',
+    'set_reference_opening_time',
     'types',
 ]
