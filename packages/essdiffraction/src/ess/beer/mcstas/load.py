@@ -161,7 +161,14 @@ def load_beer_mcstas_geometry(
     filename: Filename[RunType],
     bank: DetectorBank,
 ) -> EmptyDetector[RunType]:
-    """Load detector geometry from a BEER McStas file without loading events."""
+    """Load detector geometry from a BEER McStas file without loading events.
+
+    Notes
+    -----
+    Unlike :func:`ess.reduce.nexus.workflow.get_calibrated_detector`,
+    this provider does not incorporate instrument pixel-mask info
+    because it merely loads simulated data.
+    """
     if not isinstance(bank, DetectorBank):
         raise ValueError(
             'bank must be ``DetectorBank.north``, '

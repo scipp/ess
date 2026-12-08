@@ -12,7 +12,7 @@ import scipp as sc
 import scippneutron as scn
 import scippnexus as snx
 from ess.sans.types import (
-    DetectorMasks,
+    DetectorBankSizes,
     DetectorPixelShape,
     DetectorPositionOffset,
     EmptyDetector,
@@ -29,7 +29,6 @@ from ess.sans.types import (
     RawDetector,
     RawMonitor,
     RunType,
-    SampleRun,
     Transmission,
     WavelengthDetector,
     WavelengthMonitor,
@@ -130,6 +129,8 @@ def get_calibrated_isis_detector(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
     offset: DetectorPositionOffset[RunType],
+    masks: PixelMasks,
+    bank_sizes: DetectorBankSizes,
 ) -> EmptyDetector[RunType]:
     """
     Replacement for :py:func:`ess.reduce.nexus.workflow.get_calibrated_detector`.
@@ -138,15 +139,23 @@ def get_calibrated_isis_detector(
 
     - The detector position is already pre-computed.
     - The detector is not reshaped.
+    - The detector pixel masks are not given per-bank.
 
     The reason for the partial duplication is to avoid having to put ISIS/Mantid
     specific code in the generic workflow.
     """
     da = detector['data']
     position = detector['data'].coords['position']
-    return EmptyDetector[RunType](
-        da.assign_coords(position=position + offset.to(unit=position.unit))
+    da = da.assign_coords(position=position + offset.to(unit=position.unit))
+    # Note: since this is instrument-specific, we can just use the
+    # appropriate hard-coded value for `id_coord`
+    detector_masks = to_detector_masks(
+        masks,
+        da,
+        known_banks=bank_sizes,
+        id_coord='detector_id',
     )
+    return EmptyDetector[RunType](da.assign_masks(detector_masks))
 
 
 def get_monitor_data(
@@ -290,17 +299,6 @@ def lab_frame_transform() -> NeXusTransformation[snx.NXdetector, RunType]:
     )
 
 
-def to_detector_mask_without_bank(
-    detector: EmptyDetector[SampleRun], masks: PixelMasks
-) -> DetectorMasks:
-    """Create detector masks from the pixel masks of the instrument.
-
-    This overrides the function in the masking module, since files loaded using Mantid
-    have no NeXus detector name. So mask files that give masks per bank are not usable.
-    """
-    return DetectorMasks(to_detector_masks(masks, detector, id_coord='detector_id'))
-
-
 providers = (
     dummy_assemble_detector_data,
     dummy_assemble_monitor_data,
@@ -312,7 +310,6 @@ providers = (
     get_detector_data,
     get_calibrated_isis_detector,
     get_calibrated_isis_monitor,
-    to_detector_mask_without_bank,
     get_monitor_data,
     data_to_wavelength,
     monitor_to_wavelength,

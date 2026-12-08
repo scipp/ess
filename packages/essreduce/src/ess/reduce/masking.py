@@ -21,6 +21,8 @@ from . import __version__
 
 PixelMaskFilenames = NewType('PixelMaskFilenames', Sequence[str | Path])
 """Files with pixel masks to apply. Use an empty sequence to apply none."""
+DetectorMasks = dict[str, sc.Variable]
+"""Masks for detector pixels"""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -117,7 +119,7 @@ def to_detector_masks(
     bank: str | None = None,
     known_banks: Collection[str] | None = None,
     id_coord: str = 'detector_number',
-) -> dict[str, sc.Variable]:
+) -> DetectorMasks:
     """Create boolean masks for the pixels of a detector bank.
 
     The masks use the logical dimensions of the bank, which are the dimensions of

@@ -20,6 +20,7 @@ from ess.powder.types import (
     MonitorCoordTransformGraph,
     MonitorType,
     NeutronSourcePosition,
+    PixelMasks,
     Position,
     ProtonCharge,
     RawDataAndMetadata,
@@ -29,6 +30,7 @@ from ess.powder.types import (
 )
 
 from ess.reduce.data import Entry, make_registry
+from ess.reduce.masking import to_detector_masks
 
 
 class TofDetector(sl.Scope[RunType, sc.DataArray], sc.DataArray):
@@ -220,14 +222,22 @@ def pooch_load_calibration(
 
 
 def extract_raw_data(
-    dg: RawDataAndMetadata[RunType], sizes: DetectorBankSizes
+    dg: RawDataAndMetadata[RunType],
+    sizes: DetectorBankSizes,
+    pixel_masks: PixelMasks,
 ) -> TofDetector[RunType]:
-    """Return the events from a loaded data group."""
+    """Return the events from a loaded data group; if pixel masks are
+    loaded from files, they will be eapplied here."""
     # Remove the tof binning and dimension, as it is not needed and it gets in the way
     # of masking.
     out = dg["data"].squeeze()
     out.coords.pop("tof", None)
     out = out.fold(dim="spectrum", sizes=sizes)
+
+    if not pixel_masks.empty:
+        masks = to_detector_masks(pixel_masks, out, id_coord='spectrum')
+        out = out.assign_masks(masks)
+
     return TofDetector[RunType](out)
 
 

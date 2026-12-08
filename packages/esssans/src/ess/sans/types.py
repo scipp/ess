@@ -185,8 +185,9 @@ OutFilename = NewType('OutFilename', str)
 PixelMaskFilenames = masking_t.PixelMaskFilenames
 PixelMasks = masking_t.PixelMasks
 
-DetectorMasks = NewType('DetectorMasks', dict[str, sc.Variable])
-"""Masks for detector pixels"""
+ComputedMasks = NewType('ComputedMasks', masking_t.DetectorMasks)
+"""Masks that are computed, as opposed to instrument-specific pixel masks
+(which are already applied by the standard workflow)."""
 
 
 # 3  Workflow (intermediate) results

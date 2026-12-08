@@ -57,7 +57,6 @@ BunkerMonitor = NewType("BunkerMonitor", int)
 RunType = TypeVar("RunType", SampleRun, VanadiumRun, EmptyCanRun)
 MonitorType = TypeVar("MonitorType", CaveMonitor, BunkerMonitor)
 
-
 CalibrationFilename = NewType("CalibrationFilename", str | None)
 """Filename of the instrument calibration file."""
 

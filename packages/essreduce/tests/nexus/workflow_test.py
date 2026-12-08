@@ -13,6 +13,7 @@ import scippnexus as snx
 from scipp.testing import assert_identical
 from scippneutron.metadata import RadiationProbe, SourceType
 
+from ess.reduce.masking import PixelMaskFilenames, PixelMasks
 from ess.reduce.nexus import (
     compute_component_position,
     load_from_path,
@@ -300,7 +301,12 @@ def get_calibrated_detector(
     positions = workflow.compute_detector_pixel_positions(
         nexus_detector, transform=transform, offset=offset, bank_sizes=bank_sizes
     )
-    return workflow.get_calibrated_detector(nexus_detector, positions=positions)
+    return workflow.get_calibrated_detector(
+        nexus_detector,
+        positions=positions,
+        bank_sizes=bank_sizes,
+        pixel_masks=PixelMasks(),
+    )
 
 
 def test_get_calibrated_detector_extracts_data_field_from_nexus_detector(
@@ -1877,3 +1883,38 @@ def test_source_pulse_pattern_warns_and_falls_back_without_majority(
     with pytest.warns(UserWarning, match='set SourcePulsePattern explicitly'):
         pattern = wf.compute(SourcePulsePattern[SampleRun])
     assert pattern == SourcePulsePattern()
+
+
+@pytest.fixture
+def pixel_mask_ids(tmp_path: Path) -> dict[Path, list[int]]:
+    masks = {
+        'foo.h5': [2, 3, 5, 7],
+        'bar.h5': [42],
+    }
+    for fname, masked_ids in masks.items():
+        path = tmp_path / fname
+        masked = sc.array(dims=['id'], values=masked_ids, dtype='int32')
+        sc.io.save_hdf5(masked, path)
+    return {tmp_path / fname: ids for fname, ids in masks.items()}
+
+
+@pytest.fixture
+def sample_loki_workflow(loki_tutorial_sample_run_60250: Path) -> sl.Pipeline:
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    wf[Filename[SampleRun]] = loki_tutorial_sample_run_60250
+    wf[NeXusName[snx.NXdetector]] = 'larmor_detector'
+    return wf
+
+
+def test_pixel_masks_loaded_from_files_applied_to_empty_detector(
+    sample_loki_workflow: sl.Pipeline,
+    pixel_mask_ids: dict[Path, list[int]],
+) -> None:
+    sample_loki_workflow[PixelMaskFilenames] = PixelMaskFilenames(list(pixel_mask_ids))
+
+    detector = sample_loki_workflow.compute(EmptyDetector[SampleRun])
+    nums = detector.coords['detector_number'].values
+    for mask_file, masked_ids in pixel_mask_ids.items():
+        loaded_mask = detector.masks[mask_file.name].values
+        expected_mask = np.isin(nums, masked_ids)
+        assert (loaded_mask == expected_mask).all()

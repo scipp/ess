@@ -9,10 +9,10 @@ from ess.reduce.uncertainty import UncertaintyBroadcastMode, broadcast_uncertain
 
 from .types import (
     CleanDirectBeam,
+    ComputedMasks,
     CorrectedDetector,
     CorrectedMonitor,
     Denominator,
-    DetectorMasks,
     DetectorPixelShape,
     DetectorTerm,
     EmptyBeamRun,
@@ -93,7 +93,7 @@ def solid_angle(
 
 def mask_solid_angle(
     solid_angle: SolidAngle[RunType],
-    masks: DetectorMasks,
+    masks: ComputedMasks,
 ) -> CorrectedDetector[RunType, Denominator]:
     return CorrectedDetector[RunType, Denominator](solid_angle.assign_masks(masks))
 
