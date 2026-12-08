@@ -4,6 +4,7 @@
 """Detector handling for BIFROST."""
 
 from collections.abc import Callable, Collection
+from typing import overload
 
 import numpy as np
 import scipp as sc
@@ -237,6 +238,7 @@ def _fold_detector_to_arc_and_channel(
         return detector
 
 
+@overload
 def get_single_calibrated_detector_bifrost(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
@@ -244,6 +246,27 @@ def get_single_calibrated_detector_bifrost(
     offset: DetectorPositionOffset[RunType],
     detector_name: str,
     pixel_masks: PixelMasks,
+) -> sc.DataArray: ...
+
+
+@overload
+def get_single_calibrated_detector_bifrost(
+    detector: NeXusComponent[snx.NXdetector, RunType],
+    *,
+    transform: NeXusTransformation[snx.NXdetector, RunType],
+    offset: DetectorPositionOffset[RunType],
+    detector_name: None = None,
+    pixel_masks: None = None,
+) -> sc.DataArray: ...
+
+
+def get_single_calibrated_detector_bifrost(
+    detector: NeXusComponent[snx.NXdetector, RunType],
+    *,
+    transform: NeXusTransformation[snx.NXdetector, RunType],
+    offset: DetectorPositionOffset[RunType],
+    detector_name: str | None = None,
+    pixel_masks: PixelMasks | None = None,
 ) -> sc.DataArray:
     """Extract the data array corresponding to a detector's signal field.
 
@@ -260,9 +283,9 @@ def get_single_calibrated_detector_bifrost(
     offset:
         Offset to add to the detector position.
     detector_name:
-        Name of the detector.
+        Name of the detector (optional).
     pixel_masks:
-        Pixel masks of the instrument.
+        Pixel masks of the instrument (optional).
 
     Returns
     -------
@@ -282,6 +305,8 @@ def get_single_calibrated_detector_bifrost(
     da = _assign_detector_position(da, position)
     # Calculate and assign the detector masks (see analogous code in
     # `ess.reduce.nexus.workflow.get_calibrated_detector()`)
+    if detector_name is None or pixel_masks is None:
+        return da
     masks = to_detector_masks(pixel_masks, da, bank=detector_name)
     return da.assign_masks(masks)
 

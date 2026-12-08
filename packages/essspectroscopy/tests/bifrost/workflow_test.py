@@ -357,7 +357,9 @@ def test_workflow_can_load_monitors_from_coda_file(
     ],
 )
 def test_workflow_can_load_pixel_masks_from_file(
-    tmp_path: Path, request: pytest.FixtureRequest, wf: str,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
+    wf: str,
 ) -> None:
     mask_name = 'my_mask.h5'
     mask_content = [2, 3, 5, 7, 11, 13]
