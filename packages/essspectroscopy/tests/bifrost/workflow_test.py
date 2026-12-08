@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 import random
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -28,6 +29,7 @@ from ess.spectroscopy.types import (
     NeXusDetectorName,
     NormalizationMonitor,
     OverlapMonitor,
+    PixelMaskFilenames,
     PSCMonitor,
     RawDetector,
     RawMonitor,
@@ -345,3 +347,31 @@ def test_workflow_can_load_monitors_from_coda_file(
 ) -> None:
     monitor = coda_workflow.compute(RawMonitor[SampleRun, monitor_type])
     assert 'position' in monitor.coords
+
+
+@pytest.mark.parametrize(
+    'wf',
+    [
+        pytest.param('workflow', id='simulated'),
+        pytest.param('coda_workflow', id='coda'),
+    ],
+)
+def test_workflow_can_load_pixel_masks_from_file(
+    tmp_path: Path, request: pytest.FixtureRequest, wf: str,
+) -> None:
+    mask_name = 'my_mask.h5'
+    mask_content = [2, 3, 5, 7, 11, 13]
+    path = tmp_path / mask_name
+    masked = sc.array(dims=['detector_number'], values=mask_content)
+    sc.io.save_hdf5(masked, path)
+
+    workflow = request.getfixturevalue(wf)
+    workflow[PixelMaskFilenames] = [path]
+    detector = workflow.compute(EmptyDetector[SampleRun])
+
+    expected_mask = np.isin(
+        (dn := detector.coords['detector_number']).values,
+        mask_content,
+    )
+    actual_mask = detector.masks[mask_name].transpose(dn.dims).values
+    assert (expected_mask == actual_mask).all()
