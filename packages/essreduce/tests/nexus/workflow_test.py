@@ -1190,6 +1190,7 @@ def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
                     'position': sc.vector([0, 0, 6], unit='m'),
                     'delay': _make_chopper_log(sc.scalar(0, unit='ns')),
                     'radius': sc.scalar(0.5, unit='m'),
+                    'beam_position': sc.scalar(0.0, unit='deg'),
                     'rotation_speed_setpoint': _make_chopper_log(
                         sc.scalar(14.0, unit='Hz')
                     ),
@@ -1206,6 +1207,7 @@ def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
                     'position': sc.vector([0, 0, 8], unit='m'),
                     'delay': _make_empty_log(),
                     'radius': sc.scalar(0.5, unit='m'),
+                    'beam_position': sc.scalar(0.0, unit='deg'),
                     'rotation_speed_setpoint': _make_empty_log(),
                     'rotation_speed': _make_empty_log(),
                     'slit_edges': sc.array(
