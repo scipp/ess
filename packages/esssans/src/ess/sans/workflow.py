@@ -9,7 +9,7 @@ import scipp as sc
 from ess.reduce.parameter import parameter_mappers
 from ess.reduce.unwrap import GenericUnwrapWorkflow, WavelengthLutMode
 
-from . import conversions, i_of_q, masking, normalization
+from . import conversions, i_of_q, masking, normalization, resolution
 from .types import (
     BackgroundRun,
     CorrectForGravity,
@@ -23,6 +23,9 @@ from .types import (
     NormalizedQ,
     NormalizedQxQy,
     Numerator,
+    ResolutionFirstMoment,
+    ResolutionSecondMoment,
+    ResolutionZerothMoment,
     SampleRun,
     TransformationPath,
     Transmission,
@@ -71,13 +74,20 @@ def _set_runs(
 ) -> sciline.Pipeline:
     pipeline = pipeline.copy()
     runs = pd.DataFrame({Filename[key]: runs}).rename_axis(axis_name)
-    for part in (Numerator, Denominator):
-        for qtype in (NormalizedQ, NormalizedQxQy):
-            pipeline[qtype[key, part]] = (
-                pipeline[qtype[key, part]]
-                .map(runs)
-                .reduce(index=axis_name, func=merge_contributions)
-            )
+    targets = [
+        NormalizedQ[key, ResolutionZerothMoment],
+        NormalizedQ[key, ResolutionFirstMoment],
+        NormalizedQ[key, ResolutionSecondMoment],
+        *(
+            qtype[key, part]
+            for part in (Numerator, Denominator)
+            for qtype in (NormalizedQ, NormalizedQxQy)
+        ),
+    ]
+    for target in targets:
+        pipeline[target] = (
+            pipeline[target].map(runs).reduce(index=axis_name, func=merge_contributions)
+        )
     return pipeline
 
 
@@ -126,6 +136,7 @@ providers = (
     *i_of_q.providers,
     *masking.providers,
     *normalization.providers,
+    *resolution.providers,
 )
 """
 List of providers for setting up a Sciline pipeline.
