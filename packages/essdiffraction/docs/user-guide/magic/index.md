@@ -132,3 +132,41 @@ To transfer the matrix between environments, save the resulting array with
 
 Each accepted event keeps its pixel and timing coordinates and gains signed,
 fractional `(h, k, l)` indices.
+
+## Assign events to reflection regions
+
+For each reflection in this setting, supply a centre in sample-frame Q and
+the radial and transverse resolution widths (one sigma each). A masked width
+in either column raises `ValueError`. You can use
+centres from a Mantid peaks workspace, including refined centroids. For a
+predicted centre, use `2π UB (h, k, l)` with the same UB as the event workflow.
+
+```python
+from ess.magic import IntegrationSigmas, ReflectionEvents, ReflectionRegions
+
+# Illustrative widths and an integer reflection in the UB convention above.
+indices = sc.vectors(dims=["peak"], values=[[1, 0, 2]])
+centre = 2 * np.pi * (sc.spatial.linear_transform(value=ub, unit="1/angstrom") * indices)
+workflow[ReflectionRegions[SampleRun]] = sc.Dataset(
+    {
+        "sigma_radial": sc.array(dims=["peak"], values=[0.07], unit="1/angstrom"),
+        "sigma_transverse": sc.array(dims=["peak"], values=[0.035], unit="1/angstrom"),
+    },
+    coords={"Q_sample": centre, "hkl": indices},
+)
+workflow[IntegrationSigmas] = IntegrationSigmas(radial=3.0, transverse=3.5)
+regions = workflow.compute(ReflectionEvents[SampleRun])
+signal = regions["signal"]["peak", 0].value
+collar = regions["background_collar"]["peak", 0].value
+```
+
+Use the effective semi-axes selected for the Mantid reduction, in half-sigma
+steps from 2.5 to 6.0. As in that workflow, the centre of each local Q voxel
+determines membership in the signal ellipsoid or its transverse background
+collar. An internal voxel face belongs to the higher-index voxel along that
+axis. Within floating-point roundoff of a face, Mantid's coordinate transform
+can select the adjacent voxel.
+
+Each list retains the event weights, variances when present, detector numbers,
+times and fractional HKL. An event can be signal for one reflection and collar
+for an overlapping reflection.

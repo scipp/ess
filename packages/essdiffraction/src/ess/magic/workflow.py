@@ -20,6 +20,7 @@ from . import events
 from .beamline import DETECTOR_BANK_SIZES
 from .crystal import hkl_detector
 from .momentum_transfer import laboratory_q, sample_q
+from .regions import reflection_events
 from .settings import SettingIndex, select_setting, setting_pulse_windows
 from .wavelength import (
     AnalysisWavelengthBand,
@@ -42,11 +43,12 @@ default_parameters = {
 
 
 def MagicWorkflow() -> sl.Pipeline:
-    """Load MAGIC events and compute wavelength, Q and fractional HKL for PSC154.
+    """Load MAGIC PSC154 events, compute coordinates and select reflection regions.
 
     Supply Filename[SampleRun]. SettingIndex defaults to zero and
     NeXusDetectorName defaults to bank A (`magic_detector_a`). HKL also
-    requires UBMatrix[SampleRun].
+    requires UBMatrix[SampleRun]. ReflectionEvents additionally requires
+    ReflectionRegions[SampleRun] and IntegrationSigmas.
     """
     workflow = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
     for provider in (
@@ -63,6 +65,7 @@ def MagicWorkflow() -> sl.Pipeline:
         laboratory_q,
         sample_q,
         hkl_detector,
+        reflection_events,
     ):
         workflow.insert(provider)
     for key, value in default_parameters.items():
