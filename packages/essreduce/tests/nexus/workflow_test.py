@@ -1153,7 +1153,7 @@ def test_convert_raw_to_disk_choppers():
     assert sc.identical(chopper1.frequency, sc.scalar(14.0, unit='Hz'))
 
 
-def test_convert_raw_to_disk_choppers_no_beam_position():
+def test_convert_raw_to_disk_choppers_no_beam_position_raises():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
     choppers = sc.DataGroup(
         {
