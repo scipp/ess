@@ -444,8 +444,8 @@ def _is_log(node: _Node) -> bool:
     """
     Whether ``node`` is an NXlog that can hold a series.
 
-    Some files label the parent of an NXlog as NXlog as well, giving a group whose
-    ``value`` is a group. Such a parent holds no series itself.
+    Some files label a device as NXlog, with the actual NXlog as its child ``value``.
+    A series in such a device is refused by :func:`_check_streams`.
     """
     return _nx_class(node) == 'NXlog' and not isinstance(node.get('value'), h5py.Group)
 
@@ -618,13 +618,14 @@ def _check_streams(sources: list[h5py.File]) -> Iterator[Issue]:
     for paths in _streams(sources[0]).values():
         for path in paths:
             name = path.rsplit('/', 1)[1]
-            nx_class = _nx_class(_parent(sources[0], path))
-            if nx_class == 'NXlog' and name not in _LOG_STREAMS:
+            parent = _parent(sources[0], path)
+            nx_class = _nx_class(parent)
+            if nx_class == 'NXlog' and not (_is_log(parent) and name in _LOG_STREAMS):
                 yield Issue('error', path, 'unknown field of an NXlog')
             elif (
                 name in _INDEX_NAMES
                 and (nx_class, name) not in _INDEX_FIELDS
-                and any(source[path].shape[0] for source in sources)
+                and any(source[path].shape[0] for source in sources if path in source)
             ):
                 yield Issue('error', path, f'cannot offset {name} in a {nx_class}')
 
@@ -668,8 +669,10 @@ def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
             used.add(id(rule))
         logs = [source.get(path) for source in sources]
         key = node.get('value', node.get('time'))
-        if any(log is None for log in logs) or key is None or key in seen:
-            continue  # missing logs are reported by _check_layout
+        if key is None or key in seen:
+            continue
+        if any(log is None or _log_layout(log) != _log_layout(node) for log in logs):
+            continue  # reported by _check_layout
         seen.add(key)
         issues, series = _check_log_series(
             path, logs, strip_padding=rules.strip_padding
@@ -686,6 +689,15 @@ def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
     for rule in rules.rules:
         if id(rule) not in used:
             yield Issue('warning', ', '.join(rule.paths), 'rule matches no NXlog')
+
+
+def _log_layout(log: h5py.Group) -> dict[str, tuple[type, int | None]]:
+    """The kind and number of dimensions of the streams in a log."""
+    return {
+        name: (type(node), getattr(node, 'ndim', None))
+        for name in _LOG_STREAMS
+        if (node := log.get(name)) is not None
+    }
 
 
 def _check_log_series(
