@@ -15,6 +15,7 @@ from ess.sans.types import (
     BeamCenter,
     CorrectedDetector,
     CorrectForGravity,
+    DetectorMasks,
     DimsToKeep,
     DirectBeam,
     DirectBeamFilename,
@@ -26,6 +27,8 @@ from ess.sans.types import (
     NeXusMonitorName,
     NonBackgroundWavelengthRange,
     Numerator,
+    PixelMaskFilenames,
+    PixelMasks,
     QBins,
     RawDetector,
     ReturnEvents,
@@ -172,6 +175,40 @@ def test_pipeline_can_visualize_background_subtracted_IofQ(pipeline):
     pipeline.visualize(BackgroundSubtractedIofQ)
 
 
+def test_detector_masks_default_to_computed_masks_only(pipeline):
+    assert set(pipeline.compute(DetectorMasks)) == {'edges', 'holder_mask'}
+
+
+def test_mask_files_are_combined_with_computed_masks(pipeline, tmp_path):
+    detector = pipeline.compute(EmptyDetector[SampleRun])
+    detector_id = detector.coords['detector_id'].values[0]
+    path = tmp_path / 'broken.xml'
+    path.write_text(
+        '<?xml version="1.0"?>\n<detector-masking><group>'
+        f'<detids>{detector_id}</detids></group></detector-masking>'
+    )
+    pipeline[PixelMaskFilenames] = [path]
+    masks = pipeline.compute(DetectorMasks)
+    assert set(masks) == {'broken.xml', 'edges', 'holder_mask'}
+    assert masks['broken.xml'].values.sum() == 1
+
+
+def test_pixel_mask_with_name_of_computed_mask_raises():
+    detector = sc.DataArray(
+        sc.zeros(sizes={'spectrum': 2}),
+        coords={'detector_id': sc.array(dims=['spectrum'], values=[1, 2], unit=None)},
+    )
+    edge_mask = sc.array(dims=['spectrum'], values=[True, False])
+    masked = sc.array(dims=['detector_id'], values=[1], unit=None)
+    with pytest.raises(ValueError, match='edges'):
+        sans2d.to_detector_masks(
+            EmptyDetector[SampleRun](detector),
+            PixelMasks(by_detector_id={'edges': masked}),
+            sans2d.DetectorEdgeMask(edge_mask),
+            sans2d.SampleHolderMask(None),
+        )
+
+
 def test_pipeline_can_compute_intermediate_results(pipeline):
     result = pipeline.compute(SolidAngle[SampleRun])
     assert result.dims == ('spectrum',)
@@ -197,7 +234,9 @@ def test_pixel_dependent_direct_beam_is_supported(pipeline, uncertainties):
     assert result.dims == ('Q',)
 
 
-MANTID_BEAM_CENTER = sc.vector([0.09288, -0.08195, 0], unit='m')
+# Transverse offset obtained from Mantid, at the distance of the SANS2D detector, which
+# is where it was determined.
+MANTID_BEAM_CENTER = sc.vector([0.09288, -0.08195, 4.0], unit='m')
 
 
 def test_beam_center_from_center_of_mass_is_close_to_verified_result(pipeline):
@@ -209,7 +248,7 @@ def test_beam_center_from_center_of_mass_is_close_to_verified_result(pipeline):
 
 
 def test_beam_center_from_center_of_mass_independent_of_set_beam_center(pipeline):
-    pipeline[BeamCenter] = sc.vector([0.1, -0.1, 0], unit='m')
+    pipeline[BeamCenter] = sc.vector([0.1, -0.1, 3.0], unit='m')
     center = sans.beam_center_from_center_of_mass(pipeline)
     assert sc.allclose(center, MANTID_BEAM_CENTER, atol=sc.scalar(3e-3, unit='m'))
 
@@ -262,7 +301,7 @@ def test_beam_center_finder_works_with_direct_beam(pipeline):
     reason="Beam center finder tests are slow and we are revisiting the approach."
 )
 def test_beam_center_finder_independent_of_set_beam_center(pipeline):
-    pipeline[BeamCenter] = sc.vector([0.1, -0.1, 0], unit='m')
+    pipeline[BeamCenter] = sc.vector([0.1, -0.1, 3.0], unit='m')
     q_bins = sc.linspace('Q', 0.02, 0.3, 71, unit='1/angstrom')
     center_with_direct_beam = sans.beam_center_finder.beam_center_from_iofq(
         workflow=pipeline, q_bins=q_bins

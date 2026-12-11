@@ -14,6 +14,7 @@ from ess.reduce.nexus.types import (
     DiskChoppers,
     EmptyDetector,
     Filename,
+    NeutronSourcePosition,
     NeXusDetectorName,
     NeXusName,
     Position,
@@ -23,7 +24,7 @@ from ess.reduce.nexus.types import (
 from ess.reduce.unwrap import PulsePeriod
 from scippneutron.chopper import DiskChopper
 
-from .types import IncidentMonitor, SampleSurfaceNormal, WavelengthMonitor
+from .types import NormalizationMonitor, SampleSurfaceNormal, WavelengthMonitor
 
 
 class _ChopperParameters(TypedDict):
@@ -296,7 +297,7 @@ def load_mcstas_provider(
     filename: Filename[RunType],
     detector_name: NeXusDetectorName,
     geometry: EmptyDetector[RunType],
-    pulse_period: PulsePeriod,
+    pulse_period: PulsePeriod[RunType],
 ) -> RawDetector[RunType]:
     """Load detector events using the workflow's pixel geometry."""
     with _open_mcstas(filename) as data:
@@ -312,9 +313,9 @@ def _component_position(filename, component):
 
 def mcstas_source_position(
     filename: Filename[RunType],
-) -> Position[snx.NXsource, RunType]:
+) -> NeutronSourcePosition[RunType]:
     """Load the moderator position from the simulation geometry."""
-    return Position[snx.NXsource, RunType](_component_position(filename, 'Source'))
+    return NeutronSourcePosition[RunType](_component_position(filename, 'Source'))
 
 
 def mcstas_sample_position(
@@ -363,7 +364,7 @@ def load_mcstas_monitor(filename: str | Path, monitor_name: str) -> sc.DataArray
 
 def mcstas_wavelength_monitor(
     filename: Filename[RunType],
-    monitor_name: NeXusName[IncidentMonitor],
+    monitor_name: NeXusName[NormalizationMonitor],
 ) -> WavelengthMonitor[RunType]:
     """Provide the explicitly selected incident wavelength histogram."""
     return WavelengthMonitor[RunType](load_mcstas_monitor(filename, monitor_name))

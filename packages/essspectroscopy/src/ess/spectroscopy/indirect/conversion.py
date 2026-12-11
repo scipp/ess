@@ -6,7 +6,6 @@
 import numpy as np
 import scipp as sc
 import scipp.constants
-import scippnexus as snx
 from scippneutron.conversion.tof import (
     energy_from_wavelength,
     wavevector_from_wavelength,
@@ -18,8 +17,8 @@ from ..types import (
     IncidentEnergyDetector,
     InelasticCoordTransformGraph,
     MonitorCoordTransformGraph,
+    NeutronSourcePosition,
     NormalizedIncidentEnergyDetector,
-    Position,
     PrimarySpecCoordTransformGraph,
     RunType,
     SecondarySpecCoordTransformGraph,
@@ -211,6 +210,9 @@ def add_inelastic_coordinates(
             # These are inputs, but we want to preserve them
             'a3',
             'a4',
+            'final_energy',
+            'final_wavevector',
+            'incident_beam',
         ],
         graph=graph,
         keep_aliases=False,
@@ -284,7 +286,7 @@ def add_spectrometer_coords(
 
 
 def monitor_coordinate_transformation_graph(
-    source_position: Position[snx.NXsource, RunType],
+    source_position: NeutronSourcePosition[RunType],
 ) -> MonitorCoordTransformGraph[RunType]:
     from scippneutron.conversion.graph import beamline, tof
 

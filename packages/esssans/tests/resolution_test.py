@@ -17,8 +17,8 @@ from ess.sans.types import (
     CorrectedDetector,
     CorrectForGravity,
     DetectorPixelShape,
-    Numerator,
     NeXusTransformation,
+    Numerator,
     PixelScatteringAngleVariance,
     SampleApertureRadius,
     SampleRun,
@@ -36,6 +36,7 @@ def graph() -> dict:
         CorrectForGravity(False),
         sample_position=sc.vector([0.0, 0.0, 0.0], unit='m'),
         source_position=sc.vector([0.0, 0.0, -20.0], unit='m'),
+        beam_center=sc.vector([0.0, 0.0, 0.0], unit='m'),
         gravity=sc.vector([0.0, -9.81, 0.0], unit='m/s^2'),
     )
 

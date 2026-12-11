@@ -7,6 +7,7 @@ Components for powder diffraction experiments.
 import importlib.metadata
 
 from . import (
+    binning,
     calibration,
     conversion,
     correction,
@@ -17,7 +18,6 @@ from . import (
     workflow,
 )
 from .correction import RunNormalization
-from .masking import with_pixel_mask_filenames
 
 try:
     __version__ = importlib.metadata.version("essdiffraction")
@@ -41,6 +41,7 @@ providers = (
 __all__ = [
     "RunNormalization",
     "__version__",
+    "binning",
     "calibration",
     "conversion",
     "correction",
@@ -49,6 +50,5 @@ __all__ = [
     "masking",
     "providers",
     "smoothing",
-    "with_pixel_mask_filenames",
     "workflow",
 ]

@@ -10,92 +10,165 @@ import scipp as sc
 import scippnexus as snx
 from ess.spectroscopy.types import (
     Analyzer,
-    DynamicPosition,
+    Analyzers,
+    ElasticMonitor,
     InstrumentAngle,
-    NeXusClass,
     NeXusComponent,
     NeXusComponentLocationSpec,
-    NeXusFileSpec,
+    NeXusData,
+    NeXusLocationSpec,
+    NeXusMultiComponent,
+    NeXusMultiComponentLocationSpec,
+    NeXusMultiData,
+    NeXusMultiTransformation,
     NeXusTransformation,
+    NeXusTransformationChain,
     RunType,
     SampleAngle,
+    TransformationTimeFilter,
 )
 
-from ess.reduce.nexus import open_component_group
-from ess.reduce.nexus.types import NeXusLocationSpec, TransformationTimeFilter
+from ess.reduce import nexus
+
+from ..types import InstrumentAnglePath, SampleAngleNeXusName
 
 
 def load_sample_angle(
-    file_spec: NeXusFileSpec[RunType],
+    chain: NeXusTransformationChain[snx.NXsample, RunType], name: SampleAngleNeXusName
 ) -> SampleAngle[RunType]:
     """Load the rotation angle of a sample from a BIFROST NeXus file."""
-    return SampleAngle[RunType](
-        _load_rotation_angle(
-            file_spec,
-            "114_sample_stack/rotation_stage",
+    path, transform = _find_sample_rotation_in_chain(chain.transformations, name)
+    if transform.transformation_type != "rotation":
+        raise ValueError(
+            f"Expected the sample angle at {path} to be a rotation,"
+            f" got '{transform.transformation_type}' instead.'"
         )
+    return SampleAngle[RunType](_value_as_data_array(transform))  # type: ignore[return-value]
+
+
+def _find_sample_rotation_in_chain(
+    transformations: sc.DataGroup[snx.nxtransformations.Transform],
+    name: SampleAngleNeXusName,
+) -> tuple[str, snx.nxtransformations.Transform]:
+    for path, transform in transformations.items():
+        if name in path:
+            return path, transform
+    raise ValueError(
+        "No sample rotation found in the NXtransformation chain of the sample. "
+        f"Got entries {list(transformations.keys())}"
     )
 
 
-def load_instrument_angle(
-    file_spec: NeXusFileSpec[RunType],
+def extract_instrument_angle(
+    chain: NeXusTransformationChain[ElasticMonitor, RunType], path: InstrumentAnglePath
 ) -> InstrumentAngle[RunType]:
-    """Load the rotation angle for the BIFROST detector from a NeXus file."""
-    return InstrumentAngle[RunType](
-        _load_rotation_angle(
-            file_spec,
-            "detector_tank_angle/transformations/detector_tank_angle_r0",
-        )
+    """Extract the rotation angle for the BIFROST detector."""
+    # This function extracts the angle from a transformation chain instead of loading it
+    # directly from a file to avoid loading the tank angle multiple times
+    # as that would cause problems in livedata.
+    # We could use any detector or the elastic monitor to get a chain that contains
+    # the angle. Using the monitor is simplest because there is only one, and we
+    # do not have to deal with multiple detectors.
+    transformation = _find_transformation_in_chain(chain, path)
+    return InstrumentAngle[RunType](_value_as_data_array(transformation))  # type: ignore[return-value]
+
+
+def _value_as_data_array(transform: snx.nxtransformations.Transform) -> sc.DataArray:
+    """Return the value of a transformation, possibly a time-series, as a DataArray."""
+    value = transform.value
+    if isinstance(value, sc.Variable):
+        # A fixed value or a value from TransformationOverrides, not an NXlog.
+        return sc.DataArray(value)
+    return value
+
+
+def _find_transformation_in_chain(
+    chain: snx.TransformationChain, path: str
+) -> sc.DataGroup:
+    for transform_name, transform in chain.transformations.items():
+        # Use `startswith` so that `path` can point to an NXtransform or NXlog
+        # itself and does not need to include the full details for robustness
+        # E.g., `path=/a/b` and `path=/a/b/value` (an NXlog) should both work.
+        if transform_name.startswith(path):
+            return transform
+    raise ValueError(
+        f'The transformation chain of {chain.parent} does not contain the '
+        f'detector tank angle {path}. The chain contains '
+        f'{list(chain.transformations)}'
+    ) from None
+
+
+def load_bifrost_analyzers(
+    detector_locations: NeXusMultiComponentLocationSpec[snx.NXdetector, RunType],
+    detector_components: NeXusMultiComponent[snx.NXdetector, RunType],
+) -> NeXusMultiComponent[snx.NXcrystal, RunType]:
+    """Load analyzer components for the given detectors.
+
+    This function searches for an ``NXcrystal`` in the inputs (via the
+    ``inputs`` dataset or attribute) of each detector and loads the first NeXus
+    group it finds.
+
+    Parameters
+    ----------
+    detector_locations:
+        Location spec for the detectors.
+        Used to locate the instrument group to be searched for analyzers.
+    detector_components:
+        The loaded detector components to load analyzers for.
+
+    Returns
+    -------
+    :
+        The loaded analyzer components.
+
+    See Also
+    --------
+    .get_calibrated_analyzers:
+        A provider that combines loaded analyzer data into an ``Analyzer`` object.
+    """
+    instrument_location = NeXusLocationSpec(
+        filename=detector_locations.filename,
+        entry_name=detector_locations.entry_name,
+        component_name=None,
+        selection=detector_locations.selection,
     )
+    out = {}
+    with nexus.open_component_group(
+        instrument_location, nx_class=snx.NXinstrument
+    ) as instrument_group:
+        for detector in detector_components.values():
+            detector_name = detector['nexus_component_name']
+            analyzer = _find_class_in_inputs(
+                instrument_group, snx.NXcrystal, instrument_group[detector_name]
+            )[()]
+            analyzer['detector_name'] = detector_name
+            out[detector_name] = analyzer
+    return NeXusMultiComponent[snx.NXcrystal, RunType](sc.DataGroup(out))
 
 
-def _load_rotation_angle(file_spec: NeXusFileSpec[RunType], path: str) -> sc.DataArray:
-    with open_component_group(
-        NeXusLocationSpec(filename=file_spec.value),
-        nx_class=snx.NXinstrument,
-        parent_class=snx.NXentry,
-    ) as instrument:
-        log: snx.Group = instrument[path]  # type: ignore[assignment]
-        if isinstance(log['value'], snx.Group):
-            # The NXlog is nested in this group, e.g., the group can be an NXpositioner
-            # with children 'value', 'target_value', etc.
-            transform: snx.nxtransformations.Transform = log['value'][()]  # type: ignore[assignment]
-        else:
-            # `log` is the NXlog we are looking for without further nesting.
-            transform: snx.nxtransformations.Transform = log[()]  # type: ignore[assignment]
-
-        if transform.transformation_type != 'rotation':
-            raise ValueError(
-                "Expected the instrument angle at detector_tank_angle to be a rotation,"
-                f" got '{transform.transformation_type}' instead.'"
-            )
-        return transform.value  # type: ignore[return-value]
-
-
-# See https://github.com/scipp/ess/issues/120
-def moderator_class_for_source() -> NeXusClass[snx.NXsource]:
-    """Select NXmoderator as the source."""
-    return NeXusClass[snx.NXsource](snx.NXmoderator)
-
-
-def load_analyzer_for_detector(
+# This function is useful in the Bragg Peak monitor workflow.
+def load_bifrost_analyzer_for_detector(
     detector_location: NeXusComponentLocationSpec[snx.NXdetector, RunType],
 ) -> NeXusComponent[snx.NXcrystal, RunType]:
     """Load the analyzer component for the given detector.
 
     This function searches for an ``NXcrystal`` in the inputs (via the
-    'input' attribute) of the detector and loads the first NeXus group it finds.
+    ``inputs`` dataset or attribute) of the detector and loads the first NeXus
+    group it finds.
 
     See Also
     --------
     get_calibrated_analyzer:
         A provider that combines loaded analyzer data into an ``Analyzer`` object.
     """
-    with open_component_group(detector_location, nx_class=snx.NXdetector) as det_group:
-        analyzer_group = _find_class_in_inputs(
+    with nexus.open_component_group(
+        detector_location, nx_class=snx.NXdetector
+    ) as det_group:
+        analyzer = _find_class_in_inputs(
             group=det_group.parent, target=snx.NXcrystal, start=det_group
-        )
-        return analyzer_group[()]
+        )[()]
+        analyzer['detector_name'] = det_group.name.rsplit('/', 1)[-1]
+        return analyzer
 
 
 def _find_class_in_inputs(
@@ -103,7 +176,7 @@ def _find_class_in_inputs(
 ) -> snx.Group:
     """Search for a NeXus class in a group's inputs.
 
-    This function uses a breadth-first search through ``'input'`` attributes.
+    This function uses a breadth-first search through ``'inputs'`` datasets.
     It begins at ``start`` and walks along chains of inputs until a group with the
     given class is found, the chain ends, or the chain leads outside ``group``.
 
@@ -113,6 +186,8 @@ def _find_class_in_inputs(
         The group that contains all possible next named groups
     target:
         The NeXus class to look for.
+    start:
+        The group to start the search from.
 
     Returns
     -------
@@ -135,36 +210,64 @@ def _find_class_in_inputs(
 
 def _get_inputs(group: snx.Group) -> list[str]:
     try:
-        inputs = group.attrs['inputs']
+        inputs = group['inputs'][()]
     except KeyError:
-        return []
-    # Deal with nexusformat (Python module) or kafka-to-nexus (filewriter)
+        try:
+            # Older ESS encoding. The NeXus standard requires 'inputs' to be a dataset
+            # but ESS used an attribute for BIFROST files for a while.
+            inputs = group.attrs['inputs']
+        except KeyError:
+            return []
+    if isinstance(inputs, sc.Variable):  # 1-d dataset
+        inputs = list(inputs.values)
+    # A scalar dataset loads as a str.
+    # Also deal with nexusformat (Python module) or kafka-to-nexus (filewriter)
     # silently converting a len(list[str]) == 1 attribute to a str attribute:
     return [inputs] if isinstance(inputs, str) else inputs
+
+
+def get_calibrated_analyzers(
+    analyzer_components: NeXusMultiComponent[snx.NXcrystal, RunType],
+    transforms: NeXusMultiTransformation[snx.NXcrystal, RunType],
+) -> Analyzers[RunType]:
+    """Collect the data for all given analyzer.
+
+    Parameters
+    ----------
+    analyzer_components:
+        Data groups of loaded analyzers.
+    transforms:
+        NeXus transformations for the detectors.
+
+    Returns
+    -------
+    :
+        Processed analyzers as a ``DataGroup``.
+    """
+    return Analyzers[RunType](
+        sc.DataGroup(
+            {
+                analyzer_name: get_calibrated_analyzer(
+                    component, transforms.value[analyzer_name]
+                )
+                for analyzer_name, component in analyzer_components.items()
+            }
+        )
+    )
 
 
 def get_calibrated_analyzer(
     analyzer_component: NeXusComponent[snx.NXcrystal, RunType],
     analyzer_transform: NeXusTransformation[snx.NXcrystal, RunType],
-    analyzer_position: DynamicPosition[snx.NXcrystal, RunType],
 ) -> Analyzer[RunType]:
     """Collect the data for a single analyzer.
-
-    This provider works together with :func:`load_analyzer_for_detector` and the
-    generic NeXus workflow from ESSreduce.
-    ``load_analyzer_for_detector`` loads a raw analyzer component.
-    Then the default providers from ESSreduce extract a transform and position like
-    for any other component.
-    Finally, this provider combines the data into a single Analyzer object.
 
     Parameters
     ----------
     analyzer_component:
-        Data group of loaded analyzers.
+        Data group of loaded analyzer.
     analyzer_transform:
         Transformation matrix of the analyzer.
-    analyzer_position:
-        The computed position vector of the analyzer.
 
     Returns
     -------
@@ -172,13 +275,22 @@ def get_calibrated_analyzer(
         A given analyzer.
         Only a subset of fields is returned.
     """
-
     return Analyzer[RunType](
         sc.DataGroup(
             dspacing=analyzer_component['d_spacing'],
-            position=analyzer_position,
+            position=nexus.workflow.compute_dynamic_position(analyzer_transform),
             transform=analyzer_transform,
+            detector_name=analyzer_component['detector_name'],
         )
+    )
+
+
+def concat_detector_events(
+    events: NeXusMultiData[snx.NXdetector, RunType],
+) -> NeXusData[snx.NXdetector, RunType]:
+    """Concatenate events from multiple detectors into a single data array."""
+    return NeXusData[snx.NXdetector, RunType](
+        sc.concat(list(events.values()), dim='event_time_zero')
     )
 
 
@@ -235,13 +347,17 @@ def stepwise_transformation_time_filter(transform: sc.DataArray) -> sc.DataArray
 
 
 providers = (
+    concat_detector_events,
     get_calibrated_analyzer,
-    load_analyzer_for_detector,
-    load_instrument_angle,
+    get_calibrated_analyzers,
+    extract_instrument_angle,
+    load_bifrost_analyzers,
+    load_bifrost_analyzer_for_detector,
     load_sample_angle,
-    moderator_class_for_source,
 )
 
 parameters = {
+    InstrumentAnglePath: '/entry/instrument/detector_tank_angle',
+    SampleAngleNeXusName: 'sample_rotation',
     TransformationTimeFilter: stepwise_transformation_time_filter,
 }

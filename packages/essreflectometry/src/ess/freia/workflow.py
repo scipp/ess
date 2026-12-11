@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 
+from typing import Literal
+
 import sciline
 import scipp as sc
-from ess.reduce.nexus.types import DetectorBankSizes
+from ess.reduce.nexus.types import DetectorBankSizes, RunType, SourcePulsePattern
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
 from ess.reduce.unwrap import WavelengthLutMode
+from ess.reduce.unwrap.types import KeepEventTimeOffset
 from ess.reduce.unwrap.workflow import GenericUnwrapWorkflow
 from ess.reduce.workflow import register_workflow
 
@@ -14,12 +17,21 @@ from ..reflectometry.types import (
     DetectorSpatialResolution,
     LookupTableRelativeErrorThreshold,
     NeXusDetectorName,
+    NeXusMonitorName,
     ReferenceRun,
     SampleRun,
 )
 from . import conversions, corrections, mcstas, normalization, orso
 from .corrections import RunNormalization, insert_run_normalization
-from .types import IncidentMonitor
+from .types import (
+    DetectorRegionOfInterest,
+    NormalizationMonitor,
+    PSCMonitor,
+    ShutterMonitor,
+    WBC1Monitor,
+    WBC2Monitor,
+    WBC3Monitor,
+)
 
 providers = (
     *reflectometry_providers,
@@ -40,8 +52,10 @@ def mcstas_default_parameters() -> dict:
     return default_parameters() | {
         NeXusDetectorName: "Multiblade",
         LookupTableRelativeErrorThreshold: {
-            "Multiblade": 0.06,
+            "Multiblade": 0.035,
         },
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
     }
 
 
@@ -49,12 +63,24 @@ def default_parameters() -> dict:
     """Return default parameters for the NeXus Freia workflow."""
     return {
         NeXusDetectorName: "multiblade_detector",
+        NeXusMonitorName[WBC1Monitor]: 'monitor_1',
+        NeXusMonitorName[PSCMonitor]: 'monitor_2',
+        NeXusMonitorName[WBC2Monitor]: 'monitor_3',
+        NeXusMonitorName[WBC3Monitor]: 'monitor_4',
+        NeXusMonitorName[ShutterMonitor]: 'monitor_5',
+        NeXusMonitorName[NormalizationMonitor]: 'monitor_6',
         DetectorBankSizes: {
             "multiblade_detector": {"strip": 64, "blade": 32, "wire": 32},
         },
         DetectorSpatialResolution: 0.0025 * sc.units.m,
         LookupTableRelativeErrorThreshold: {
             "multiblade_detector": float('inf'),
+            "monitor_1": float('inf'),
+            "monitor_2": float('inf'),
+            "monitor_3": float('inf'),
+            "monitor_4": float('inf'),
+            "monitor_5": float('inf'),
+            "monitor_6": float('inf'),
         },
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
     }
@@ -93,7 +119,7 @@ def FreiaMcStasWorkflow(
 def FreiaWorkflow(
     *,
     run_norm: RunNormalization = RunNormalization.proton_charge,
-    wavelength_from: WavelengthLutMode = "file",
+    wavelength_from: WavelengthLutMode = "analytical",
     **kwargs,
 ) -> sciline.Pipeline:
     """Workflow for reduction of data for the Freia instrument.
@@ -111,7 +137,7 @@ def FreiaWorkflow(
     ``workflow[Sample] = workflow[ReducibleData[SampleRun]]``.
 
     Monitor normalization requires an incident monitor selected through
-    ``NeXusName[IncidentMonitor]``, or supplied as ``WavelengthMonitor[RunType]``.
+    ``NeXusName[NormalizationMonitor]``, or supplied as ``WavelengthMonitor[RunType]``.
 
     Parameters
     ----------
@@ -124,7 +150,14 @@ def FreiaWorkflow(
     """
     workflow = GenericUnwrapWorkflow(
         run_types=[SampleRun, ReferenceRun],
-        monitor_types=[IncidentMonitor],
+        monitor_types=[
+            WBC1Monitor,
+            PSCMonitor,
+            WBC2Monitor,
+            WBC3Monitor,
+            ShutterMonitor,
+            NormalizationMonitor,
+        ],
         wavelength_from=wavelength_from,
         **kwargs,
     )
@@ -133,6 +166,61 @@ def FreiaWorkflow(
     insert_run_normalization(workflow, run_norm)
     for name, param in default_parameters().items():
         workflow[name] = param
+    return workflow
+
+
+@register_workflow
+def FreiaOffspecWorkflow(
+    *,
+    incident_beam_from: Literal['closest', 'fixed_slits', 'shutter_logs'] = 'closest',
+    wavelength_from: WavelengthLutMode = "analytical",
+    **kwargs,
+) -> sciline.Pipeline:
+    """Workflow for unnormalized, coplanar off-specular FREIA data.
+
+    Supply UpstreamSlitCenters and DownstreamSlitCenters for SampleRun as
+    dictionaries pairing the fixed openings of each candidate incident beam.
+    The assigned ``incident_angle`` and measured ``reflection_angle`` determine
+    ``Qx`` and ``Qz``. The output is ``CorrectedDetector[SampleRun]``.
+
+    Parameters
+    ----------
+    incident_beam_from:
+        ``'closest'`` assigns the beam whose specular reflection angle is closest
+        to the measured reflection angle. ``'fixed_slits'`` uses the single beam
+        defined by one matching pair of slit centers, independently of the
+        reflection angle and without shutter positions or status logs.
+        ``'shutter_logs'`` uses
+        ``ShutterStatusLogs[SampleRun]`` and ``ShutterPositions[SampleRun]`` for
+        all candidate beams. Each log is evaluated at the neutron's crossing
+        time at that shutter, independently of the slit positions. Exactly one
+        open shutter, with all states known, determines the incident beam.
+        Otherwise the incidence is NaN and the event is masked as
+        ``incident_beam_unassigned``.
+    wavelength_from:
+        Wavelength lookup table mode: 'analytical', 'simulation', or 'file'.
+    """
+    workflow = GenericUnwrapWorkflow(
+        run_types=[SampleRun],
+        monitor_types=[],
+        wavelength_from=wavelength_from,
+        **kwargs,
+    )
+    assignment_provider = {
+        'closest': conversions.closest_beam_incident_angle_graph,
+        'fixed_slits': conversions.fixed_slits_incident_angle_graph,
+        'shutter_logs': conversions.shutter_log_incident_angle_graph,
+    }[incident_beam_from]
+    for provider in (
+        conversions.offspecular_coordinate_transformation_graph,
+        assignment_provider,
+        corrections.add_offspecular_coords_and_masks,
+    ):
+        workflow.insert(provider)
+    for name, param in default_parameters().items():
+        workflow[name] = param
+    workflow[KeepEventTimeOffset] = incident_beam_from == 'shutter_logs'
+    workflow[DetectorRegionOfInterest[SampleRun]] = {}
     return workflow
 
 
@@ -192,6 +280,7 @@ __all__ = [
     'FreiaMcStasWorkflow',
     'FreiaMonitorHistogramWorkflow',
     'FreiaMonitorIntegratedWorkflow',
+    'FreiaOffspecWorkflow',
     'FreiaProtonChargeWorkflow',
     'FreiaUnnormalizedWorkflow',
     'FreiaWorkflow',

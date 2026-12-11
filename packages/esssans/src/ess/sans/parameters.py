@@ -15,7 +15,7 @@ from ess.reduce.parameter import (
     MultiFilenameParameter,
     ParamWithOptions,
     StringParameter,
-    Vector2dParameter,
+    Vector3dParameter,
     parameter_registry,
 )
 
@@ -36,7 +36,7 @@ from ..sans.types import (
     NeXusDetectorName,
     NeXusMonitorName,
     Numerator,
-    PixelMaskFilename,
+    PixelMaskFilenames,
     PixelShapePath,
     QBins,
     QxBins,
@@ -65,8 +65,8 @@ parameter_registry[NeXusMonitorName[Transmission]] = StringParameter.from_type(
 parameter_registry[TransformationPath] = StringParameter.from_type(
     TransformationPath, default=''
 )
-parameter_registry[PixelMaskFilename] = MultiFilenameParameter.from_type(
-    PixelMaskFilename
+parameter_registry[PixelMaskFilenames] = MultiFilenameParameter.from_type(
+    PixelMaskFilenames
 )
 parameter_registry[PixelShapePath] = StringParameter.from_type(
     PixelShapePath, default=''
@@ -112,7 +112,7 @@ parameter_registry[DirectBeam] = StringParameter.from_type(
 parameter_registry[DirectBeamFilename] = FilenameParameter.from_type(
     DirectBeamFilename, switchable=True
 )
-parameter_registry[BeamCenter] = Vector2dParameter.from_type(
+parameter_registry[BeamCenter] = Vector3dParameter.from_type(
     BeamCenter, default=sc.vector([0, 0, 0], unit='m')
 )
 

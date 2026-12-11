@@ -1,130 +1,154 @@
+from itertools import zip_longest
+from math import isqrt
+
 import numpy as np
 import scipp as sc
 from numpy.typing import NDArray
 
 
-def maximum_resolution_achievable(
-    events: sc.DataArray,
-    coarse_x_bin_edges: sc.Variable,
-    coarse_y_bin_edges: sc.Variable,
-    time_bin_edges: sc.Variable,
-    max_tries: int = 10,
-    max_pixels_x: int = 2048,
-    max_pixels_y: int = 2048,
-    raise_if_not_maximum: bool = False,
-):
-    """
-    Estimates the maximum resolution achievable
-    given a desired binning in time.
-    The maximum achievable resolution is defined
-    as the resolution in ``xy`` such that
-    there is at least one event in every ``xyt`` pixel.
-
-    Parameters
-    -------------
-    events:
-        1D DataArray containing events with associated x, y, and t coordinates.
-        The names of the coordinates must not be `x`, `y` and `t`,
-        the names of the coordinates are taken from the provided ``bin_edges``
-        for each respective dimension.
-    coarse_x_bin_edges:
-        Minimum acceptable resolution in ``x``.
-    coarse_y_bin_edges:
-        Minimum acceptable resolution in ``y``.
-    time_bin_edges:
-        Desired resolution in ``t``.
-    max_tries:
-        The maximum number of iterations before giving up.
-    max_pixels_x:
-        The maximum number of pixels in ``x``.
-    max_pixels_y:
-        The maximum number of pixels in ``y``.
-    raise_if_not_maximum:
-        Often it is not important to find the exact maximum resolution.
-        Therefore this parameter is ``False`` by default, and the function
-        returns an estimate of the maximum resolution.
-        If you want the returned resolution to be exactly the maximum resolution,
-        set the value of this parameter to ``True``.
-
-    Returns
-    -------------
-        The bin edges in x respectively y that define the
-        maximum achievable resolution.
-    """
-
-    lower_nx = coarse_x_bin_edges.size
-    lower_ny = coarse_y_bin_edges.size
-    upper_nx = max_pixels_x
-    upper_ny = max_pixels_y
-
-    nx = int(2**0.5 * lower_nx) + 1
-    ny = int(2**0.5 * lower_ny) + 1
-    events = events.bin({time_bin_edges.dim: time_bin_edges})
-
-    for _ in range(max_tries):
-        xbins = sc.linspace(
-            coarse_x_bin_edges.dim, coarse_x_bin_edges[0], coarse_x_bin_edges[-1], nx
-        )
-        ybins = sc.linspace(
-            coarse_y_bin_edges.dim, coarse_y_bin_edges[0], coarse_y_bin_edges[-1], ny
-        )
-        min_counts_per_pixel = (
-            events.bin(
-                {
-                    coarse_x_bin_edges.dim: xbins,
-                    coarse_y_bin_edges.dim: ybins,
-                }
-            )
-            .bins.size()
-            .min()
-        )
-
-        if min_counts_per_pixel.value > 0:
-            lower_nx = nx
-            lower_ny = ny
-            nx = max(min(round((upper_nx * nx) ** 0.5), nx * 2), lower_nx + 1)
-            ny = max(min(round((upper_ny * ny) ** 0.5), ny * 2), lower_ny + 1)
-        else:
-            upper_nx = nx
-            upper_ny = ny
-            nx = min(round((lower_nx * nx) ** 0.5), upper_nx - 1)
-            ny = min(round((lower_ny * ny) ** 0.5), upper_nx - 1)
-
-        if upper_nx - lower_nx < 2 and upper_ny - lower_ny < 2:
-            break
-
-    if raise_if_not_maximum and upper_nx - lower_nx >= 2 and upper_ny - lower_ny >= 2:
-        raise RuntimeError(
-            'Maximal resolution was not found. Increase `max_tries` to search longer. '
-            'Or set `raise_if_not_maximum=False` if it is not necessary to locate the '
-            'maximum exactly.'
-        )
-
-    return (
-        sc.linspace(
-            coarse_x_bin_edges.dim,
-            coarse_x_bin_edges[0],
-            coarse_x_bin_edges[-1],
-            lower_nx,
-        ),
-        sc.linspace(
-            coarse_y_bin_edges.dim,
-            coarse_y_bin_edges[0],
-            coarse_y_bin_edges[-1],
-            lower_ny,
-        ),
+def _all_divisors(n: int) -> list[int]:
+    return sorted(
+        {d for i in range(1, isqrt(n) + 1) if n % i == 0 for d in (i, n // i)}
     )
 
 
-def _radial_profile(data: NDArray) -> NDArray:
-    '''Integrate ellipses around center of image.'''
-    y, x = np.indices(data.shape)
-    cy, cx = np.array(data.shape) / 2.0
-    r = np.hypot((cx * cy) ** 0.5 * (x - cx) / cx, (cx * cy) ** 0.5 * (y - cy) / cy)
-    r = r.astype(np.int32)
-    tbin = np.bincount(r.ravel(), data.ravel())
-    nr = np.bincount(r.ravel())
-    return tbin / (nr + 1e-15)
+def maximum_resolution_achievable(
+    events: sc.DataArray,
+    image_dims: tuple[str, str],
+) -> sc.DataArray:
+    """
+    Estimate the achievable image resolution from the number of events per bin.
+
+    Neighboring pixels are combined until every unmasked output bin contains
+    at least one event. For wavelength-binned data, this requires events in
+    every unmasked wavelength bin of every output pixel.
+
+    The search starts at the input resolution and combines progressively larger
+    rectangular blocks of pixels. Both block widths increase together through
+    sizes that divide the image dimensions evenly. Once a dimension has a single
+    output pixel, the search continues along the other dimension.
+
+    Parameters
+    ----------
+    events:
+        Events grouped by image pixel, optionally binned along further dimensions
+        such as wavelength or time-of-flight.
+    image_dims:
+        Names of the two dimensions that form the image, such as ``('x', 'y')``.
+
+    Returns
+    -------
+    :
+        Binned events at the first resolution in the search that meets the
+        criterion above. Each output pixel contains the events from one block
+        of input pixels, excluding masked pixels. The other dimensions retain
+        their original binning.
+
+        Coordinates depending on the image dimensions, including pixel bin edges
+        and positions, are dropped.
+
+    Raises
+    ------
+    ValueError
+        If the input is not binned, any dimension is empty, or ``image_dims``
+        does not name two distinct input dimensions. Also raised if empty
+        unmasked bins remain after combining all image pixels.
+    """
+    if events.bins is None:
+        raise ValueError('Input data must be binned.')
+
+    if len(image_dims) != 2 or len(set(image_dims)) != 2:
+        raise ValueError('image_dims must contain two distinct dimensions.')
+    if any(dim not in events.sizes or events.sizes[dim] == 0 for dim in image_dims):
+        raise ValueError('Image dimensions must be present and non-empty.')
+    if events.size == 0:
+        raise ValueError('Input data must contain at least one bin.')
+
+    x, y = image_dims
+
+    xdivisors = _all_divisors(events.sizes[x])
+    ydivisors = _all_divisors(events.sizes[y])
+    # Avoid collisions with both outer dimensions and the event dimension.
+    used_dims = set(events.dims) | {events.bins.constituents['dim']}
+    x_aux, y_aux = '_x_aux', '_y_aux'
+    while x_aux in used_dims:
+        x_aux += '_'
+    while y_aux in used_dims:
+        y_aux += '_'
+    counts = events.bins.size()
+
+    for i, j in zip_longest(xdivisors, ydivisors):
+        i = xdivisors[-1] if i is None else i
+        j = ydivisors[-1] if j is None else j
+        x_sizes, y_sizes = {x: -1, x_aux: i}, {y: -1, y_aux: j}
+        # Keep masks on the counts so sum excludes the same pixels as concat.
+        coarse_counts = (
+            counts.fold(x, sizes=x_sizes).fold(y, sizes=y_sizes).sum([x_aux, y_aux])
+        )
+        if coarse_counts.min().value > 0:
+            return (
+                events.fold(x, sizes=x_sizes)
+                .fold(y, sizes=y_sizes)
+                .bins.concat([x_aux, y_aux])
+            )
+
+    raise ValueError(
+        'Even at the coarsest pixel binning there are some pixels that have no events.'
+        ' The binning in the remaining dimensions may be too fine.'
+    )
+
+
+def _radial_profile(data: NDArray) -> tuple[NDArray, NDArray]:
+    """Return frequencies and radial means of an fftshifted spectrum."""
+    fy = np.fft.fftshift(np.fft.fftfreq(data.shape[0]))
+    fx = np.fft.fftshift(np.fft.fftfreq(data.shape[1]))
+    radius = np.hypot(fy[:, None], fx[None, :])
+    # Use the finest FFT spacing, so the zero-frequency bin contains only
+    # zero-frequency component.
+    # The tolerance keeps frequencies on a bin boundary in that bin despite rounding.
+    bins = np.floor(radius * max(data.shape) + 1e-12).astype(np.intp)
+    count = np.bincount(bins.ravel())
+    populated = count > 0
+    frequency = (
+        np.bincount(bins.ravel(), weights=radius.ravel())[populated] / count[populated]
+    )
+    profile = (
+        np.bincount(bins.ravel(), weights=data.ravel())[populated] / count[populated]
+    )
+    return frequency, profile
+
+
+def normalized_radial_spectrum(image: sc.DataArray) -> sc.DataArray:
+    """Return the normalized, radially averaged Fourier-amplitude spectrum.
+
+    Parameters
+    ----------
+    image:
+        A two-dimensional image sampled on equally spaced square pixels. Pixel
+        coordinates are not used; the frequency is expressed per image pixel.
+
+    Returns
+    -------
+    :
+        Fourier-amplitude spectrum with a dimensionless ``frequency`` coordinate
+        in cycles (line pairs) per pixel. Each coordinate is the mean frequency
+        magnitude in its radial bin. Only bins up to 0.5 cycles per pixel are
+        included, inside the circle bounded by the axial Nyquist frequencies.
+        The zero-frequency amplitude is normalized to one.
+
+    Notes
+    -----
+    This is an amplitude spectrum, not a power spectrum. It can be used to inspect
+    the measured and reference spectra underlying :func:`modulation_transfer_function`.
+    """
+    values = image.values / image.values.sum()
+    amplitude = np.abs(np.fft.fftshift(np.fft.fft2(values)))
+    frequency, profile = _radial_profile(amplitude)
+    keep = frequency <= 0.5
+    return sc.DataArray(
+        sc.array(dims=['frequency'], values=profile[keep]),
+        coords={'frequency': sc.array(dims=['frequency'], values=frequency[keep])},
+    )
 
 
 def modulation_transfer_function(
@@ -238,24 +262,10 @@ def modulation_transfer_function(
 
     The modulation transfer function at frequency :math:`f` can be estimated as the ratio of the Fourier transform of the image (integrated over constant frequency magnitude) to the Fourier transform of the open beam image multiplied by the sample mask (also integrated over constant frequency magnitude).
     '''  # noqa: E501
-    _measured = measured_image.values
-    # Can't do inplace because dtype of sum might be different from dtype of input
-    _measured = _measured / _measured.sum()
-    _reference = (open_beam_image * target).to(unit=measured_image.unit).values
-    _reference = _reference / _reference.sum()
-    f_ideal = np.abs(np.fft.fftshift(np.fft.fft2(_reference)))
-    f_measured = np.abs(np.fft.fftshift(np.fft.fft2(_measured)))
-    _mtf = _radial_profile(f_measured) / _radial_profile(f_ideal)
-    return sc.DataArray(
-        sc.array(dims=['frequency'], values=_mtf),
-        # Unit of frequency is line_pairs / pixel but since both of those are
-        # a kind of counts I think in our unit system that is best
-        # represented as 'dimensionless'.
-        # The largest frequency magnitude in 2d fft is sqrt(1/2).
-        coords={'frequency': sc.linspace('frequency', 0, (1 / 2) ** 0.5, len(_mtf))},
-        # We're only interested in frequencies below 0.5 oscillations per pixel
-        # because those above are unphysical.
-    )['frequency', : sc.scalar(0.5)]
+    reference = (open_beam_image * target).to(unit=measured_image.unit)
+    return normalized_radial_spectrum(measured_image) / normalized_radial_spectrum(
+        reference
+    )
 
 
 def estimate_cut_off_frequency(mtf: sc.DataArray) -> sc.Variable:

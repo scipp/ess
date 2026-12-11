@@ -12,6 +12,7 @@ from typing import Generic, NewType, TypeVar
 import sciline
 import scipp as sc
 
+from ess.reduce import masking as masking_t
 from ess.reduce.nexus import types as reduce_t
 from ess.reduce.uncertainty import UncertaintyBroadcastMode as _UncertaintyBroadcastMode
 from ess.reduce.unwrap import types as unwrap_t
@@ -24,6 +25,7 @@ Filename = reduce_t.Filename
 GravityVector = reduce_t.GravityVector
 RawMonitor = reduce_t.RawMonitor
 MonitorPositionOffset = reduce_t.MonitorPositionOffset
+NeutronSourcePosition = reduce_t.NeutronSourcePosition
 NeXusMonitorName = reduce_t.NeXusName
 NeXusComponent = reduce_t.NeXusComponent
 NeXusTransformation = reduce_t.NeXusTransformation
@@ -151,7 +153,13 @@ two wavelength values defining the start and end wavelength of the band.
 ProcessedWavelengthBands = NewType('ProcessedWavelengthBands', sc.Variable)
 """Processed wavelength bands, as a two-dimensional variable, with the first dimension
 being the band index and the second dimension being the wavelength. For each band, there
-must be two wavelength values defining the start and end wavelength of the band."""
+must be two wavelength values defining the start and end wavelength of the band.
+
+Band edges coincide exactly with values of :py:obj:`WavelengthBins`. Reducing over a
+band relies on this, so that event data, dense data with a bin-edge wavelength coord and
+dense data with a midpoint wavelength coord all select the same wavelength range.
+Construct this via :py:func:`ess.sans.normalization.process_wavelength_bands`, which
+establishes the alignment; hand-built bands silently bias I(Q) per band."""
 
 
 QBins = NewType('QBins', sc.Variable)
@@ -172,7 +180,28 @@ DirectBeamFilename = NewType('DirectBeamFilename', str)
 """Filename of direct beam correction"""
 
 BeamCenter = NewType('BeamCenter', sc.Variable)
-"""Beam center, may be set directly or computed using beam-center finder"""
+"""Position of the beam center relative to the sample.
+
+The beam passes through the sample, but its direction, set by the collimation, in
+general deviates from the nominal beam axis defined by source and sample. Together with
+the sample position, the beam center defines that direction: it is a point on the actual
+beam, given as an offset from the sample.
+
+Its component along the nominal beam is therefore the distance from the sample at which
+the transverse offset was determined, typically the distance of the detector bank used
+for the beam-center determination. Recording that distance is essential, since the same
+angular deviation of the beam corresponds to a proportionally smaller transverse offset
+on banks closer to the sample.
+
+Only the direction of this vector enters the correction, its magnitude cancels. A value
+determined on one detector bank therefore applies to all banks, and, as long as the beam
+direction is set by the collimation alone, also to a detector that has been moved to a
+different distance from the sample. Changing the slits changes the beam direction, so
+re-determine the beam center whenever the slits change.
+
+Set to a zero vector to apply no beam-center correction. May be set directly or computed
+using a beam-center finder, see :py:mod:`ess.sans.beam_center_finder`.
+"""
 
 WavelengthMask = NewType('WavelengthMask', sc.DataArray | None)
 """Optional wavelength mask"""
@@ -198,14 +227,8 @@ OutFilename = NewType('OutFilename', str)
 """Filename of the output"""
 
 
-PixelMaskFilename = NewType('PixelMaskFilename', str)
-
-DetectorIDs = NewType('DetectorIDs', sc.Variable)
-"""1-D variable listing all detector IDs."""
-
-MaskedDetectorIDs = NewType('MaskedDetectorIDs', sc.Variable)
-"""1-D variable listing all masked detector IDs."""
-
+PixelMaskFilenames = masking_t.PixelMaskFilenames
+PixelMasks = masking_t.PixelMasks
 
 DetectorMasks = NewType('DetectorMasks', dict[str, sc.Variable])
 """Masks for detector pixels"""
@@ -300,8 +323,8 @@ class SourceWavelengthSpread(sciline.Scope[RunType, sc.Variable], sc.Variable):
     at a given pixel, due to the pulse length of the source and chopper openings.
 
     NaN where events get no wavelength; these pixels and wavelengths are excluded from
-    the Q resolution. Scalar, or broadcastable to the detector pixel dims and the ``wavelength`` dim of
-    the midpoints of :py:class:`WavelengthBins`."""
+    the Q resolution. Scalar, or broadcastable to the detector pixel dims and the
+    ``wavelength`` dim of the midpoints of :py:class:`WavelengthBins`."""
 
 
 class PixelScatteringAngleVariance(sciline.Scope[RunType, sc.Variable], sc.Variable):

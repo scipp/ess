@@ -21,6 +21,7 @@ scippneutron = "0m"
 scippnexus = "0m"
 plopp = "0m"
 scitiff = "0m"
+sciline = "0m"
 
 # ==================== Parameterized tasks ====================
 
@@ -90,6 +91,18 @@ ruff = ">=0.15"
 lint = "pre-commit run --all-files"
 check = "ruff check ."
 format = "ruff format ."
+
+# ==================== Build feature ====================
+
+[feature.build.pypi-dependencies]
+build = ">=1.6.1"
+
+[feature.build.tasks.build]
+cmd = "python -m build packages/{{ package }}"
+args = [
+    { "arg" = "package" }
+]
+description = "Build a Python package (wheel)"
 
 # ==================== Docs feature ====================
 
@@ -192,3 +205,6 @@ docs-essspectroscopy = { features = ["docs-essspectroscopy", "docs-essreduce", "
 
 # Lint environment (standalone, no package deps)
 lint = { features = ["lint"], solve-group = "lint" }
+
+# Build packages
+build = { features = ["build"], solve-group = "build" }

@@ -6,11 +6,17 @@ import sciline
 import scipp as sc
 from ess.sans import SansWorkflow
 from ess.sans.parameters import typical_outputs
-from ess.sans.types import BeamCenter, DetectorMasks, EmptyDetector, SampleRun
+from ess.sans.types import (
+    DetectorMasks,
+    EmptyDetector,
+    PixelMaskFilenames,
+    PixelMasks,
+    SampleRun,
+)
 
 from ess.reduce.workflow import register_workflow
 
-from .general import default_parameters
+from .general import default_parameters, to_detector_mask_without_bank
 from .io import load_tutorial_direct_beam, load_tutorial_run
 from .mantidio import providers as mantid_providers
 
@@ -25,59 +31,60 @@ SampleHolderMask = NewType('SampleHolderMask', sc.Variable | None)
 """Sample holder mask"""
 
 
-def detector_edge_mask(
-    beam_center: BeamCenter, sample: EmptyDetector[SampleRun]
-) -> DetectorEdgeMask:
-    # These values were determined by hand before the beam center was available.
-    # We therefore undo the shift introduced by the beam center.
-    raw_pos = sample.coords['position'] + beam_center
-    mask_edges = (sc.abs(raw_pos.fields.x) > sc.scalar(0.48, unit='m')) | (
-        sc.abs(raw_pos.fields.y) > sc.scalar(0.45, unit='m')
+def detector_edge_mask(sample: EmptyDetector[SampleRun]) -> DetectorEdgeMask:
+    pos = sample.coords['position']
+    mask_edges = (sc.abs(pos.fields.x) > sc.scalar(0.48, unit='m')) | (
+        sc.abs(pos.fields.y) > sc.scalar(0.45, unit='m')
     )
     return DetectorEdgeMask(mask_edges)
 
 
 def sample_holder_mask(
-    beam_center: BeamCenter,
     sample: EmptyDetector[SampleRun],
     low_counts_threshold: LowCountThreshold,
 ) -> SampleHolderMask:
-    # These values were determined by hand before the beam center was available.
-    # We therefore undo the shift introduced by the beam center.
-    raw_pos = sample.coords['position'] + beam_center
+    pos = sample.coords['position']
     summed = sample.hist()
     holder_mask = (
         (summed.data < low_counts_threshold)
-        & (raw_pos.fields.x > sc.scalar(0, unit='m'))
-        & (raw_pos.fields.x < sc.scalar(0.42, unit='m'))
-        & (raw_pos.fields.y < sc.scalar(0.05, unit='m'))
-        & (raw_pos.fields.y > sc.scalar(-0.15, unit='m'))
+        & (pos.fields.x > sc.scalar(0, unit='m'))
+        & (pos.fields.x < sc.scalar(0.42, unit='m'))
+        & (pos.fields.y < sc.scalar(0.05, unit='m'))
+        & (pos.fields.y > sc.scalar(-0.15, unit='m'))
     )
     return SampleHolderMask(holder_mask)
 
 
 def to_detector_masks(
-    edge_mask: DetectorEdgeMask, holder_mask: SampleHolderMask
+    detector: EmptyDetector[SampleRun],
+    pixel_masks: PixelMasks,
+    edge_mask: DetectorEdgeMask,
+    holder_mask: SampleHolderMask,
 ) -> DetectorMasks:
-    """Gather detector masks.
-
-    Unlike :py:func:`ess.sans.masking.to_detector_mask`, this function does not rely on
-    mapping using a table of mask filenames. Instead it directly returns a dictionary
-    if multiple masks.
+    """Combine the pixel masks of the instrument with masks computed from the detector.
 
     Parameters
     ----------
+    detector:
+        Detector of the sample run.
+    pixel_masks:
+        Pixel masks of the instrument.
     edge_mask:
         Mask for detector edges.
     holder_mask:
         Mask for sample holder.
+
+    Raises
+    ------
+    ValueError
+        If a pixel mask has the name of a computed mask, which would replace it.
     """
-    masks = {}
-    if edge_mask is not None:
-        masks['edges'] = edge_mask
-    if holder_mask is not None:
-        masks['holder_mask'] = holder_mask
-    return DetectorMasks(masks)
+    masks = to_detector_mask_without_bank(detector, pixel_masks)
+    computed = {'edges': edge_mask, 'holder_mask': holder_mask}
+    computed = {name: mask for name, mask in computed.items() if mask is not None}
+    if clashes := masks.keys() & computed.keys():
+        raise ValueError(f"Pixel masks use names of computed masks: {sorted(clashes)}.")
+    return DetectorMasks({**masks, **computed})
 
 
 providers = (detector_edge_mask, sample_holder_mask, to_detector_masks)
@@ -95,6 +102,7 @@ def Sans2dWorkflow() -> sciline.Pipeline:
         workflow.insert(provider)
     for key, param in default_parameters().items():
         workflow[key] = param
+    workflow[PixelMaskFilenames] = PixelMaskFilenames([])
     workflow.typical_outputs = typical_outputs
     return workflow
 

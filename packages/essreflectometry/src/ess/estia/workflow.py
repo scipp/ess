@@ -4,7 +4,11 @@
 import sciline
 import scipp as sc
 import scippnexus as snx
-from ess.reduce.nexus.types import TransformationTimeFilter
+from ess.reduce.nexus.types import (
+    NeXusName,
+    SourcePulsePattern,
+    TransformationTimeFilter,
+)
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
 from ess.reduce.unwrap import WavelengthLutMode
 from ess.reduce.workflow import register_workflow
@@ -31,6 +35,7 @@ from . import (
     orso,
 )
 from .corrections import RunNormalization, insert_run_normalization
+from .types import BeamMonitor
 
 _general_providers = (
     *reflectometry_providers,
@@ -77,6 +82,8 @@ def mcstas_default_parameters() -> dict:
             "multiblade_detector": 0.06,
         },
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
     }
 
 
@@ -84,6 +91,7 @@ def default_parameters() -> dict:
     """Return default parameters for the NeXus Estia workflow."""
     return {
         NeXusDetectorName: "multiblade_detector",
+        NeXusName[BeamMonitor]: "beam_monitor",
         SampleRotationOffset[RunType]: sc.scalar(0.0, unit='deg'),
         CorrectionsToApply: corrections.default_corrections,
         DetectorSpatialResolution: 0.0025 * sc.units.m,
@@ -123,7 +131,7 @@ def EstiaMcStasWorkflow(
 def EstiaWorkflow(
     *,
     run_norm: RunNormalization = RunNormalization.proton_charge,
-    wavelength_from: WavelengthLutMode = "file",
+    wavelength_from: WavelengthLutMode = "analytical",
     **kwargs,
 ) -> sciline.Pipeline:
     """Workflow for reduction of data for the Estia instrument.

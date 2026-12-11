@@ -6,8 +6,6 @@ import numpy as np
 import scipp as sc
 from scipp.constants import g
 
-from .types import BeamCenter, DetectorPositionOffset, RunType
-
 
 def gravity_vector() -> sc.Variable:
     """
@@ -59,14 +57,10 @@ def mask_range(
             f'Found dimensions {da.coords[dim].dims} for coordinate {dim}.'
         )
 
-    coord = (
-        da.bins.constituents['data'].coords[dim]
-        if da.bins is not None
-        else da.coords[dim]
-    )
+    coord = da.bins.constituents['data'].coords[dim] if da.is_binned else da.coords[dim]
     edges = edges.to(unit=coord.unit)
     lu = sc.DataArray(data=mask.data, coords={dim: edges})
-    if da.bins is not None:
+    if da.is_binned:
         if dim not in da.coords:
             underlying = da.bins.coords[dim]
             new_bins = np.union1d(
@@ -91,10 +85,3 @@ def mask_range(
         else:
             out.masks[name] = mask_values
     return out
-
-
-def beam_center_to_detector_position_offset(
-    beam_center: BeamCenter,
-) -> DetectorPositionOffset[RunType]:
-    """Convert beam center to detector position offset for all runs."""
-    return DetectorPositionOffset[RunType](-beam_center)

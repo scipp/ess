@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 import scipp as sc
 from scippneutron.chopper import DiskChopper
-from scippnexus import NXsource
 
 from ess.reduce import unwrap
 from ess.reduce.nexus.types import (
+    NeutronSourcePosition,
     NeXusDetectorName,
     NeXusName,
-    Position,
     RawDetector,
     RawMonitor,
     SampleRun,
+    SourcePulsePattern,
 )
 from ess.reduce.unwrap import (
     GenericUnwrapWorkflow,
@@ -33,6 +33,7 @@ def simulate_with_tof(choppers, pulse_stride, neutrons=None, seed=None):
         choppers=choppers,
         source_position=fakes.source_position(),
         neutrons=neutrons,
+        pulse_period=1.0 / sc.scalar(14.0, unit="Hz"),
         pulse_stride=pulse_stride,
         seed=seed,
         facility="ess",
@@ -74,7 +75,8 @@ def _initialize_workflow(wavelength_from, distance, error_threshold, choppers):
         'monitor': error_threshold,
     }
     wf[unwrap.DiskChoppers[SampleRun]] = choppers
-    wf[Position[NXsource, SampleRun]] = fakes.source_position()
+    wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     return wf
 
 

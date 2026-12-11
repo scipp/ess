@@ -27,14 +27,16 @@
    :template: module-template.rst
    :recursive:
 
+   diagnostics
    live
    logging
+   masking
    nexus
    normalization
    polarization
    streaming
-   time_of_flight
    ui
    uncertainty
+   unwrap
    widgets
 ```

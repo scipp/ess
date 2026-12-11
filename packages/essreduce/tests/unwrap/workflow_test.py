@@ -2,6 +2,7 @@
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 from typing import NewType
 
+import h5py
 import numpy as np
 import pytest
 import sciline
@@ -14,13 +15,17 @@ from ess.reduce.nexus.types import (
     DiskChoppers,
     EmptyDetector,
     EmptyMonitor,
+    Filename,
+    NeutronSourcePosition,
     NeXusData,
     NeXusDetectorName,
     NeXusName,
     Position,
     RawDetector,
     SampleRun,
+    SourcePulsePattern,
 )
+from ess.reduce.nexus.workflow import SOURCE_PULSE_LOG
 from ess.reduce.unwrap import (
     FrameUnwrapBackend,
     GenericUnwrapWorkflow,
@@ -109,8 +114,9 @@ def _make_workflow(
     wf[NeXusData[snx.NXdetector, SampleRun]] = detector_data
     wf[EmptyMonitor[SampleRun, Monitor0]] = monitor_geometry
     wf[NeXusData[Monitor0, SampleRun]] = monitor_data
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern()
     wf[Position[snx.NXsample, SampleRun]] = sc.vector([0, 0, 77], unit='m')
-    wf[Position[snx.NXsource, SampleRun]] = fakes.source_position()
+    wf[NeutronSourcePosition[SampleRun]] = fakes.source_position()
     wf[DiskChoppers[SampleRun]] = fakes.psc_choppers()
     wf[KeepEventTimeOffset] = keep_event_time_offset
 
@@ -123,6 +129,7 @@ def simulation_results_psc_choppers():
         choppers=fakes.psc_choppers(),
         source_position=fakes.source_position(),
         neutrons=1e6,
+        pulse_period=1.0 / sc.scalar(14.0, unit="Hz"),
         pulse_stride=1,
         seed=333,
         facility="ess",
@@ -263,3 +270,108 @@ def test_GenericUnwrapWorkflow_with_lut_from_file_old_format(
 
     detector = wf_from_file.compute(unwrap.WavelengthDetector[SampleRun])
     assert 'wavelength' in detector.bins.coords
+
+
+def _save_lut(filename, pulse_period: sc.Variable) -> None:
+    unwrap.LookupTable(
+        array=sc.DataArray(
+            sc.zeros(sizes={'distance': 2, 'event_time_offset': 2}, unit='angstrom'),
+            coords={
+                'distance': sc.array(dims=['distance'], values=[0.0, 1.0], unit='m'),
+                'event_time_offset': sc.concat(
+                    [0.0 * pulse_period, pulse_period], 'event_time_offset'
+                ),
+            },
+        ),
+        pulse_period=pulse_period,
+        pulse_stride=1,
+        distance_resolution=sc.scalar(1.0, unit='m'),
+        time_resolution=sc.scalar(1.0, unit='ms'),
+    ).save_hdf5(filename)
+
+
+REFERENCE = sc.datetime('2026-03-01T12:00:00', unit='ns')
+
+
+def _write_source_pulse_log(filename, times_ns: np.ndarray) -> None:
+    """NeXus file with only the timing log of the source."""
+    with h5py.File(filename, 'w') as f:
+        entry = f.create_group('entry')
+        entry.attrs['NX_class'] = 'NXentry'
+        instrument = entry.create_group('instrument')
+        instrument.attrs['NX_class'] = 'NXinstrument'
+        source = instrument.create_group('source')
+        source.attrs['NX_class'] = 'NXsource'
+        log = source.create_group(SOURCE_PULSE_LOG)
+        log.attrs['NX_class'] = 'NXlog'
+        log['time'] = times_ns
+        log['time'].attrs.update(units='ns', start='1970-01-01T00:00:00Z')
+        log['value'] = np.arange(len(times_ns))
+
+
+def test_GenericUnwrapWorkflow_pulse_period_from_file(
+    tmp_path: pytest.TempPathFactory,
+):
+    start = REFERENCE.value.astype(np.int64)
+    _write_source_pulse_log(
+        tmp_path / "run.nxs", start + np.arange(12) * 1_000_000_000 + 11
+    )
+    # The pattern is loaded by the NeXus workflow, independent of wavelength_from.
+    wf = GenericUnwrapWorkflow(
+        run_types=[SampleRun], monitor_types=[], wavelength_from="analytical"
+    )
+    wf[Filename[SampleRun]] = tmp_path / "run.nxs"
+    assert sc.allclose(
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1.0, unit='s'),
+    )
+
+
+@pytest.mark.parametrize("wavelength_from", ["simulation", "analytical", "file"])
+def test_GenericUnwrapWorkflow_pulse_period_from_source_pulse_pattern(
+    wavelength_from,
+):
+    wf = GenericUnwrapWorkflow(
+        run_types=[SampleRun], monitor_types=[], wavelength_from=wavelength_from
+    )
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        rate=sc.scalar(1.0, unit='Hz'), reference=REFERENCE
+    )
+    assert sc.allclose(
+        wf.compute(unwrap.PulsePeriod[SampleRun]).to(unit='s'),
+        sc.scalar(1.0, unit='s'),
+    )
+
+
+def test_GenericUnwrapWorkflow_lut_from_file_matching_source_pulse_pattern(
+    tmp_path: pytest.TempPathFactory,
+):
+    _save_lut(tmp_path / "lut.h5", pulse_period=sc.scalar(1 / 7, unit='s'))
+    wf = GenericUnwrapWorkflow(
+        run_types=[SampleRun], monitor_types=[], wavelength_from="file"
+    )
+    wf[unwrap.LookupTableFilename[SampleRun, snx.NXdetector]] = (
+        tmp_path / "lut.h5"
+    ).as_posix()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        rate=sc.scalar(7.0, unit='Hz'), reference=REFERENCE
+    )
+    lut = wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])
+    assert_identical(lut.pulse_period, sc.scalar(1 / 7, unit='s'))
+
+
+def test_GenericUnwrapWorkflow_lut_from_file_raises_if_period_mismatches_pattern(
+    tmp_path: pytest.TempPathFactory,
+):
+    _save_lut(tmp_path / "lut.h5", pulse_period=sc.scalar(1 / 14, unit='s'))
+    wf = GenericUnwrapWorkflow(
+        run_types=[SampleRun], monitor_types=[], wavelength_from="file"
+    )
+    wf[unwrap.LookupTableFilename[SampleRun, snx.NXdetector]] = (
+        tmp_path / "lut.h5"
+    ).as_posix()
+    wf[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+        rate=sc.scalar(7.0, unit='Hz'), reference=REFERENCE
+    )
+    with pytest.raises(ValueError, match="pulse period"):
+        wf.compute(unwrap.LookupTable[SampleRun, snx.NXdetector])

@@ -1,8 +1,10 @@
 """Domain types for use with Sciline, parametrized by run- and monitor-type."""
 
-from dataclasses import dataclass
+import math
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, BinaryIO, Generic, NewType, TypeVar
+from typing import Any, BinaryIO, Generic, NewType, Self, TypeVar
 
 import sciline
 import scipp as sc
@@ -35,16 +37,6 @@ GravityVector = NewType('GravityVector', sc.Variable)
 
 PreopenNeXusFile = NewType('PreopenNeXusFile', bool)
 """Whether to preopen NeXus files before passing them to the rest of the workflow."""
-
-
-class ProductionInfo(snx.NXsource):
-    """A specialized NXsource for neutron production information (accelerator).
-
-    This differs from the regular NXsource in that it
-    encodes information about the accelerator, not the target.
-    So its position is not relevant for data reduction.
-    But it encodes, among others, the proton charge.
-    """
 
 
 # 1  TypeVars used to parametrize the generic parts of the workflow
@@ -127,19 +119,21 @@ CaveMonitor = NewType('CaveMonitor', int)
 Component = TypeVar('Component')
 """A beamline component in a NeXus file."""
 COMPONENT_CONSTRAINTS = (
+    snx.NXcrystal,
     snx.NXdetector,
+    snx.NXdisk_chopper,
+    snx.NXmoderator,
     snx.NXsample,
     snx.NXsource,
-    snx.NXdisk_chopper,
-    snx.NXcrystal,
-    ProductionInfo,
 )
 """Base constraints for the Component type variable.
 
 This list will be supplemented with monitor types when creating a pipeline.
 """
 
-UniqueComponent = TypeVar('UniqueComponent', snx.NXsample, snx.NXsource)
+UniqueComponent = TypeVar(
+    'UniqueComponent', snx.NXsample, snx.NXsource, snx.NXmoderator
+)
 """Components that can be identified by their type as there will only be one.
 
 This applies for a given parent for these components, not the entire file.
@@ -163,6 +157,16 @@ class NeXusName(sciline.Scope[Component, str], str):
     """Name of a component in a NeXus file."""
 
 
+class NeXusMultiNames(sciline.Scope[Component, tuple[str, ...]], tuple[str, ...]):
+    """Names of multiple components of the same class in a NeXus file."""
+
+    def __new__(cls, x: Iterable[str] | None) -> Self:
+        return tuple.__new__(cls, () if x is None else tuple(x))
+
+    def __init__(self, x: Iterable[str] | None) -> None:
+        self.has_data = x is not None
+
+
 class NeXusClass(sciline.Scope[Component, type], type):
     """NX_class of a component in a NeXus file."""
 
@@ -175,16 +179,116 @@ class NeXusComponent(sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGro
     """Raw data from a NeXus component."""
 
 
-class AllNeXusComponents(sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGroup):
-    """Raw data from all NeXus components of one class."""
+class NeXusMultiComponent(
+    sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGroup
+):
+    """Raw data from multiple NeXus components of one class."""
 
 
-class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+class LoadedNeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
     """
     Data array loaded from an NXevent_data or NXdata group.
 
     This must be contained in an NXmonitor or NXdetector group.
+    Event data have ``event_time_zero`` as written to the file, see
+    :class:`SourcePulsePattern`.
     """
+
+
+class NeXusData(sciline.Scope[Component, RunType, sc.DataArray], sc.DataArray):
+    """
+    Event data in the NXevent_data layout, or histogram data from an NXdata group.
+
+    For event data, ``event_time_zero`` marks source pulses, see
+    :class:`SourcePulsePattern`. Workflows that obtain data from elsewhere than a
+    file, e.g., from a live stream, provide this directly and are responsible for
+    merging ticks to source pulses with
+    :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.
+    """
+
+
+TICK_FREQUENCY = sc.scalar(14.0, unit='Hz')
+"""Frequency of the ESS timing system ticks that ``event_time_zero`` marks."""
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourcePulsePattern(Generic[RunType]):
+    """Which ticks of the 14 Hz timing system carry a source pulse.
+
+    At a reduced source rate, e.g., 7 Hz or 1 Hz, ``event_time_zero`` may still mark
+    every 14 Hz tick. The ticks of event data are then merged to the source pulses
+    with :func:`ess.reduce.nexus.merge_ticks_to_source_pulses` before the events are
+    grouped by pixel. The default pattern is a 14 Hz source, i.e., a source pulse on
+    every tick, and leaves the data unchanged.
+
+    The generic NeXus workflows read the pattern from the accelerator timing log in
+    the file, see :func:`ess.reduce.nexus.workflow.load_source_pulse_pattern`.
+    Setting it explicitly overrides the file, e.g.,
+
+    .. code-block:: python
+
+        workflow[SourcePulsePattern[SampleRun]] = SourcePulsePattern(
+            rate=sc.scalar(7.0, unit='Hz'),
+            reference=sc.datetime('2026-03-01T12:00:00.000000000'),
+        )
+
+    Workflows whose data do not come from a NeXus file must set it.
+
+    Histogram data are never changed. Their time axis is defined by the device
+    that produced them.
+    """
+
+    rate: sc.Variable = field(default_factory=TICK_FREQUENCY.copy)
+    """Source pulse rate. Must be 14 Hz divided by a whole number."""
+    reference: sc.Variable | None = None
+    """``event_time_zero`` of any one source pulse, as a datetime scalar.
+
+    Required if the rate is below 14 Hz.
+    """
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.rate, sc.Variable) or self.rate.ndim != 0:
+            raise TypeError(f"rate must be a scalar variable, got {self.rate!r}.")
+        ratio = (TICK_FREQUENCY / self.rate).to(unit='').value
+        if not (
+            math.isfinite(ratio)
+            and ratio > 0.5
+            and abs(ratio - round(ratio)) <= 1e-6 * ratio
+        ):
+            raise ValueError(
+                "rate must be 14 Hz divided by a whole number, e.g., 7 Hz or 1 Hz, "
+                f"got {self.rate.value} {self.rate.unit}."
+            )
+        if self.reference is None:
+            if self.ticks_per_pulse > 1:
+                raise ValueError("A reference is required if the rate is below 14 Hz.")
+        elif (
+            not isinstance(self.reference, sc.Variable)
+            or self.reference.dtype != sc.DType.datetime64
+            or self.reference.ndim != 0
+        ):
+            raise ValueError(
+                "reference must be a datetime64 scalar variable, "
+                f"got {self.reference!r}."
+            )
+
+    @property
+    def ticks_per_pulse(self) -> int:
+        """Number of 14 Hz ticks per source pulse, i.e., ``14 Hz / rate``."""
+        return round((TICK_FREQUENCY / self.rate).to(unit='').value)
+
+    @property
+    def period(self) -> sc.Variable:
+        """Time between consecutive source pulses.
+
+        This is a whole number of tick periods, also for a rate such as 14/3 Hz that
+        a float cannot represent exactly.
+        """
+        return self.ticks_per_pulse / TICK_FREQUENCY
+
+
+class NeXusMultiData(sciline.Scope[Component, RunType, sc.DataGroup], sc.DataGroup):
+    """Data group of data arrays loaded from a NXevent_data or NXdata groups."""
 
 
 class Position(sciline.Scope[Component, RunType, sc.Variable], sc.Variable):
@@ -245,6 +349,10 @@ class DynamicPosition(Generic[Component, RunType]):
         return f"Position(position={self._position}, time={self._time})"
 
 
+class NeutronSourcePosition(sciline.Scope[RunType, sc.Variable], sc.Variable):
+    """Position of the neutron source, usually derived from the NXmoderator."""
+
+
 class DetectorPositionOffset(sciline.Scope[RunType, sc.Variable], sc.Variable):
     """Offset for the detector position, added to base position."""
 
@@ -253,6 +361,17 @@ class MonitorPositionOffset(
     sciline.Scope[RunType, MonitorType, sc.Variable], sc.Variable
 ):
     """Offset for the monitor position, added to base position."""
+
+
+class DetectorPixelPositions(sciline.Scope[RunType, sc.Variable], sc.Variable):
+    """Calibrated positions of the detector pixels.
+
+    Dims match the logical detector dims of :class:`EmptyDetector`.
+    Unlike ``Position[snx.NXdetector, RunType]``, which is the origin of the detector
+    component, this holds one position per pixel. Providers that need pixel positions,
+    e.g., for geometric masks, should depend on this instead of
+    :class:`EmptyDetector`.
+    """
 
 
 class EmptyDetector(sciline.Scope[RunType, sc.DataArray], sc.DataArray):
@@ -297,6 +416,33 @@ class TransformationTimeFilter(Generic[Component, RunType]):
     def __call__(self, transform: sc.DataArray) -> sc.Variable | sc.DataArray: ...
 
 
+class TransformationOverrides(
+    sciline.Scope[Component, RunType, dict[str, sc.Variable | sc.DataArray]],
+    dict[str, sc.Variable | sc.DataArray],
+):
+    """Values replacing entries of the transformation chains of a component type.
+
+    Maps the absolute NeXus path of a chain entry to the value to use for it, e.g.,
+    ``{'/entry/instrument/detector_carriage/value': sc.scalar(1.5, unit='m')}``.
+
+    Values are used as given. For a time-dependent value, pass a
+    :class:`scipp.DataArray` with a ``time`` coordinate, like the NXlog it replaces.
+    A :class:`scipp.Variable` with a ``time`` dimension has no timestamps and gives
+    an array of positions without a ``time`` coordinate.
+
+    Components load their own copies of shared chain entries, so a motor that moves
+    several component types must be set once per type.
+
+    A pipeline that maps over components of one type, e.g., detector banks, must map
+    the overrides as well if the motor does not move all of those components.
+
+    Overrides only reach providers that use :class:`NeXusTransformationChain` or
+    :class:`NeXusMultiTransformationChain`, which includes chopper positions.
+    Providers that read from a component or file directly keep using the stored
+    value, e.g., for the BIFROST sample angle or the ESTIA detector rotation.
+    """
+
+
 @dataclass
 class NeXusFileSpec(Generic[RunType]):
     value: FilePath | NeXusFile | NeXusGroup
@@ -322,31 +468,49 @@ class NeXusComponentLocationSpec(NeXusLocationSpec, Generic[Component, RunType])
 
 
 @dataclass
-class NeXusAllLocationSpec:
+class NeXusDataLocationSpec(NeXusLocationSpec, Generic[Component, RunType]):
+    """NeXus filename and parameters to identify (parts of) data to load."""
+
+
+@dataclass
+class NeXusMultiLocationSpec:
     """
-    NeXus parameters to identify all components of a class to load.
+    NeXus parameters to identify multiple locations of a class to load.
+
+    If ``location_names is None`` corresponds to all locations of the class.
     """
 
     filename: FilePath | NeXusFile | NeXusGroup
     entry_name: NeXusEntryName | None = None
     selection: snx.typing.ScippIndex | slice = ()
+    location_names: tuple[str, ...] | None = None
 
 
 @dataclass
-class NeXusAllComponentLocationSpec(NeXusAllLocationSpec, Generic[Component, RunType]):
+class NeXusMultiComponentLocationSpec(
+    NeXusMultiLocationSpec, Generic[Component, RunType]
+):
     """
-    NeXus parameters to identify all components of a class to load.
+    NeXus parameters to identify multiple components of a class to load.
     """
 
 
 @dataclass
-class NeXusDataLocationSpec(NeXusLocationSpec, Generic[Component, RunType]):
-    """NeXus filename and parameters to identify (parts of) detector data to load."""
+class NeXusMultiDataLocationSpec(NeXusMultiLocationSpec, Generic[Component, RunType]):
+    """
+    NeXus parameters to identify (parts of) multiple data instances of a class to load.
+    """
 
 
 class NeXusTransformationChain(
     sciline.Scope[Component, RunType, snx.TransformationChain],
     snx.TransformationChain,
+): ...
+
+
+class NeXusMultiTransformationChain(
+    sciline.Scope[Component, RunType, sc.DataGroup[snx.TransformationChain]],
+    sc.DataGroup[snx.TransformationChain],
 ): ...
 
 
@@ -369,6 +533,27 @@ class NeXusTransformation(Generic[Component, RunType]):
         return NeXusTransformation(value=chain.compute())
 
 
+@dataclass
+class NeXusMultiTransformation(Generic[Component, RunType]):
+    """Multiple NeXus transformations computed from transformation chains.
+
+    If the transformations are time-dependent, they are stored as data arrays
+    with a 'time' coordinate.
+    Otherwise, the transformations are stored as variables.
+    """
+
+    value: sc.DataGroup[sc.Variable | sc.DataArray]
+
+    @staticmethod
+    def from_chains(
+        chains: NeXusMultiTransformationChain[Component, RunType],
+    ) -> 'NeXusMultiTransformation[Component, RunType]':
+        """Convert transformation chains to single transformations."""
+        return NeXusMultiTransformation(
+            value=chains.apply(lambda chain: chain.compute())
+        )
+
+
 class RawChoppers(
     sciline.Scope[RunType, sc.DataGroup[sc.DataGroup[Any]]],
     sc.DataGroup[sc.DataGroup[Any]],
@@ -377,7 +562,6 @@ class RawChoppers(
 
 
 class DiskChoppers(
-    sciline.Scope[RunType, sc.DataGroup[DiskChopper]],
-    sc.DataGroup[DiskChopper],
+    sciline.Scope[RunType, dict[str, DiskChopper]], dict[str, DiskChopper]
 ):
     """All disk choppers parsed from a NeXus file."""

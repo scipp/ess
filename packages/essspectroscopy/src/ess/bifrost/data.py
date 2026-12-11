@@ -11,10 +11,13 @@ _registry = make_registry(
     'ess/bifrost',
     files={
         "bifrost_260526T151446.repack.h5": "md5:0f60f5938b0dce87542dd525a2f9a5c4",
-        "computed_energy_data_simulated_5x2.h5": "md5:2abdadbbcb48de02ebb37bd546fff534",
-        "BIFROST-simulation-lookup-table.h5": "md5:0a4df8039b9610df80fb7bd567736eeb",
+        "computed_energy_data_simulated_5x2.h5": "md5:2d06f1838a6c376e35f5654979b56da1",
+        "BIFROST-simulation-lookup-table.h5": "md5:dd3909d218897be1ec3cf95d22da4750",
+        "coda_bifrost_999999_00029874.stripped.hdf": (
+            "md5:6006413a7ee69e219c0e25d4d7345666"
+        ),
     },
-    version="9",
+    version="12",
 )
 
 
@@ -31,6 +34,18 @@ def get_path(name: str) -> Path:
 def simulated_elastic_incoherent_with_phonon() -> Path:
     """Simulated data for elastic incoherent scattering including a phonon."""
     return get_path("bifrost_260526T151446.repack.h5")
+
+
+def coda_test_run_2026_11() -> Path:
+    """A CODA test run in the file layout of November 2026.
+
+    The detector and monitor events are reduced to the first 100 pulses
+    of each ``NXevent_data`` group.
+    All motors are static, including the sample rotation and the detector tank angle.
+
+    See tools/strip_nexus_file.py
+    """
+    return get_path("coda_bifrost_999999_00029874.stripped.hdf")
 
 
 def lookup_table_simulation() -> Path:
@@ -54,6 +69,7 @@ def computed_energy_data_simulated_5x2() -> Path:
 
 
 __all__ = [
+    "coda_test_run_2026_11",
     "computed_energy_data_simulated_5x2",
     "get_path",
     "lookup_table_simulation",

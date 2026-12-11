@@ -21,6 +21,7 @@ from ess.sans.types import (
     LookupTableRelativeErrorThreshold,
     MonitorTerm,
     NeXusDetectorName,
+    PixelMaskFilenames,
     QDetector,
     QResolution,
     ReducedQ,
@@ -46,8 +47,8 @@ def _set_resolution_parameters(wf: sciline.Pipeline) -> None:
 @pytest.fixture
 def workflow(larmor_workflow) -> sciline.Pipeline:
     wf = larmor_workflow(no_masks=False)
-    wf = sans.with_pixel_mask_filenames(wf, loki.data.loki_tutorial_mask_filenames())
-    wf[BeamCenter] = sc.vector([-0.0291487, -0.0181614, 0], unit='m')
+    wf[PixelMaskFilenames] = loki.data.loki_tutorial_mask_filenames()
+    wf[BeamCenter] = sc.vector([-0.0291487, -0.0181614, 4.1160952], unit='m')
     _set_resolution_parameters(wf)
     # The Larmor data is not converted to wavelength with a lookup table, so we use a
     # constant relative wavelength spread.
@@ -139,7 +140,7 @@ def test_q_resolution_has_same_dims_as_iofq(
 def test_loki_q_resolution_uses_wavelength_spread_from_lookup_table(
     loki_workflow,
 ) -> None:
-    wf = loki_workflow()
+    wf = loki_workflow(wavelength_from='file')
     wf[BeamCenter] = sc.vector([0.0, 0.0, 0.0], unit='m')
     wf[NeXusDetectorName] = 'loki_detector_0'
     wf[LookupTableFilename] = loki.data.loki_lookup_table_no_choppers()
@@ -155,7 +156,7 @@ def test_loki_q_resolution_uses_wavelength_spread_from_lookup_table(
 def test_loki_wavelength_spread_is_nan_where_lookup_table_is_masked(
     loki_workflow,
 ) -> None:
-    wf = loki_workflow()
+    wf = loki_workflow(wavelength_from='file')
     wf[BeamCenter] = sc.vector([0.0, 0.0, 0.0], unit='m')
     wf[NeXusDetectorName] = 'loki_detector_0'
     wf[LookupTableFilename] = loki.data.loki_lookup_table_no_choppers()

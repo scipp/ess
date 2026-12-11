@@ -3,10 +3,10 @@
 
 """Workflow and workflow components for interacting with NeXus files."""
 
-import dataclasses
 import warnings
 from collections.abc import Iterable
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Any, Never, TypeVar
 
 import numpy as np
@@ -20,12 +20,16 @@ from scippneutron.chopper import DiskChopper, extract_chopper_from_nexus
 from scippneutron.metadata import RadiationProbe, SourceType
 
 from . import _nexus_loader as nexus
+from ._source_pulses import (
+    derive_source_pulse_pattern,
+    merge_ticks_to_source_pulses,
+)
 from .types import (
     COMPONENT_CONSTRAINTS,
-    AllNeXusComponents,
     Beamline,
     Component,
     DetectorBankSizes,
+    DetectorPixelPositions,
     DetectorPositionOffset,
     DiskChoppers,
     DynamicPosition,
@@ -33,29 +37,38 @@ from .types import (
     EmptyMonitor,
     Filename,
     GravityVector,
+    LoadedNeXusData,
     Measurement,
     MonitorPositionOffset,
     MonitorType,
-    NeXusAllComponentLocationSpec,
+    NeutronSourcePosition,
     NeXusClass,
     NeXusComponent,
     NeXusComponentLocationSpec,
     NeXusData,
     NeXusDataLocationSpec,
     NeXusFileSpec,
+    NeXusMultiComponent,
+    NeXusMultiComponentLocationSpec,
+    NeXusMultiData,
+    NeXusMultiDataLocationSpec,
+    NeXusMultiNames,
+    NeXusMultiTransformation,
+    NeXusMultiTransformationChain,
     NeXusName,
     NeXusTransformation,
     NeXusTransformationChain,
     Position,
     PreopenNeXusFile,
-    ProductionInfo,
     ProtonCharge,
     RawChoppers,
     RawDetector,
     RawMonitor,
     RunType,
     Source,
+    SourcePulsePattern,
     TimeInterval,
+    TransformationOverrides,
     TransformationTimeFilter,
     UniqueComponent,
 )
@@ -114,11 +127,17 @@ def component_spec_by_name(
     )
 
 
-def all_component_spec(
+def multi_component_spec(
     filename: NeXusFileSpec[RunType],
-) -> NeXusAllComponentLocationSpec[Component, RunType]:
-    """Create a location spec for all components of a class in a NeXus file."""
-    return NeXusAllComponentLocationSpec[Component, RunType](filename=filename.value)
+    names: NeXusMultiNames[Component],
+) -> NeXusMultiComponentLocationSpec[Component, RunType]:
+    """Create a location spec for multiple components of a class in a NeXus file."""
+    if not isinstance(names, NeXusMultiNames):
+        # E.g., when the user sets {NeXusMultiNames[Component]: ['a', 'b']}
+        names = NeXusMultiNames[Component](names)
+    return NeXusMultiComponentLocationSpec[Component, RunType](
+        filename=filename.value, location_names=tuple(names) if names.has_data else None
+    )
 
 
 def unique_component_spec(
@@ -157,6 +176,19 @@ def data_by_name(
     )
 
 
+def multi_data_spec(
+    filename: NeXusFileSpec[RunType],
+    names: NeXusMultiNames[Component],
+) -> NeXusMultiDataLocationSpec[Component, RunType]:
+    """Create a location spec for data of multiple class instances in a NeXus file."""
+    if not isinstance(names, NeXusMultiNames):
+        # E.g., when the user sets {NeXusMultiNames[Component]: ['a', 'b']}
+        names = NeXusMultiNames[Component](names)
+    return NeXusMultiDataLocationSpec[Component, RunType](
+        filename=filename.value, location_names=tuple(names) if names.has_data else None
+    )
+
+
 def load_nexus_sample(
     location: NeXusComponentLocationSpec[snx.NXsample, RunType],
 ) -> NeXusComponent[snx.NXsample, RunType]:
@@ -190,6 +222,10 @@ def nx_class_for_detector() -> NeXusClass[snx.NXdetector]:
     return NeXusClass[snx.NXdetector](snx.NXdetector)
 
 
+def nx_class_for_moderator() -> NeXusClass[snx.NXmoderator]:
+    return NeXusClass[snx.NXmoderator](snx.NXmoderator)
+
+
 def nx_class_for_source() -> NeXusClass[snx.NXsource]:
     return NeXusClass[snx.NXsource](snx.NXsource)
 
@@ -204,10 +240,6 @@ def nx_class_for_disk_chopper() -> NeXusClass[snx.NXdisk_chopper]:
 
 def nx_class_for_crystal() -> NeXusClass[snx.NXcrystal]:
     return NeXusClass[snx.NXcrystal](snx.NXcrystal)
-
-
-def nx_class_for_production_info() -> NeXusClass[ProductionInfo]:
-    return NeXusClass[ProductionInfo](snx.NXsource)
 
 
 def load_nexus_component(
@@ -243,10 +275,10 @@ def load_nexus_component(
     )
 
 
-def load_all_nexus_components(
-    location: NeXusAllComponentLocationSpec[Component, RunType],
+def load_multi_nexus_components(
+    location: NeXusMultiComponentLocationSpec[Component, RunType],
     nx_class: NeXusClass[Component],
-) -> AllNeXusComponents[Component, RunType]:
+) -> NeXusMultiComponent[Component, RunType]:
     """
     Load all NeXus components of one class from one entry a file.
 
@@ -259,14 +291,16 @@ def load_all_nexus_components(
     nx_class:
         NX_class to identify the components.
     """
-    return AllNeXusComponents[Component, RunType](
-        nexus.load_all_components(location, nx_class=nx_class, definitions=definitions)
+    return NeXusMultiComponent[Component, RunType](
+        nexus.load_multi_components(
+            location, nx_class=nx_class, definitions=definitions
+        )
     )
 
 
 def load_nexus_data(
     location: NeXusDataLocationSpec[Component, RunType],
-) -> NeXusData[Component, RunType]:
+) -> LoadedNeXusData[Component, RunType]:
     """
     Load event or histogram data from a NeXus detector group.
 
@@ -275,7 +309,7 @@ def load_nexus_data(
     location:
         Location spec for the detector group.
     """
-    return NeXusData[Component, RunType](
+    return LoadedNeXusData[Component, RunType](
         nexus.load_data(
             file_path=location.filename,
             entry_name=location.entry_name,
@@ -286,8 +320,144 @@ def load_nexus_data(
     )
 
 
+def merge_nexus_data_ticks_to_source_pulses(
+    data: LoadedNeXusData[Component, RunType],
+    pattern: SourcePulsePattern[RunType],
+) -> NeXusData[Component, RunType]:
+    """
+    Merge the 14 Hz ticks of event data to source pulses.
+
+    See :func:`ess.reduce.nexus.merge_ticks_to_source_pulses`.
+
+    Histogram data and data of a source with a pulse on every tick are returned
+    unchanged.
+
+    Parameters
+    ----------
+    data:
+        Event or histogram data as loaded from the file.
+    pattern:
+        Which 14 Hz ticks carry a source pulse.
+    """
+    if pattern.ticks_per_pulse == 1 or not data.is_binned:
+        return NeXusData[Component, RunType](data)
+    return NeXusData[Component, RunType](merge_ticks_to_source_pulses(data, pattern))
+
+
+SOURCE_PULSE_LOG = 'ni_acq_start_event_counter'
+"""NXlog in the NXsource of the timing PV ``TD-M:Ctrl-EVR-1:EvtNiAcqStCnt-I``.
+
+It counts the beam pulses sent to the target, see
+:func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+"""
+
+SOURCE_PULSE_LOG_SPACINGS = 1000
+"""Number of spacings of :data:`SOURCE_PULSE_LOG` read to derive the pattern.
+
+The first ``SOURCE_PULSE_LOG_SPACINGS + 1`` entries of the log are read.
+"""
+
+
+def load_source_pulse_pattern(
+    location: NeXusComponentLocationSpec[snx.NXsource, RunType],
+) -> SourcePulsePattern[RunType]:
+    """
+    Derive the source pulse pattern from the accelerator timing log of the source.
+
+    Reads only the timestamps of the first entries of :data:`SOURCE_PULSE_LOG`
+    and derives the pattern with :func:`ess.reduce.nexus.derive_source_pulse_pattern`.
+    Entries from before the ``start_time`` of the NXentry are ignored: the file
+    writer stores the value cached from before the run, and its timestamp need not
+    be that of a beam pulse.
+
+    The result is a pattern with a source pulse on every tick if
+
+    - the log is missing or has too few entries, e.g., in older files, or in files
+      recorded without beam on target, or
+    - the timestamps contradict any pattern. This also warns, since the source may
+      have run at a reduced rate. Set :class:`SourcePulsePattern` explicitly then.
+
+    Parameters
+    ----------
+    location:
+        Location spec for the source group.
+    """
+    try:
+        with nexus.open_component_group(location, nx_class=snx.NXsource) as source:
+            times = source[SOURCE_PULSE_LOG]['time'][: SOURCE_PULSE_LOG_SPACINGS + 1]
+            start_time = source.parent.parent.get('start_time')
+            start_time = None if start_time is None else start_time[()]
+    except (KeyError, ValueError):
+        return SourcePulsePattern[RunType]()
+    times_ns = times.to(unit='ns').values.astype(np.int64)
+    if start_time is not None:
+        times_ns = times_ns[times_ns >= _datetime_ns(start_time)]
+    estimate = derive_source_pulse_pattern(times_ns)
+    if estimate.evidence.is_contradictory:
+        warnings.warn(
+            f"The timestamps of the NXlog '{SOURCE_PULSE_LOG}' of the NXsource give "
+            f"no clear source pulse pattern ({estimate.evidence}). Assuming a source "
+            "pulse on every 14 Hz tick. If the source ran at a reduced rate, set "
+            "SourcePulsePattern explicitly.",
+            stacklevel=2,
+        )
+    return estimate.pattern
+
+
+def _datetime_ns(iso: str) -> int:
+    """Nanoseconds since the epoch of an ISO 8601 date and time, UTC if no zone."""
+    time = datetime.fromisoformat(iso)
+    if time.tzinfo is None:
+        time = time.replace(tzinfo=UTC)
+    utc = time.astimezone(UTC).replace(tzinfo=None)
+    return int(np.datetime64(utc, 'ns').astype(np.int64))
+
+
+def load_multi_nexus_data(
+    location: NeXusMultiDataLocationSpec[Component, RunType],
+    nx_class: NeXusClass[Component],
+) -> NeXusMultiData[Component, RunType]:
+    """Load data from multiple components of a given class."""
+    return NeXusMultiData[Component, RunType](
+        nexus.load_multi_data(
+            file_path=location.filename,
+            selection=location.selection,
+            nx_class=nx_class,
+            names=location.location_names,
+            entry_name=location.entry_name,
+            definitions=definitions,
+        )
+    )
+
+
+def _check_overrides_in_chains(
+    overrides: TransformationOverrides[Component, RunType],
+    chains: Iterable[snx.TransformationChain],
+) -> None:
+    """Raise if an override does not apply to any of the chains, e.g., due to a typo."""
+    available = {path for chain in chains for path in chain.transformations}
+    if missing := overrides.keys() - available:
+        raise KeyError(
+            f"Transformation overrides {sorted(missing)} not found in any chain. "
+            f"Available entries: {sorted(available)}"
+        )
+
+
+def _apply_overrides(
+    chain: snx.TransformationChain,
+    overrides: TransformationOverrides[Component, RunType],
+) -> snx.TransformationChain:
+    # The chain belongs to a component, which may be a cached node of the pipeline.
+    chain = deepcopy(chain)
+    for path, transformation in chain.transformations.items():
+        if path in overrides:
+            transformation.value = overrides[path]
+    return chain
+
+
 def get_transformation_chain(
     component: NeXusComponent[Component, RunType],
+    overrides: TransformationOverrides[Component, RunType],
 ) -> NeXusTransformationChain[Component, RunType]:
     """
     Extract the transformation chain from a NeXus component group.
@@ -296,9 +466,38 @@ def get_transformation_chain(
     ----------
     component:
         NeXus component group.
+    overrides:
+        Values to use in place of entries of the chain.
+        Raises :class:`KeyError` if the chain does not contain one of the entries.
     """
     chain = component['depends_on']
-    return NeXusTransformationChain[Component, RunType](chain)
+    _check_overrides_in_chains(overrides, [chain])
+    return NeXusTransformationChain[Component, RunType](
+        _apply_overrides(chain, overrides)
+    )
+
+
+def get_multi_transformation_chain(
+    components: NeXusMultiComponent[Component, RunType],
+    overrides: TransformationOverrides[Component, RunType],
+) -> NeXusMultiTransformationChain[Component, RunType]:
+    """
+    Extract the transformation chain from a NeXus component group.
+
+    Parameters
+    ----------
+    components:
+        Loaded NeXus components.
+    overrides:
+        Values to use in place of entries of the chains.
+        Each entry only applies to the chains that contain it.
+        Raises :class:`KeyError` if none of the chains contain one of the entries.
+    """
+    chains = components.apply(lambda component: component['depends_on'])
+    _check_overrides_in_chains(overrides, chains.values())
+    return NeXusMultiTransformationChain[Component, RunType](
+        chains.apply(lambda chain: _apply_overrides(chain, overrides))
+    )
 
 
 def reject_time_dependent_transform(
@@ -308,6 +507,33 @@ def reject_time_dependent_transform(
     raise ValueError(
         f"Transform is time-dependent: {transform}, but no filter is provided."
     )
+
+
+def _extract_interval_from_time_dependent_log(
+    log: sc.DataArray, interval: TimeInterval[RunType]
+):
+    """
+    Extract a time interval from a time-dependent log.
+    """
+    start = interval.value.start
+    stop = interval.value.stop
+    if isinstance(start, sc.Variable) or isinstance(stop, sc.Variable):
+        # NXlog entries are generally interpreted as the previous value being valid
+        # until the next entry. We therefore need to select the previous value, and
+        # any index after the last entry refers to the last entry, i.e., there is no
+        # "end" time in the files. We add a dummy end so we can use Scipp's label-
+        # based indexing for histogram data.
+        time = log.coords['time']
+        # Add 1000 days as a dummy end time. This is hopefully long enough to cover
+        # all reasonable use cases.
+        delta = sc.scalar(24_000, unit='hours', dtype='int64').to(unit=time.unit)
+        time = sc.concat([time, time[-1] + delta], 'time')
+        idx = label_based_index_to_positional_index(
+            sizes=log.sizes, coord=time, index=interval.value
+        )
+        return log[idx]
+    else:
+        return log['time', interval.value]
 
 
 def _apply_time_filter(
@@ -354,27 +580,40 @@ def to_transformation(
     for t in chain.transformations.values():
         if t.sizes == {} or not isinstance(t.value, sc.DataArray):
             continue
-        start = interval.value.start
-        stop = interval.value.stop
-        if isinstance(start, sc.Variable) or isinstance(stop, sc.Variable):
-            # NXlog entries are generally interpreted as the previous value being valid
-            # until the next entry. We therefore need to select the previous value, and
-            # any index after the last entry refers to the last entry, i.e., there is no
-            # "end" time in the files. We add a dummy end so we can use Scipp's label-
-            # based indexing for histogram data.
-            time = t.value.coords['time']
-            # Add 1000 days as a dummy end time. This is hopefully long enough to cover
-            # all reasonable use cases.
-            delta = sc.scalar(24_000, unit='hours', dtype='int64').to(unit=time.unit)
-            time = sc.concat([time, time[-1] + delta], 'time')
-            idx = label_based_index_to_positional_index(
-                sizes=t.sizes, coord=time, index=interval.value
-            )
-            t.value = _apply_time_filter(t.value[idx], time_filter)
-        else:
-            t.value = _apply_time_filter(t.value['time', interval.value], time_filter)
+        t.value = _apply_time_filter(
+            _extract_interval_from_time_dependent_log(t.value, interval), time_filter
+        )
 
     return NeXusTransformation[Component, RunType].from_chain(chain)
+
+
+def to_multi_transformation(
+    chains: NeXusMultiTransformationChain[Component, RunType],
+    interval: TimeInterval[RunType],
+    time_filter: TransformationTimeFilter[
+        Component, RunType
+    ] = reject_time_dependent_transform,
+) -> NeXusMultiTransformation[Component, RunType]:
+    """Convert each transformation chain into a single transformation matrix.
+
+    If one or more transformations in the chain are time-dependent, the time interval
+    is used to select a specific time point. If the interval is not a single time point,
+    ``time_filter`` is applied to the transformation. By default, this will raise an
+    exception. Provide a different filter to customize how time-dependence is handled.
+
+    Parameters
+    ----------
+    chains:
+        Transformation chains.
+    interval:
+        Time interval to select from the transformation chain.
+    time_filter:
+        Callable to apply to time-dependent transformations.
+        Defaults to raising a :class:`ValueError`.
+    """
+    return NeXusMultiTransformation[Component, RunType](
+        chains.apply(lambda chain: to_transformation(chain, interval, time_filter))
+    )
 
 
 def compute_position(
@@ -397,7 +636,32 @@ def compute_dynamic_position(
     return DynamicPosition[Component, RunType](transformation.value * origin)
 
 
-def get_calibrated_detector(
+def compute_neutron_source_position(
+    transformation: NeXusTransformation[snx.NXmoderator, RunType],
+) -> NeutronSourcePosition[RunType]:
+    """Compute the neutron source position from the NXmoderator."""
+    return compute_position(transformation)
+
+
+def deny_source_position() -> Position[snx.NXsource, RunType]:
+    """Refuse to provide a source position.
+
+    This is a safety mechanism because it is easy to accidentally request
+    Position[NXsource] and get correct looking, but possibly slightly incorrect data.
+    """
+    raise RuntimeError(
+        "Denied access to Position[NXsource]\n"
+        "The workflow requested Position[scippnexus.NXsource, ...] which is almost "
+        "certainly an error. The source position in ESS NeXus files does not reliably "
+        "represent the place that neutron originate from. Instead, NXsource describes "
+        "neutron production (accelerator, target, etc.).\n\n"
+        "Use NeutronSourcePosition[RunType] or equivalently "
+        "Position[scippnexus.NXmoderator, RunType]. If this does not work for you, "
+        "insert your provider to override the one that produced this error."
+    )
+
+
+def compute_detector_pixel_positions(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
     transform: NeXusTransformation[snx.NXdetector, RunType],
@@ -409,16 +673,12 @@ def get_calibrated_detector(
     # all.
     offset: DetectorPositionOffset[RunType],
     bank_sizes: DetectorBankSizes,
-) -> EmptyDetector[RunType]:
+) -> DetectorPixelPositions[RunType]:
     """
-    Extract the data array corresponding to a detector's signal field.
+    Compute the positions of the detector pixels from ``transform`` and ``offset``.
 
-    The data array is reshaped to the logical detector shape, by folding the data
-    array along the detector_number dimension.
-
-    The output contains pixel positions computed from ``transform`` and ``offset``.
-    If ``transform`` is time-dependent, the output contains a 'time' dimension
-    and coordinate corresponding to the time coordinate of ``transform``.
+    The positions have the logical detector shape, i.e., the same dims as
+    :class:`EmptyDetector`.
 
     Parameters
     ----------
@@ -436,16 +696,37 @@ def get_calibrated_detector(
         sizes := (bank_sizes or {}).get(detector.get('nexus_component_name'))
     ) is not None:
         da = da.fold(dim="detector_number", sizes=sizes)
-
     position = nexus.compute_detector_position(da, transform=transform, offset=offset)
-
     if isinstance(position, sc.DataArray):  # time-dependent transform
         raise ValueError(
             "Time-dependent positions are not supported by default. Either select a "
-            "time interval or override `get_calibrated_detector`."
+            "time interval or override `compute_detector_pixel_positions`."
         )
+    return DetectorPixelPositions[RunType](position)
 
-    return EmptyDetector[RunType](da.assign_coords(position=position))
+
+def get_calibrated_detector(
+    detector: NeXusComponent[snx.NXdetector, RunType],
+    *,
+    positions: DetectorPixelPositions[RunType],
+) -> EmptyDetector[RunType]:
+    """
+    Extract the data array corresponding to a detector's signal field.
+
+    The data array is reshaped to the logical detector shape, i.e., the shape of
+    ``positions``, by folding the data array along the detector_number dimension.
+
+    Parameters
+    ----------
+    detector:
+        NeXus detector group.
+    positions:
+        Pixel positions, assigned as the 'position' coordinate.
+    """
+    da = nexus.extract_signal_data_array(detector)
+    if da.sizes != positions.sizes:
+        da = da.fold(dim='detector_number', sizes=positions.sizes)
+    return EmptyDetector[RunType](da.assign_coords(position=positions))
 
 
 def assemble_detector_data(
@@ -512,6 +793,11 @@ def get_calibrated_monitor(
         Offset to add to the monitor position.
     """
     transform_unit = transform.value.unit
+    if transform_unit == sc.units.dimensionless:
+        # No translation in the chain: an identity for depends_on='.' or a pure
+        # rotation, so use the offset's unit. This cannot mask a translation with a
+        # bad unit, since resolving the chain into `transform` already fails for that.
+        transform_unit = offset.unit
     return EmptyMonitor[RunType, MonitorType](
         nexus.extract_signal_data_array(monitor).assign_coords(
             position=transform.value * sc.vector([0, 0, 0], unit=transform_unit)
@@ -541,9 +827,19 @@ def assemble_monitor_data(
 
 
 def parse_raw_choppers(
-    choppers: AllNeXusComponents[snx.NXdisk_chopper, RunType],
+    choppers: NeXusMultiComponent[snx.NXdisk_chopper, RunType],
+    chains: NeXusMultiTransformationChain[snx.NXdisk_chopper, RunType],
 ) -> RawChoppers[RunType]:
     """Convert the NeXus representation of a chopper to ours.
+
+    Parameters
+    ----------
+    choppers:
+        Loaded NeXus chopper groups.
+    chains:
+        Transformation chains of the choppers, with
+        :class:`ess.reduce.nexus.types.TransformationOverrides` applied.
+        They replace the chains stored in ``choppers``.
 
     Returns
     -------
@@ -554,10 +850,15 @@ def parse_raw_choppers(
         :class:`ess.reduce.nexus.types.DiskChoppers`.
     """
     return RawChoppers[RunType](
-        choppers.apply(
-            lambda chopper: extract_chopper_from_nexus(
-                nexus.compute_component_position(chopper)
-            )
+        sc.DataGroup(
+            {
+                name: extract_chopper_from_nexus(
+                    nexus.compute_component_position(
+                        sc.DataGroup({**chopper, 'depends_on': chains[name]})
+                    )
+                )
+                for name, chopper in choppers.items()
+            }
         )
     )
 
@@ -570,6 +871,8 @@ def to_disk_choppers(choppers: RawChoppers[RunType]) -> DiskChoppers[RunType]:
     """
     Convert the raw choppers (DataGroup with chopper information) to the
     ``scippneutron.DiskChopper`` objects used for wavelength calculation.
+    If a chopper has either empty rotation speed or phase/delay logs, it is dropped
+    from the final chopper list.
 
     Parameters
     ----------
@@ -593,41 +896,27 @@ def to_disk_choppers(choppers: RawChoppers[RunType]) -> DiskChoppers[RunType]:
 
 
 def load_proton_charge(
-    parent_location: NeXusComponentLocationSpec[ProductionInfo, RunType],
+    source_component: NeXusComponent[snx.NXsource, RunType],
     interval: TimeInterval[RunType],
 ) -> ProtonCharge[RunType]:
     """Load the time-dependent proton charge from a NeXus file.
 
     Parameters
     ----------
-    parent_location:
-        Location spec for the ``ProductionInfo`` that holds the proton charge.
+    source_component:
+        The NXsource component from which to load the proton charge.
         The charge is loaded from the "pulse_charge" subgroup.
     interval:
         Time range to load.
-        Overrides ``parent_location.selection``.
 
     Returns
     -------
     :
         The proton charge as a data array.
     """
-    # The ProductionInfo location spec does not encode a time interval, that
-    # would require a NeXusDataLocationSpec. But we don't expose the precise
-    # path of the proton charge in the graph and can't build a data spec.
-    #
-    # The else branch is a workaround for https://github.com/scipp/scippnexus/pull/299
-    selection = interval.value if interval.value != slice(None) else ()
-    charge_location = dataclasses.replace(
-        parent_location,
-        # The pulse charge is a log and not a component, so we build the path
-        # based on the parent ProductionInfo component.
-        component_name=str(parent_location.component_name) + "/pulse_charge",
-        selection=selection,
-    )
-    # This loads all children in the NXlog, extract the value.
-    dg = nexus.load_from_path(charge_location, definitions=definitions)
-    return ProtonCharge[RunType](dg['value'])
+    da = source_component['pulse_charge']['value']
+    out = _extract_interval_from_time_dependent_log(da, interval)
+    return ProtonCharge[RunType](out)
 
 
 def _drop(
@@ -744,12 +1033,16 @@ class _NXdataWithoutAuxSignals(snx.NXdata):
             for key, value in children.items()
             if key not in ('frame_total', 'reference_time')
         }
+        # The attribute names the dropped children, ScippNeXus would look them up.
+        attrs = {
+            key: value for key, value in attrs.items() if key != 'auxiliary_signals'
+        }
         super().__init__(attrs=attrs, children=children)
 
 
 def _add_variances(da: sc.DataArray) -> sc.DataArray:
     out = da.copy(deep=False)
-    if out.bins is not None:
+    if out.is_binned:
         content = out.bins.constituents['data']
         content.data = _assign_values_as_variances(content.data)
     elif out.variances is None:
@@ -814,22 +1107,31 @@ _common_providers = (
     full_time_interval,
     component_spec_by_name,
     unique_component_spec,  # after component_spec_by_name, partially overrides
-    all_component_spec,
+    multi_component_spec,
+    multi_data_spec,
     get_transformation_chain,
+    get_multi_transformation_chain,
     to_transformation,
+    to_multi_transformation,
     compute_position,
     compute_dynamic_position,
+    compute_neutron_source_position,
+    deny_source_position,
     load_nexus_data,
+    load_source_pulse_pattern,
+    merge_nexus_data_ticks_to_source_pulses,
     load_nexus_component,
     load_proton_charge,
-    load_all_nexus_components,
+    load_multi_nexus_components,
+    load_multi_nexus_data,
     data_by_name,
+    nx_class_for_crystal,
     nx_class_for_detector,
     nx_class_for_monitor,
+    nx_class_for_moderator,
     nx_class_for_source,
     nx_class_for_sample,
     nx_class_for_disk_chopper,
-    nx_class_for_production_info,
 )
 
 _monitor_providers = (
@@ -841,6 +1143,7 @@ _monitor_providers = (
 _detector_providers = (
     no_detector_position_offset,
     load_nexus_sample,
+    compute_detector_pixel_positions,
     get_calibrated_detector,
     assemble_detector_data,
 )
@@ -865,6 +1168,7 @@ def LoadMonitorWorkflow(
         params={
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
+            TransformationOverrides: {},
         },
         constraints=_gather_constraints(
             run_types=run_types, monitor_types=monitor_types
@@ -883,6 +1187,7 @@ def LoadDetectorWorkflow(
             DetectorBankSizes: DetectorBankSizes({}),
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
+            TransformationOverrides: {},
         },
         constraints=_gather_constraints(run_types=run_types, monitor_types=[]),
     )
@@ -933,9 +1238,10 @@ def GenericNeXusWorkflow(
         ),
         params={
             DetectorBankSizes: DetectorBankSizes({}),
+            NeXusMultiNames: NeXusMultiNames(None),
             PreopenNeXusFile: PreopenNeXusFile(False),
             TransformationTimeFilter: reject_time_dependent_transform,
-            NeXusName[ProductionInfo]: "/entry/neutron_prod_info",
+            TransformationOverrides: {},
         },
         constraints=_gather_constraints(
             run_types=run_types, monitor_types=monitor_types

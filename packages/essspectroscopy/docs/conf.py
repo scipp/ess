@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 
+import datetime
 import doctest
 import os
 import sys
@@ -15,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 # General information about the project.
 project = 'ESSspectroscopy'
-copyright = '2025 Scipp contributors'
+copyright = f'{datetime.datetime.now(datetime.UTC).year} Scipp contributors'
 author = 'Scipp contributors'
 
 html_show_sourcelink = True
@@ -215,7 +216,7 @@ html_favicon = "_static/favicon.svg"
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ['_static']
 html_css_files = []
-html_js_files = ["anaconda-icon.js"]
+html_js_files = [("anaconda-icon.js", {"defer": "defer"})]
 
 # -- Options for HTMLHelp output ------------------------------------------
 

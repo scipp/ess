@@ -1,40 +1,62 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
+import random
+
 import numpy as np
 import pytest
 import sciline
 import scipp as sc
 import scipp.testing
+import scippnexus as snx
 from ess import bifrost
 from ess.bifrost.data import (
+    coda_test_run_2026_11,
     computed_energy_data_simulated_5x2,
     lookup_table_simulation,
     simulated_elastic_incoherent_with_phonon,
 )
+from ess.bifrost.types import NeXusDetectorNames
 from ess.spectroscopy.types import (
+    Analyzers,
+    DataAtSample,
+    ElasticMonitor,
+    EmptyDetector,
     EnergyQDetector,
     Filename,
     LookupTableFilename,
     LookupTableRelativeErrorThreshold,
     NeXusDetectorName,
     NormalizationMonitor,
+    OverlapMonitor,
+    PSCMonitor,
     RawDetector,
     RawMonitor,
+    SampleAngle,
     SampleRun,
+    TransformationOverrides,
     UncertaintyBroadcastMode,
+    WavelengthDetector,
     WavelengthMonitor,
 )
+
+from ess.reduce.unwrap import LtotalRange
 
 
 @pytest.fixture(scope='module')
 def detector_names() -> list[str]:
+    # Limit the number of detectors to speed up tests.
     # First 10 detectors form a 5x2 grid (arc=5, channel=2)
-    return bifrost.default_detector_names()[:10]
+    return [
+        f'channel_{channel}_{arc}_triplet'
+        for arc in range(1, 6)
+        for channel in range(1, 3)
+    ]
 
 
 @pytest.fixture
 def workflow(detector_names: list[str]) -> sciline.Pipeline:
-    workflow = bifrost.BifrostSimulationWorkflow(detector_names=detector_names)
+    workflow = bifrost.BifrostSimulationWorkflow(wavelength_from="file")
+    workflow[NeXusDetectorNames] = detector_names
     workflow[Filename[SampleRun]] = simulated_elastic_incoherent_with_phonon()
     workflow[LookupTableFilename] = lookup_table_simulation()
     workflow[LookupTableRelativeErrorThreshold] = {
@@ -45,16 +67,66 @@ def workflow(detector_names: list[str]) -> sciline.Pipeline:
     return workflow
 
 
-def test_simulation_workflow_can_load_detector() -> None:
-    workflow = bifrost.BifrostSimulationWorkflow(
-        detector_names=[NeXusDetectorName("channel_3_1_triplet")]
-    )
+def test_simulation_workflow_can_load_single_detector() -> None:
+    workflow = bifrost.BifrostSimulationWorkflow(wavelength_from="file")
+    workflow[NeXusDetectorNames] = [NeXusDetectorName("channel_3_1_triplet")]
     workflow[Filename[SampleRun]] = simulated_elastic_incoherent_with_phonon()
-    results = sciline.compute_mapped(workflow, RawDetector[SampleRun])
-    result = results.iloc[0]
+    result = workflow.compute(RawDetector[SampleRun])
 
-    assert result.bins is not None
-    assert set(result.dims) == {'tube', 'length', 'time'}
+    assert result.is_binned
+    assert set(result.dims) == {'arc', 'channel', 'tube', 'length', 'time'}
+    assert result.sizes['tube'] == 3
+    assert 'position' in result.coords
+
+
+@pytest.mark.parametrize('shuffle', [False, True])
+def test_simulation_workflow_can_load_multiple_detectors_rectangular(
+    shuffle: bool,
+) -> None:
+    # Load a subset of detectors that form a rectangular region in the arc-channel space
+    # These detectors can be folded to (arc, channel) dims.
+    detector_names = [
+        f'channel_{channel}_{arc}_triplet'
+        for arc in range(2, 5)
+        for channel in range(4, 10)
+    ]
+    if shuffle:
+        # The order does not matter.
+        random.shuffle(detector_names)
+
+    workflow = bifrost.BifrostSimulationWorkflow(wavelength_from="file")
+    workflow[NeXusDetectorNames] = detector_names
+    workflow[Filename[SampleRun]] = simulated_elastic_incoherent_with_phonon()
+    result = workflow.compute(RawDetector[SampleRun])
+
+    assert result.is_binned
+    assert set(result.dims) == {'arc', 'channel', 'tube', 'length', 'time'}
+    assert result.sizes['arc'] == 3
+    assert result.sizes['channel'] == 6
+    assert result.sizes['tube'] == 3
+    assert 'position' in result.coords
+
+
+def test_simulation_workflow_can_load_multiple_detectors_non_rectangular() -> None:
+    # Load a subset of detectors that do not form a rectangular region in the
+    # arc-channel space. These detectors can *not* be folded to (arc, channel) dims.
+    detector_names = [
+        'channel_3_1_triplet',
+        'channel_3_2_triplet',
+        'channel_4_1_triplet',
+        'channel_4_2_triplet',
+        'channel_5_2_triplet',
+        'channel_6_3_triplet',
+    ]
+
+    workflow = bifrost.BifrostSimulationWorkflow(wavelength_from="file")
+    workflow[NeXusDetectorNames] = detector_names
+    workflow[Filename[SampleRun]] = simulated_elastic_incoherent_with_phonon()
+    result = workflow.compute(RawDetector[SampleRun])
+
+    assert result.is_binned
+    assert set(result.dims) == {'triplet', 'tube', 'length', 'time'}
+    assert result.sizes['triplet'] == len(detector_names)
     assert result.sizes['tube'] == 3
     assert 'position' in result.coords
 
@@ -62,7 +134,7 @@ def test_simulation_workflow_can_load_detector() -> None:
 def test_simulation_workflow_can_load_monitor(workflow: sciline.Pipeline) -> None:
     result = workflow.compute(RawMonitor[SampleRun, NormalizationMonitor])
 
-    assert result.bins is None
+    assert not result.is_binned
     assert 'position' in result.coords
 
 
@@ -79,7 +151,14 @@ def test_simulation_workflow_can_compute_energy_data(
         'a3': 180,
         'a4': 2,
     }
-    expected_coords = {'a3', 'a4', 'detector_number'}
+    expected_coords = {
+        'a3',
+        'a4',
+        'detector_number',
+        'final_energy',
+        'final_wavevector',
+        'incident_beam',
+    }
     assert expected_coords.issubset(energy_data.coords)
     expected_event_coords = {
         'energy_transfer',
@@ -101,7 +180,7 @@ def test_simulation_workflow_can_compute_wavelength_monitor(
     assert set(monitor.dims) == {'time', 'incident_wavelength'}
     expected_coords = {'position', 'incident_wavelength', 'time'}
     assert expected_coords.issubset(monitor.coords)
-    assert monitor.bins is None
+    assert not monitor.is_binned
 
 
 def test_simulation_workflow_produces_the_same_data_as_before(
@@ -143,3 +222,133 @@ def test_simulation_workflow_produces_the_same_data_as_before(
         expected.bins.data,
         atol=sc.scalar(1e-15, unit=expected.unit),
     )
+
+
+def test_calibrated_detector_has_contiguous_detector_number() -> None:
+    # This test requires all detector pixels.
+    # (the `workflow` fixture only uses the first 10.)
+    workflow = bifrost.BifrostSimulationWorkflow(wavelength_from="file")
+    workflow[Filename[SampleRun]] = simulated_elastic_incoherent_with_phonon()
+
+    detector = workflow.compute(EmptyDetector[SampleRun])
+    detector_number = detector.coords['detector_number']
+    # Both the memory layout and the actual values should be contiguous
+    assert detector_number.values.flags['C_CONTIGUOUS']
+
+    flat = detector_number.flatten(to='x')
+    sc.testing.assert_identical(flat, sc.arange('x', 1, 1 + len(flat), unit=None))
+
+
+@pytest.fixture
+def coda_workflow(detector_names: list[str]) -> sciline.Pipeline:
+    workflow = bifrost.BifrostWorkflow(wavelength_from="file")
+    workflow[NeXusDetectorNames] = detector_names
+    workflow[Filename[SampleRun]] = coda_test_run_2026_11()
+    # The table does not match the choppers of this run but these tests only check
+    # that the file can be loaded.
+    workflow[LookupTableFilename] = lookup_table_simulation()
+    workflow[LookupTableRelativeErrorThreshold] = {'detector': np.inf}
+    return workflow
+
+
+@pytest.fixture
+def coda_analytical_workflow(detector_names: list[str]) -> sciline.Pipeline:
+    # The default mode builds the lookup table from the choppers in the file.
+    workflow = bifrost.BifrostWorkflow()
+    workflow[NeXusDetectorNames] = detector_names
+    workflow[Filename[SampleRun]] = coda_test_run_2026_11()
+    workflow[LookupTableRelativeErrorThreshold] = {'detector': np.inf}
+    return workflow
+
+
+def test_lookup_table_range_contains_l1(
+    coda_analytical_workflow: sciline.Pipeline,
+) -> None:
+    # Events are shifted to the time at the sample, so the table is evaluated at L1.
+    l1 = coda_analytical_workflow.compute(DataAtSample[SampleRun]).coords['L1']
+    low, high = coda_analytical_workflow.compute(LtotalRange[SampleRun, snx.NXdetector])
+    assert sc.all(low <= l1).value
+    assert sc.all(l1 <= high).value
+
+
+def test_analytical_workflow_computes_finite_incident_wavelength(
+    coda_analytical_workflow: sciline.Pipeline,
+) -> None:
+    data = coda_analytical_workflow.compute(WavelengthDetector[SampleRun])
+    wavelength = data.bins.concat().value.coords['incident_wavelength']
+    assert wavelength.size > 0
+    assert np.isfinite(wavelength.values).all()
+
+
+def test_tank_angle_override_rotates_detectors_and_analyzers_and_sets_a4(
+    coda_workflow: sciline.Pipeline,
+) -> None:
+    tank_angle = '/entry/instrument/detector_tank_angle/value'
+    # The angle in the file is 0, so the overridden positions are the original ones
+    # rotated by the override, around the vertical axis through the sample.
+    original_detector = coda_workflow.compute(RawDetector[SampleRun])
+    original_analyzers = coda_workflow.compute(Analyzers[SampleRun])
+
+    angle = sc.scalar(30.0, unit='deg')
+    rotation = sc.spatial.rotations_from_rotvecs(angle * sc.vector([0.0, 1.0, 0.0]))
+    # The tank carries all of these, so each needs the override.
+    for component in (snx.NXdetector, snx.NXcrystal, ElasticMonitor):
+        coda_workflow[TransformationOverrides[component, SampleRun]] = {
+            tank_angle: angle
+        }
+
+    atol = sc.scalar(1e-9, unit='m')
+    sc.testing.assert_allclose(
+        coda_workflow.compute(RawDetector[SampleRun]).coords['position'],
+        rotation * original_detector.coords['position'],
+        atol=atol,
+    )
+    for name, analyzer in coda_workflow.compute(Analyzers[SampleRun]).items():
+        sc.testing.assert_allclose(
+            analyzer['position'].position,
+            rotation * original_analyzers[name]['position'].position,
+            atol=atol,
+        )
+    data = coda_workflow.compute(DataAtSample[SampleRun])
+    sc.testing.assert_identical(data.coords['a4'], sc.concat([angle], 'a4'))
+
+
+def test_sample_angle_override_sets_a3(coda_workflow: sciline.Pipeline) -> None:
+    # Live data supplies motor readbacks as scalars through overrides.
+    angle = sc.scalar(12.5, unit='deg')
+    coda_workflow[TransformationOverrides[snx.NXsample, SampleRun]] = {
+        '/entry/instrument/sample_rotation/value': angle
+    }
+
+    sample_angle = coda_workflow.compute(SampleAngle[SampleRun])
+    sc.testing.assert_identical(sample_angle, sc.DataArray(angle))
+    data = coda_workflow.compute(DataAtSample[SampleRun])
+    sc.testing.assert_identical(data.coords['a3'], sc.concat([angle], 'a3'))
+
+
+def test_workflow_can_load_detector_with_analyzers_and_angles_from_coda_file(
+    coda_workflow: sciline.Pipeline,
+) -> None:
+    data = coda_workflow.compute(DataAtSample[SampleRun])
+    assert data.sizes == {
+        'arc': 5,
+        'channel': 2,
+        'tube': 3,
+        'length': 100,
+        'a3': 1,
+        'a4': 1,
+    }
+    assert data.bins.size().sum().value > 0
+    # Requires the analyzer of each triplet.
+    assert data.coords['final_energy'].unit == 'meV'
+
+
+@pytest.mark.parametrize(
+    'monitor_type',
+    [ElasticMonitor, NormalizationMonitor, OverlapMonitor, PSCMonitor],
+)
+def test_workflow_can_load_monitors_from_coda_file(
+    coda_workflow: sciline.Pipeline, monitor_type: type
+) -> None:
+    monitor = coda_workflow.compute(RawMonitor[SampleRun, monitor_type])
+    assert 'position' in monitor.coords
