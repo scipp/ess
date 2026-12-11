@@ -3,6 +3,17 @@
 MAGIC — **Mag**netism Single-Crystal Diffractometer — is an ESS polarised
 time-of-flight single-crystal diffractometer for studying magnetic structures.
 
+To try the branch, start with the [notebook setup](handover.md) and
+[run one detector setting](event-workflow.ipynb).
+
+```{toctree}
+:hidden:
+
+handover
+event-workflow
+open-questions
+```
+
 ## Load detector events
 
 Choose a setting from a merged MAGIC NeXus scan, or use setting 0 for a
@@ -18,11 +29,13 @@ Loading a setting entirely before the first detector readback raises an error
 because its pose is unknown.
 
 ```python
+import os
+
 from ess.magic import MagicWorkflow, SettingIndex, SettingPulseWindows
 from ess.reduce.nexus.types import Filename, NeXusDetectorName, RawDetector, SampleRun
 
 workflow = MagicWorkflow()
-workflow[Filename[SampleRun]] = "path/to/run.nxs"  # Or a CODA .hdf file.
+workflow[Filename[SampleRun]] = os.environ["MAGIC_NEXUS_FILE"]
 settings = workflow.compute(SettingPulseWindows)
 workflow[SettingIndex] = 0  # Select a row from settings.
 raw = workflow.compute(RawDetector[SampleRun])
@@ -127,8 +140,7 @@ hkl = detector.bins.coords["hkl_vec"]
 The MAGIC Mantid script prints UB in the same convention under `UB (1/A)`.
 Its internal `state["ub"]` already includes `2π`. If you copy from that state,
 use `ub = state["ub"] / (2 * np.pi)` before assigning `UBMatrix[SampleRun]`.
-To transfer the matrix between environments, save the resulting array with
-`np.savetxt("ub.txt", ub)` and read it with `np.loadtxt("ub.txt")`.
+To transfer the matrix between environments, copy its three rows in order.
 
 Each accepted event keeps its pixel and timing coordinates and gains signed,
 fractional `(h, k, l)` indices.
