@@ -440,6 +440,16 @@ def _nx_class(node: _Node) -> str | None:
     return nx_class.decode() if isinstance(nx_class, bytes) else nx_class
 
 
+def _is_log(node: _Node) -> bool:
+    """
+    Whether ``node`` is an NXlog that can hold a series.
+
+    Some files label the parent of an NXlog as NXlog as well, giving a group whose
+    ``value`` is a group. Such a parent holds no series itself.
+    """
+    return _nx_class(node) == 'NXlog' and not isinstance(node.get('value'), h5py.Group)
+
+
 def _is_extendable(node: _Node) -> bool:
     return (
         isinstance(node, h5py.Dataset)
@@ -516,7 +526,7 @@ def _check_layout(
     per_run = {f'{entry}/{name}' for name in (*_PER_RUN_ENTRY_FIELDS, _MERGED_RUNS)} | {
         f'{path}/{summary}'
         for path, node in reference.items()
-        if _nx_class(node) == 'NXlog'
+        if _is_log(node)
         for summary in _LOG_SUMMARIES
     }
 
@@ -651,7 +661,7 @@ def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
     used: set[int] = set()  # ids, a Rule is not hashable
     seen: set[h5py.Dataset] = set()  # logs whose fields are hard-linked are alike
     for path, node in _layout(sources[0]).items():
-        if _nx_class(node) != 'NXlog':
+        if not _is_log(node):
             continue
         rule = rules.rule_for(path)
         if rule is not None:
@@ -955,7 +965,7 @@ def _write(
 
 def _update_logs(merged: h5py.File) -> None:
     for node in _layout(merged).values():
-        if _nx_class(node) != 'NXlog' or 'value' not in node:
+        if not _is_log(node) or 'value' not in node:
             continue
         values = node['value'][()]
         if values.size == 0 or values.dtype.kind not in 'biuf':
