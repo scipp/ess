@@ -2,22 +2,44 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 
 import sciline as sl
+import scippnexus as snx
 
-from ess.reduce.nexus.types import DetectorBankSizes
+from ess.reduce.nexus import GenericNeXusWorkflow
+from ess.reduce.nexus.types import (
+    DetectorBankSizes,
+    NeXusDetectorName,
+    SampleRun,
+    TransformationTimeFilter,
+)
 
+from . import events
 from .beamline import DETECTOR_BANK_SIZES
+from .settings import SettingIndex, select_setting, setting_pulse_windows
 
 default_parameters = {
     DetectorBankSizes: DETECTOR_BANK_SIZES,
+    NeXusDetectorName: 'magic_detector_a',
+    SettingIndex: 0,
+    TransformationTimeFilter[snx.NXdetector, SampleRun]: events.stationary_readback,
 }
 
 
 def MagicWorkflow() -> sl.Pipeline:
-    """Workflow for the MAGIC single-crystal magnetism diffractometer.
+    """Load RawDetector[SampleRun] for one stationary setting of a MAGIC NeXus run.
 
-    This is currently a placeholder skeleton: it registers default beamline
-    parameters but provides no reduction providers yet. Single-crystal and
-    polarisation-analysis providers will be added as the MAGIC reduction
-    pipeline is developed.
+    Supply Filename[SampleRun]. SettingIndex defaults to zero and
+    NeXusDetectorName defaults to bank A (`magic_detector_a`).
     """
-    return sl.Pipeline(providers=(), params=default_parameters)
+    workflow = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    for provider in (
+        setting_pulse_windows,
+        select_setting,
+        events.time_interval,
+        events.load_detector,
+        events.load_setting_events,
+        events.group_by_pixel,
+    ):
+        workflow.insert(provider)
+    for key, value in default_parameters.items():
+        workflow[key] = value
+    return workflow

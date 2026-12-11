@@ -11,7 +11,5 @@ def test_magic_workflow_can_be_constructed():
     assert isinstance(wf, sl.Pipeline)
 
 
-def test_default_parameters_include_detector_bank_sizes():
-    sizes = default_parameters[DetectorBankSizes]
-    assert 'detector_a' in sizes
-    assert 'detector_b' in sizes
+def test_uses_pixel_layout_from_the_file():
+    assert default_parameters[DetectorBankSizes] == {}

@@ -3,6 +3,7 @@
 
 import importlib.metadata
 
+from .settings import SettingIndex, SettingPulseWindows
 from .workflow import MagicWorkflow, default_parameters
 
 try:
@@ -14,6 +15,8 @@ del importlib
 
 __all__ = [
     'MagicWorkflow',
+    'SettingIndex',
+    'SettingPulseWindows',
     '__version__',
     'default_parameters',
 ]
