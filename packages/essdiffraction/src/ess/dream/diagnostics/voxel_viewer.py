@@ -32,6 +32,7 @@ class FlatVoxelViewer(FlatDataViewer):
             'counter',
             'segment',
             'wire',
+            'other',  # Fallback dim for non-rectangular banks
         ),
         *,
         cbar: bool = True,

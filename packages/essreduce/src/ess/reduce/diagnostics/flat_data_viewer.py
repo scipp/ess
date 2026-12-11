@@ -2,6 +2,8 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 """Viewer for high-dimensional data."""
 
+import html
+import traceback
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from functools import reduce
@@ -99,11 +101,20 @@ def _build_widget(
 
     def observer(change: dict[str, object]) -> None:
         name = change["new"]
-        if (slicer := slicers.get(name)) is None:
-            slicer = slicers[name] = _make_slicer(
-                data[name], horizontal[name], vertical[name], separators, fig_kwargs
-            )
-        figure_box.children = [slicer]
+        if (el := slicers.get(name)) is None:
+            try:
+                el = slicers[name] = _make_slicer(
+                    data[name], horizontal[name], vertical[name], separators, fig_kwargs
+                )
+            except Exception:
+                el = slicers[name] = ipw.HTML(
+                    "Failed to create plot:<br>"
+                    + html.escape(traceback.format_exc()).replace('\n', '<br>')
+                )
+                # Same as errors in Jupyter:
+                el.style.background = "var(--jp-rendermime-error-background)"
+
+        figure_box.children = [el]
 
     selector = ipw.ToggleButtons(options=list(data))
     selector.observe(observer, names="value")
@@ -117,6 +128,12 @@ def _make_slicer(
     separators: str | None,
     fig_kwargs: dict[str, Any],
 ):
+    if not horizontal or not vertical:
+        raise sc.DimensionError(
+            "Need at least one dimension along each axis. "
+            f"Got {horizontal=}, {vertical=}"
+        )
+
     flattened = _flatten(data, horizontal, vertical)
     [*_, v, h] = flattened.dims
     slicer = pp.slicer(flattened, keep=[v, h], **fig_kwargs)
@@ -215,8 +232,8 @@ def _flatten(
 
 def _coord_formatter(
     plotted_node: Callable[[], sc.DataArray],
-    horizontal: tuple[str, ...],
-    vertical: tuple[str, ...],
+    horizontal: dict[str, int],
+    vertical: dict[str, int],
     horizontal_dim: str,
     vertical_dim: str,
     coords: Mapping[str, sc.Variable],
