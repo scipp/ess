@@ -12,7 +12,6 @@ import numpy as np
 import plopp as pp
 import scipp as sc
 from matplotlib.backend_bases import MouseEvent
-from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 from plopp.core.typing import FigureLike
 from plopp.graphics.bbox import axis_bounds
@@ -546,19 +545,6 @@ def _get_not_none(args: dict[str, Any], default: Any) -> Any:
     return default
 
 
-def _make_overlay_from_mask(da: sc.DataArray, mask_name: str | None) -> sc.DataArray:
-    if mask_name not in da.masks:
-        return sc.full_like(da.drop_masks(da.masks), float("nan"))
-    return sc.DataArray(
-        data=sc.where(
-            da.masks[mask_name],
-            da.data,
-            sc.scalar(float("nan"), unit=da.unit, dtype=da.dtype),
-        ),
-        coords=da.coords,
-    )
-
-
 class MaskEditor(ipw.VBox):
     def __init__(
         self,
@@ -677,33 +663,17 @@ class MaskEditor(ipw.VBox):
         )
         self.mask_control.on_save(self._save_masks)
 
+        self.fig = pp.imagefigure(
+            self._slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
+        )
+
         self._selected_mask_node = pp.widget_node(self.mask_control)
         self._extract_selected_mask = pp.Node(
-            _make_overlay_from_mask,
+            self._update_contours,
             da=self._slice_node,
             mask_name=self._selected_mask_node,
         )
-        self._mask_overlay = pp.imagefigure(
-            self._extract_selected_mask,
-            cmap=LinearSegmentedColormap.from_list('tmp', ["#e84949", "white"]),
-            cbar=False,
-            zorder=0,
-            figsize=figsize,
-            **_kwargs,
-        )
-
-        # Note that order is important here: we need to create the figure with the data
-        # after the overlay figure, so that the cursor reads out the data values rather
-        # than mostly NaNs everywhere.
-        self.fig = pp.imagefigure(
-            self._slice_node,
-            cbar=True,
-            cmap=cmap,
-            figsize=figsize,
-            ax=self._mask_overlay.ax,
-            zorder=-1,
-            **_kwargs,
-        )
+        self._contours = None
 
         self.fig.fig.canvas.mpl_connect('button_press_event', self._toggle_mask)
 
@@ -737,18 +707,26 @@ class MaskEditor(ipw.VBox):
 
         super().__init__([self.mask_control, sliders_and_color_box, self.fig])
 
+    def _update_contours(self, da: sc.DataArray, mask_name: str | None) -> None:
+        """
+        Update the contours for the currently selected masks.
+        """
+        if self._contours is not None:
+            self._contours.remove()
+        if mask_name not in da.masks:
+            self._contours = None
+            self.fig.canvas.draw()
+            return
+        mask = da.masks[mask_name].broadcast(sizes=da.sizes).values.astype(float)
+        self._contours = self.fig.ax.contour(mask, levels=[0.5], colors='red')
+        self.fig.canvas.draw()
+
     def _update_colormapper_norm(self) -> None:
         """
         Update the colormapper normalization (logarithmic or linear).
         """
         norm = "log" if self.color_control.log_button.value else "linear"
-        print(self.fig.view.colormapper.cmin, self.fig.view.colormapper.cmax)
-        print(
-            self._mask_overlay.view.colormapper.cmin,
-            self._mask_overlay.view.colormapper.cmax,
-        )
         self.fig.view.colormapper.norm = norm
-        self._mask_overlay.view.colormapper.norm = norm
 
     def _toggle_log(self, _: dict) -> None:
         """
@@ -762,17 +740,7 @@ class MaskEditor(ipw.VBox):
         Update the view by autoscaling the colormapper and redrawing the figure.
         """
         self.fig.view.colormapper.autoscale()
-        self._mask_overlay.view.colormapper.autoscale()
-        # self._sync_mask_overlay_colormapper()
         self.fig.canvas.draw()
-
-    def _sync_mask_overlay_colormapper(self) -> None:
-        """
-        Synchronize the colormapper of the mask overlay with the main figure.
-        """
-        self._mask_overlay.view.colormapper.cmin = self.fig.view.colormapper.cmin
-        self._mask_overlay.view.colormapper.cmax = self.fig.view.colormapper.cmax
-        # self._mask_overlay.view.colormapper.autoscale()
 
     def _update_color_range(self, _) -> None:
         """
@@ -796,12 +764,8 @@ class MaskEditor(ipw.VBox):
         for bound, new in bounds.items():
             if new is None:
                 getattr(self.fig.view.colormapper, f"_{bound}").pop('user', None)
-                getattr(self._mask_overlay.view.colormapper, f"_{bound}").pop(
-                    'user', None
-                )
             else:
                 setattr(self.fig.view.colormapper, bound, new)
-                setattr(self._mask_overlay.view.colormapper, bound, new)
 
     def _fit_cmap_range(self, _=None) -> None:
         """
@@ -821,7 +785,6 @@ class MaskEditor(ipw.VBox):
         else:
             self.color_control.vmin = vmin
             self.color_control.vmax = vmax
-        # self._sync_mask_overlay_colormapper()
         self._update_view()
 
     def _toggle_mask(self, event: MouseEvent) -> None:
