@@ -128,6 +128,12 @@ def _make_slicer(
     separators: str | None,
     fig_kwargs: dict[str, Any],
 ):
+    if not horizontal or not vertical:
+        raise sc.DimensionError(
+            "Need at least one dimension along each axis. "
+            f"Got {horizontal=}, {vertical=}"
+        )
+
     flattened = _flatten(data, horizontal, vertical)
     [*_, v, h] = flattened.dims
     slicer = pp.slicer(flattened, keep=[v, h], **fig_kwargs)
@@ -226,8 +232,8 @@ def _flatten(
 
 def _coord_formatter(
     plotted_node: Callable[[], sc.DataArray],
-    horizontal: tuple[str, ...],
-    vertical: tuple[str, ...],
+    horizontal: dict[str, int],
+    vertical: dict[str, int],
     horizontal_dim: str,
     vertical_dim: str,
     coords: Mapping[str, sc.Variable],
