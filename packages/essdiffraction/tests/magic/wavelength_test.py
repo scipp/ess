@@ -10,6 +10,10 @@ from ess.magic import (
     AnalysisWavelengthBand,
     EmissionTimeCalibration,
     MagicWorkflow,
+    QLabDetector,
+    QSampleDetector,
+    SettingIndex,
+    SettingPulseWindows,
     WavelengthFitBand,
 )
 
@@ -141,3 +145,78 @@ def test_rejects_non_repeating_chopper_phase(scan):
             ] = -153
     with pytest.raises(ValueError, match='phase'):
         scan.compute(EmissionTimeCalibration)
+
+
+def _motor_log(inst, path, times, values, unit):
+    log = inst.create_group(path)
+    log.attrs['NX_class'] = 'NXlog'
+    clock = log.create_dataset('time', data=times, dtype='int64')
+    if len(times) or len(values):  # Empty logs can lack clock metadata.
+        clock.attrs.update(units='ns', start='2026-01-01T00:00:00Z')
+    log.create_dataset('value', data=values).attrs['units'] = unit
+
+
+@pytest.mark.parametrize(
+    ('readback_ns', 'covered'),
+    [
+        pytest.param(None, (False, False), id='absent'),
+        pytest.param([], (False, False), id='empty-without-time-origin'),
+        pytest.param([-1_000_000_000], (True, True), id='historical'),
+        pytest.param([0], (True, True), id='at-first-pulse'),
+        pytest.param([1], (False, True), id='inside-first-setting'),
+        pytest.param([2 * 71_428_571 + 1], (False, False), id='after-second-start'),
+        pytest.param([10**12], (False, False), id='after-run'),
+    ],
+)
+def test_sample_q_requires_angle_at_setting_start(scan, readback_ns, covered):
+    period = 71_428_571
+    with h5py.File(scan.compute(Filename[SampleRun]), 'r+') as f:
+        inst = f['entry/instrument']
+        events = inst['magic_detector_a/events']
+        events['event_time_zero'][1] = 4 * period
+        events['event_time_offset'][2] = 40000  # In band in the second setting.
+        _motor_log(inst, 'spin_flipper/rf_power', [0, 2 * period], [0, 1], 'W')
+        if readback_ns is not None:
+            _motor_log(
+                inst,
+                'sample_stick_rotation/value',
+                readback_ns,
+                [0] * len(readback_ns),
+                'deg',
+            )
+
+    windows = scan.compute(SettingPulseWindows)
+    starts = windows.coords['setting_start'].values
+    np.testing.assert_array_equal(
+        starts - starts[0], np.array([0, 2 * period], 'timedelta64[ns]')
+    )
+    for i, known in enumerate(covered):
+        scan[SettingIndex] = i
+        raw_key, lab_key = RawDetector[SampleRun], QLabDetector[SampleRun]
+        outputs = scan.compute((raw_key, lab_key))
+        for data in outputs.values():
+            np.testing.assert_array_equal(
+                data.coords['detector_number'].values, [7, 11, 13]
+            )
+            np.testing.assert_array_equal(
+                data.bins.size().values, ([1, 1, 0], [1, 0, 0])[i]
+            )
+        if known:
+            sample = scan.compute(QSampleDetector[SampleRun])
+            assert sample.coords['sample_angle'].value == 0
+            assert sc.identical(
+                sample.bins.coords['Q_sample'], outputs[lab_key].bins.coords['Q_lab']
+            )
+        else:
+            with pytest.raises(ValueError, match='sample-stick'):
+                scan.compute(QSampleDetector[SampleRun])
+
+
+@pytest.mark.parametrize(('times', 'values'), [([0], []), ([], [0])])
+def test_rejects_sample_log_with_mismatched_times_and_values(scan, times, values):
+    with h5py.File(scan.compute(Filename[SampleRun]), 'r+') as f:
+        _motor_log(
+            f['entry/instrument'], 'sample_stick_rotation/value', times, values, 'deg'
+        )
+    with pytest.raises(ValueError, match='Invalid setting readbacks'):
+        scan.compute(SettingPulseWindows)

@@ -3,7 +3,7 @@
 
 import importlib.metadata
 
-from .momentum_transfer import QLabDetector
+from .momentum_transfer import QLabDetector, QSampleDetector
 from .settings import SettingIndex, SettingPulseWindows
 from .wavelength import (
     AnalysisWavelengthBand,
@@ -26,6 +26,7 @@ __all__ = [
     'FrameSplit',
     'MagicWorkflow',
     'QLabDetector',
+    'QSampleDetector',
     'SettingIndex',
     'SettingPulseWindows',
     'WavelengthFitBand',

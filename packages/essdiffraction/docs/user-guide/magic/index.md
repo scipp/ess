@@ -84,3 +84,23 @@ gives the outgoing direction.
 `ess.magic.AnalysisWavelengthBand` includes events at both limits. To keep the
 default fit while narrowing the Q selection, set `ess.magic.WavelengthFitBand`
 to 0.65–2.25 Å and `ess.magic.AnalysisWavelengthBand` to the desired interval.
+
+## Rotate momentum transfer into the sample frame
+
+```python
+from ess.magic import QSampleDetector
+
+sample = workflow.compute(QSampleDetector[SampleRun])
+angle = sample.coords["sample_angle"]  # Sample-stick readback for this setting.
+q_sample = sample.bins.coords["Q_sample"]
+```
+
+The PSC154 Mantid workflow defines the sample-stick angle as a right-handed
+rotation about laboratory +Y. To express each event's `Q_lab` in the sample
+axes, the workflow rotates the vector by the negative of that angle.
+Computing `Q_sample` requires a `sample_stick_rotation` readback at or before
+the start of the setting. The last measured angle carries forward until the
+next readback. A measured 0° gives identical vectors in both frames.
+Settings that start before the first readback have a `NaN` sample angle in
+`SettingPulseWindows`. For an unknown angle, including an absent or empty
+log, `Q_sample` raises an error and `QLabDetector[SampleRun]` remains available.

@@ -9,6 +9,9 @@ from ess.magic import (
     AnalysisWavelengthBand,
     MagicWorkflow,
     QLabDetector,
+    QSampleDetector,
+    SettingIndex,
+    SettingPulseWindows,
     WavelengthFitBand,
 )
 
@@ -86,3 +89,39 @@ def test_analysis_band_in_picometres_preserves_pixels(workflow, band_pm, counts)
     result = workflow.compute(QLabDetector[SampleRun])
     np.testing.assert_array_equal(result.bins.size().values, counts)
     assert result.bins.coords['Q_lab'].bins.unit == sc.Unit('1/angstrom')
+
+
+@pytest.mark.parametrize(
+    ('angle', 'unit', 'cos', 'sin'),
+    [(0, 'deg', 1, 0), (90, 'deg', 0, 1), (-np.pi / 2, 'rad', 0, -1)],
+)
+def test_sample_q_undoes_selected_rotation_about_y(workflow, angle, unit, cos, sin):
+    angles = sc.array(dims=['setting'], values=[0, angle], unit=unit)
+    workflow[SettingPulseWindows] = sc.Dataset(coords={'sample_angle': angles})
+    workflow[SettingIndex] = 1
+    lab_key, sample_key = QLabDetector[SampleRun], QSampleDetector[SampleRun]
+    outputs = workflow.compute((lab_key, sample_key))
+    lab, sample = outputs[lab_key], outputs[sample_key]
+    assert sc.identical(sample.coords['sample_angle'], angles['setting', 1])
+    assert sc.identical(
+        sample.drop_coords('sample_angle').bins.drop_coords('Q_sample'), lab
+    )
+    for i in range(lab.sizes['detector_number']):
+        pixel = sample['detector_number', i].value
+        x, y, z = pixel.coords['Q_lab'].values.T
+        expected = np.column_stack((cos * x - sin * z, y, sin * x + cos * z))
+        np.testing.assert_allclose(
+            pixel.coords['Q_sample'].to(unit='1/angstrom').values, expected, atol=1e-14
+        )
+
+
+@pytest.mark.parametrize(
+    ('coord', 'unit', 'error'),
+    [('bank_a_angle', 'deg', ValueError), ('sample_angle', 'm', sc.UnitError)],
+)
+def test_sample_q_requires_angular_sample_stick_readback(workflow, coord, unit, error):
+    workflow[SettingPulseWindows] = sc.Dataset(
+        coords={coord: sc.array(dims=['setting'], values=[0], unit=unit)}
+    )
+    with pytest.raises(error):
+        workflow.compute(QSampleDetector[SampleRun])

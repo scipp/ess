@@ -11,11 +11,16 @@ from scippneutron.conversion.beamline import straight_scattered_beam, two_theta
 from ess.reduce.nexus.types import Position, RunType, SampleRun
 from ess.reduce.unwrap import WavelengthDetector
 
+from .settings import SelectedSetting
 from .wavelength import AnalysisWavelengthBand, wavelength_limits
 
 
 class QLabDetector(sl.Scope[RunType, sc.DataArray], sc.DataArray):
     """Events with laboratory-frame momentum transfer, grouped by detector pixel."""
+
+
+class QSampleDetector(sl.Scope[RunType, sc.DataArray], sc.DataArray):
+    """Events with laboratory- and sample-frame momentum transfer, grouped by pixel."""
 
 
 def laboratory_q(
@@ -45,4 +50,24 @@ def laboratory_q(
     angle = two_theta(incident_beam=incident, scattered_beam=scattered)
     return QLabDetector[SampleRun](
         selected.assign_coords(two_theta=angle).bins.assign_coords(Q_lab=q)
+    )
+
+
+def sample_q(
+    data: QLabDetector[SampleRun], setting: SelectedSetting
+) -> QSampleDetector[SampleRun]:
+    """Undo the right-handed sample-stick rotation about laboratory +Y."""
+    angle = setting.coords.get('sample_angle')
+    if angle is None or not sc.isfinite(angle).value:
+        raise ValueError(
+            'Sample-frame Q requires a sample-stick readback at or before '
+            'the start of the selected setting.'
+        )
+    to_sample = sc.spatial.rotations_from_rotvecs(
+        -angle.to(unit='rad', dtype='float64') * sc.vector([0, 1, 0])
+    )
+    return QSampleDetector[SampleRun](
+        data.assign_coords(sample_angle=angle).bins.assign_coords(
+            Q_sample=to_sample * data.bins.coords['Q_lab']
+        )
     )

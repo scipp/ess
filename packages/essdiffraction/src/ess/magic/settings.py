@@ -80,13 +80,15 @@ def setting_pulse_windows(
             if path not in instrument:
                 continue
             group = instrument[path]
-            times = read_timestamps(group['time'])
+            time_field = group['time']
             values = group['value'][()]
+            if time_field.shape == (0,) and values.size == 0:
+                continue
+            times = read_timestamps(time_field)
             if times.size != values.size or not np.isfinite(values.values).all():
                 raise ValueError(f'Invalid setting readbacks in {group.name}.')
-            if times.size:
-                order = np.argsort(times.values, kind='stable')
-                logs[name] = sc.DataArray(values, coords={'time': times})['time', order]
+            order = np.argsort(times.values, kind='stable')
+            logs[name] = sc.DataArray(values, coords={'time': times})['time', order]
 
     # Sample the logs as step functions. The last readback at a timestamp wins.
     readbacks = [log.coords['time'].values for log in logs.values()]
@@ -103,6 +105,14 @@ def setting_pulse_windows(
     keep = np.unique(np.concatenate(([0], *changes)))
     coords = {name: v['setting', keep] for name, v in coords.items()}
     starts = starts[keep]
+    # Mark angle coverage after grouping to preserve the scan boundaries and
+    # their one-pulse transition cuts when the first readback arrives late.
+    if (stick := logs.get('sample_angle')) is not None:
+        uncovered = starts < stick.coords['time'].values[0]
+        if uncovered.any():
+            angle = coords['sample_angle'].to(dtype='float64', copy=False)
+            angle.values[uncovered] = np.nan
+            coords['sample_angle'] = angle
     stops = np.append(starts[1:], end)
     half = frame // 2
     accepted = starts - half
