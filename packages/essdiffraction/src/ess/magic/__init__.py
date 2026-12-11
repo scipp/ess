@@ -3,8 +3,14 @@
 
 import importlib.metadata
 
+from .momentum_transfer import QLabDetector
 from .settings import SettingIndex, SettingPulseWindows
-from .wavelength import EmissionTimeCalibration, FrameSplit, WavelengthFitBand
+from .wavelength import (
+    AnalysisWavelengthBand,
+    EmissionTimeCalibration,
+    FrameSplit,
+    WavelengthFitBand,
+)
 from .workflow import MagicWorkflow, default_parameters
 
 try:
@@ -15,9 +21,11 @@ except importlib.metadata.PackageNotFoundError:
 del importlib
 
 __all__ = [
+    'AnalysisWavelengthBand',
     'EmissionTimeCalibration',
     'FrameSplit',
     'MagicWorkflow',
+    'QLabDetector',
     'SettingIndex',
     'SettingPulseWindows',
     'WavelengthFitBand',

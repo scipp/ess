@@ -6,7 +6,12 @@ import numpy as np
 import pytest
 import scipp as sc
 import scippnexus as snx
-from ess.magic import EmissionTimeCalibration, MagicWorkflow, WavelengthFitBand
+from ess.magic import (
+    AnalysisWavelengthBand,
+    EmissionTimeCalibration,
+    MagicWorkflow,
+    WavelengthFitBand,
+)
 
 from ess.reduce.nexus.types import Filename, RawDetector, SampleRun
 from ess.reduce.unwrap import WavelengthDetector
@@ -87,10 +92,9 @@ def test_adds_wavelength_to_all_raw_events(scan):
     )
 
 
-def test_chopper_fit_follows_supplied_band(scan):
-    scan[WavelengthFitBand] = sc.array(
-        dims=['wavelength'], values=[80.0, 150.0], unit='pm'
-    )
+@pytest.mark.parametrize('band_key', [AnalysisWavelengthBand, WavelengthFitBand])
+def test_chopper_fit_follows_analysis_band_or_explicit_fit_override(scan, band_key):
+    scan[band_key] = sc.array(dims=['wavelength'], values=[80.0, 150.0], unit='pm')
     fit = scan.compute(EmissionTimeCalibration)
     # Mantid chopper_t0 on the same pair of disks, for 0.8-1.5 Å.
     assert fit.intercept.to(unit='us').value == pytest.approx(3645.292565, abs=1e-6)

@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
+
+import numpy as np
+import pytest
+import scipp as sc
+import scippnexus as snx
+from ess.magic import (
+    AnalysisWavelengthBand,
+    MagicWorkflow,
+    QLabDetector,
+    WavelengthFitBand,
+)
+
+from ess.reduce.nexus.types import Position, SampleRun
+from ess.reduce.unwrap import WavelengthDetector
+
+
+@pytest.fixture(params=['angstrom', 'pm'])
+def workflow(request):
+    if request.param == 'angstrom':
+        low, high = 0.65, 2.25
+        values = [np.nextafter(low, 0), low, high, np.nextafter(high, np.inf), 1.0]
+    else:
+        values = [64, 65, 225, 226, 100]
+    counts = np.arange(1.0, 6.0)
+    events = sc.DataArray(
+        sc.array(dims=['event'], values=counts, variances=counts, unit='counts'),
+        coords={
+            'wavelength': sc.array(dims=['event'], values=values, unit=request.param),
+            'event_time_zero': sc.datetimes(dims=['event'], values=range(5), unit='ns'),
+            'event_time_offset': sc.arange('event', 100, 105, unit='us'),
+            'detector_number': sc.array(
+                dims=['event'], values=[7, 7, 7, 7, 11], unit=None
+            ),
+        },
+    )
+    pixels = sc.array(dims=['detector_number'], values=[7, 11, 13], unit=None)
+    scan = MagicWorkflow()
+    scan[Position[snx.NXsample, SampleRun]] = sc.vector([1, 2, 3], unit='m')
+    scan[WavelengthDetector[SampleRun]] = events.group(pixels).assign_coords(
+        position=sc.vectors(
+            dims=['detector_number'],
+            values=[[4, -2, 3], [-1, 3, 5], [1, 2, 4]],
+            unit='m',
+        )
+    )
+    return scan
+
+
+def test_signed_lab_q_and_inclusive_wavelength_selection(workflow):
+    workflow[WavelengthFitBand] = sc.array(
+        dims=['wavelength'], values=[10.0, 20.0], unit='angstrom'
+    )
+    waves = workflow.compute(WavelengthDetector[SampleRun])
+    result = workflow.compute(QLabDetector[SampleRun])
+    np.testing.assert_array_equal(result.bins.size().values, [2, 1, 0])
+    for name in ('detector_number', 'position'):
+        assert sc.identical(result.coords[name], waves.coords[name])
+    np.testing.assert_allclose(
+        result.coords['two_theta'].to(unit='rad').values,
+        [np.pi / 2, np.arccos(2 / 3), 0],
+    )
+    # Detectors 7 and 11 see outgoing unit vectors (3, -4, 0)/5 and (-2, 1, 2)/3.
+    for i, rows, direction in (
+        (0, slice(1, 3), [-0.6, 0.8, 1.0]),
+        (1, slice(None), [2 / 3, -1 / 3, 1 / 3]),
+    ):
+        pixel = result['detector_number', i].value
+        expected = waves['detector_number', i].value['event', rows]
+        assert sc.identical(pixel.drop_coords('Q_lab'), expected)
+        wave = expected.coords['wavelength'].to(unit='angstrom', dtype='float64')
+        expected_q = 2 * np.pi * np.array(direction) / wave.values[:, None]
+        np.testing.assert_allclose(
+            pixel.coords['Q_lab'].to(unit='1/angstrom').values, expected_q
+        )
+
+
+@pytest.mark.parametrize(
+    ('band_pm', 'counts'), [([100, 200], [0, 1, 0]), ([500, 600], [0, 0, 0])]
+)
+def test_analysis_band_in_picometres_preserves_pixels(workflow, band_pm, counts):
+    workflow[AnalysisWavelengthBand] = sc.array(
+        dims=['wavelength'], values=band_pm, unit='pm'
+    )
+    result = workflow.compute(QLabDetector[SampleRun])
+    np.testing.assert_array_equal(result.bins.size().values, counts)
+    assert result.bins.coords['Q_lab'].bins.unit == sc.Unit('1/angstrom')

@@ -18,12 +18,14 @@ from ess.reduce.unwrap.to_wavelength import (
 
 from . import events
 from .beamline import DETECTOR_BANK_SIZES
+from .momentum_transfer import laboratory_q
 from .settings import SettingIndex, select_setting, setting_pulse_windows
 from .wavelength import (
+    AnalysisWavelengthBand,
     FrameSplit,
-    WavelengthFitBand,
     fit_emission_time,
     wavelength_detector,
+    wavelength_fit_band,
 )
 
 default_parameters = {
@@ -32,14 +34,14 @@ default_parameters = {
     SettingIndex: 0,
     TransformationTimeFilter[snx.NXdetector, SampleRun]: events.stationary_readback,
     FrameSplit: sc.scalar(22.0, unit='ms'),
-    WavelengthFitBand: sc.array(
+    AnalysisWavelengthBand: sc.array(
         dims=['wavelength'], values=[0.65, 2.25], unit='angstrom'
     ),
 }
 
 
 def MagicWorkflow() -> sl.Pipeline:
-    """Load raw events for one MAGIC setting and compute PSC154 event wavelengths.
+    """Load MAGIC events and compute wavelengths and laboratory Q for PSC154.
 
     Supply Filename[SampleRun]. SettingIndex defaults to zero and
     NeXusDetectorName defaults to bank A (`magic_detector_a`).
@@ -53,8 +55,10 @@ def MagicWorkflow() -> sl.Pipeline:
         events.load_setting_events,
         events.group_by_pixel,
         detector_ltotal_from_straight_line_approximation,
+        wavelength_fit_band,
         fit_emission_time,
         wavelength_detector,
+        laboratory_q,
     ):
         workflow.insert(provider)
     for key, value in default_parameters.items():

@@ -55,7 +55,32 @@ function of wavelength. The conversion uses the moderator-to-sample distance
 plus the distance from the sample to each pixel. The 0.65–2.25 Å band sets
 the fit interval. Events outside it receive extrapolated wavelengths.
 
-Use `ess.magic.FrameSplit` and `ess.magic.WavelengthFitBand` to reproduce a
-different split or fit band. The default fit assumes stationary choppers and
-the PSC154 simulation's moderator model. CODA commissioning data require a
-validated timing calibration before interpreting wavelengths.
+Set `ess.magic.FrameSplit` to change the split. By default, the fit follows
+`ess.magic.AnalysisWavelengthBand`, as in Mantid's `--lambda`. The fit assumes
+stationary choppers and the PSC154 simulation's moderator model. CODA
+commissioning data require a validated timing calibration before interpreting
+wavelengths.
+
+## Compute momentum transfer in the laboratory frame
+
+For the same PSC154 setting and bank, compute a signed Q vector in Å⁻¹
+for each event in the analysis wavelength band.
+
+```python
+from ess.magic import QLabDetector
+
+lab = workflow.compute(QLabDetector[SampleRun])
+q_vectors = lab.bins.coords["Q_lab"]
+two_theta = lab.coords["two_theta"]  # One scattering angle per pixel, in radians.
+```
+
+The convention is `Q_lab = k_incident - k_scattered`, matching Mantid’s
+inelastic Q convention. In the PSC154 NeXus geometry, collimation slit sets
+3 and 4 lie on the cave Z axis at z = −2.750 m and −2.075 m relative to the
+sample. The line through their centres defines the local +Z incident direction
+after the curved guide. The vector from the sample to the NeXus pixel centre
+gives the outgoing direction.
+
+`ess.magic.AnalysisWavelengthBand` includes events at both limits. To keep the
+default fit while narrowing the Q selection, set `ess.magic.WavelengthFitBand`
+to 0.65–2.25 Å and `ess.magic.AnalysisWavelengthBand` to the desired interval.

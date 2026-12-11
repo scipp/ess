@@ -21,12 +21,22 @@ from ess.reduce.unwrap import DetectorLtotal, WavelengthDetector
 FrameSplit = NewType('FrameSplit', sc.Variable)
 """Time offsets below the split gain one source period."""
 
+AnalysisWavelengthBand = NewType('AnalysisWavelengthBand', sc.Variable)
+"""Inclusive wavelength limits for selecting Q events and the default chopper fit."""
+
 WavelengthFitBand = NewType('WavelengthFitBand', sc.Variable)
 """Two endpoints of the wavelength interval used for fitting the emission time."""
 
 
-def _wavelength_limits(band: sc.Variable) -> tuple[float, float]:
-    bounds = band.to(unit='angstrom', dtype='float64').values
+def wavelength_fit_band(band: AnalysisWavelengthBand) -> WavelengthFitBand:
+    """Use the analysis band for the chopper fit unless explicitly overridden."""
+    return WavelengthFitBand(band)
+
+
+def wavelength_limits(
+    band: sc.Variable, *, unit: sc.Unit | str = 'angstrom'
+) -> tuple[float, float]:
+    bounds = band.to(unit=unit, dtype='float64').values
     if np.shape(bounds) != (2,) or not (0 < bounds[0] < bounds[1] < np.inf):
         raise ValueError('Expected two increasing positive wavelength limits.')
     return bounds[0], bounds[1]
@@ -59,7 +69,7 @@ def fit_emission_time(
     The grids, slit-phase convention and transmission weighting follow the
     chopper_t0 calculation in the MAGIC team's Mantid reduction.
     """
-    lo, hi = _wavelength_limits(band)
+    lo, hi = wavelength_limits(band)
     wavelength = np.arange(0.3, 3.0 + 0.0025, 0.005)
     wavelength = wavelength[(lo <= wavelength) & (wavelength <= hi)]
     lag = 667.0 - 261.0 * wavelength
