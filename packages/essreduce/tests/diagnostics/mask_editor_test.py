@@ -262,7 +262,7 @@ def test_color_control_toggles_normalization() -> None:
 @pytest.mark.usefixtures("widget_backend")
 def test_fit_color_range_uses_visible_data() -> None:
     editor = make_editor()
-    editor.fit_cmap_range()
+    editor._fit_cmap_range()
     assert editor.color_control.vmin == 0.0
     assert editor.color_control.vmax == 10.0
 
