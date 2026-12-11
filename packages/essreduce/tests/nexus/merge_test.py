@@ -261,6 +261,28 @@ def test_write_drops_several_rows_that_repeat_the_previous_run(
         assert list(f[f'{TEMPERATURE}/cue_index']) == [2, 3]
 
 
+def test_log_nested_in_group_labelled_as_log_is_merged_and_checked(
+    runs: list[Path], tmp_path: Path
+) -> None:
+    outer = '/entry/instrument/window_guard'
+    # The second run is first in runs
+    for run, time, value in zip(runs, [11, 1], [2.0, 1.0], strict=True):
+        with h5py.File(run, 'r+') as f:
+            parent = _group(f['/entry/instrument'], 'window_guard', 'NXlog')
+            _log(parent, 'value', [time * SECOND], [value], 'mm')
+    rules = MergeRules(
+        rules=(Rule(paths=(f'{outer}/value',), warn=sc.scalar(0.5, unit='mm')),)
+    )
+    plan = plan_merge(runs, rules)
+    assert not plan.errors
+    assert [i.path for i in plan.issues if i.severity == 'warning'] == [
+        f'{outer}/value'
+    ]
+    with h5py.File(plan.write(tmp_path / 'merged.nxs')) as f:
+        assert list(f[f'{outer}/value/value']) == [1.0, 2.0]
+        assert f[f'{outer}/value/maximum_value'][()] == 2.0
+
+
 def test_write_appends_hard_linked_dataset_once(merged: Path) -> None:
     with h5py.File(merged) as f:
         assert f['/entry/sample/temperature_value'] == f[f'{TEMPERATURE}/value']
@@ -689,6 +711,67 @@ def test_overlapping_pulses_are_an_error(runs: list[Path], times: str) -> None:
     (error,) = plan_merge(runs, RULES).errors
     assert error.path == times.rsplit('/', 1)[0]
     assert 'overlap' in error.message
+
+
+def test_series_in_group_labelled_as_log_with_nested_log_is_an_error(
+    runs: list[Path],
+) -> None:
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            parent = _group(f['/entry/instrument'], 'device', 'NXlog')
+            _stream(parent, 'time', [SECOND], 'uint64')
+            _group(parent, 'value', 'NXlog')
+    assert _error_paths(runs) == {'/entry/instrument/device/time'}
+
+
+def _delete(path: str) -> Callable[[h5py.File], None]:
+    def change(f: h5py.File) -> None:
+        del f[path]
+
+    return change
+
+
+def _make_value_scalar(f: h5py.File) -> None:
+    del f[f'{TEMPERATURE}/value']
+    f[f'{TEMPERATURE}/value'] = 10.0
+
+
+def _make_value_a_group(f: h5py.File) -> None:
+    del f[f'{TEMPERATURE}/value']
+    _group(f[TEMPERATURE], 'value', 'NXlog')
+
+
+@pytest.mark.parametrize('changed_run', [0, 1])
+@pytest.mark.parametrize(
+    'change',
+    [
+        *(
+            _delete(f'{TEMPERATURE}/{name}')
+            for name in ('value', 'time', 'alarm_time', 'alarm_severity')
+        ),
+        _make_value_scalar,
+        _make_value_a_group,
+    ],
+)
+def test_difference_in_fields_of_log_is_an_error(
+    runs: list[Path], change: Callable[[h5py.File], object], changed_run: int
+) -> None:
+    modify(runs[changed_run], change)
+    errors = _error_paths(runs)
+    assert errors
+    assert all(path.startswith('/entry/sample/temperature') for path in errors)
+
+
+@pytest.mark.parametrize('changed_run', [0, 1])
+def test_index_field_missing_in_one_run_is_an_error(
+    runs: list[Path], changed_run: int
+) -> None:
+    path = f'{MONITOR}/cue_index'
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            _stream(f[MONITOR], 'cue_index', [], 'int64')
+    modify(runs[changed_run], _delete(path))
+    assert _error_paths(runs) == {path}
 
 
 def test_unknown_field_of_log_is_an_error(runs: list[Path]) -> None:
