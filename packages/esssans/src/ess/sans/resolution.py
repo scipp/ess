@@ -17,6 +17,9 @@ a Gaussian with variance (Mildner and Carpenter, keeping ``cos(theta)`` and
 with circular source and sample apertures of radius ``R1`` and ``R2``, collimation
 length ``L1``, and ``sigma_pixel`` the standard deviation of the scattering angle
 ``2 theta`` within a pixel, see :py:func:`pixel_scattering_angle_variance`.
+``L2`` is the distance from the sample to each pixel, as used for computing ``Q``. It
+is computed from the positions in the NeXus file, so it follows a detector that moves
+between runs, such as the LoKI rear detector.
 ``sigma_source`` is the standard deviation of the true wavelength of neutrons detected
 at the given pixel and wavelength.
 
@@ -41,8 +44,9 @@ addition:
 I(Q), processed by the same generic providers as numerator and denominator.
 Elements whose events have no wavelength, because the lookup table is masked there,
 contribute to the denominator but not to the counts, so they are excluded from the
-sums. They are marked by a NaN :py:class:`SourceWavelengthSpread`. The variance must be computed only
-after all merging. See https://github.com/scipp/ess/issues/763 for details.
+sums. They are marked by a NaN :py:class:`SourceWavelengthSpread`. The variance must
+be computed only after all merging. See https://github.com/scipp/ess/issues/763 for
+details.
 """
 
 import numpy as np
@@ -102,11 +106,10 @@ def source_wavelength_spread_from_lookup_table(
     wavelengths from the resolution. Since events get their wavelength by
     interpolating the table, this reproduces the masking of the table approximately.
 
-    The table must store the true variance of the wavelength, as tables built from a
-    simulation do. Tables built in ``analytical`` mode store half the range of
-    possible wavelengths instead. With the default source time range of 5 ms and
-    without pulse-shaping choppers, this is about 2.8 times the standard deviation for
-    the ESS pulse.
+    Tables built in ``analytical`` mode treat the source pulse as flat in time over
+    ``SourceBounds.time``. Where choppers do not restrict the emission time, the
+    spread is then proportional to ``duration / sqrt(12)``, so this time range must
+    have the mean and standard deviation of the real pulse.
     """
     wavelength = sc.midpoints(wavelength_bins)
     spread = wavelength_spread(table, ltotal=ltotal, wavelength=wavelength)

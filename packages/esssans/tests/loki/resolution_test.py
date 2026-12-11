@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
+import dataclasses
 import itertools
 
 import ess.loki.data  # noqa: F401
@@ -7,12 +8,14 @@ import numpy as np
 import pytest
 import sciline
 import scipp as sc
+import scippnexus as snx
 from ess import loki, sans
 from ess.sans.resolution import q_resolution
 from ess.sans.types import (
     BeamCenter,
     CollimationLength,
     Denominator,
+    DetectorLtotal,
     DetectorQVariance,
     DimsToKeep,
     Filename,
@@ -36,6 +39,9 @@ from ess.sans.types import (
     WavelengthBins,
 )
 from scipp.testing import assert_allclose
+
+from ess.reduce.nexus.types import DiskChoppers, TransformationOverrides
+from ess.reduce.unwrap import SourceBounds
 
 
 def _set_resolution_parameters(wf: sciline.Pipeline) -> None:
@@ -175,4 +181,40 @@ def test_loki_wavelength_spread_is_nan_where_lookup_table_is_masked(
     assert sc.identical(sc.isnan(spread), expected_mask)
     assert_allclose(
         sc.where(expected_mask, unmasked, spread), unmasked, equal_nan=False
+    )
+
+
+@pytest.mark.parametrize('carriage', [0.0, 2.5, 5.0])
+def test_loki_wavelength_spread_follows_rear_detector_carriage(
+    loki_workflow, carriage: float
+) -> None:
+    wf = loki_workflow(wavelength_from='analytical')
+    wf[BeamCenter] = sc.vector([0.0, 0.0, 0.0], unit='m')
+    wf[NeXusDetectorName] = 'loki_detector_0'
+    wf[TransformationOverrides[snx.NXdetector, SampleRun]] = {
+        '/entry/instrument/detector_carriage/value': sc.scalar(carriage, unit='m')
+    }
+    # No choppers, and a wavelength range without frame overlap
+    wf[DiskChoppers[SampleRun]] = {}
+    bounds = dataclasses.replace(
+        wf.compute(SourceBounds),
+        wavelength=(sc.scalar(1.0, unit='angstrom'), sc.scalar(9.0, unit='angstrom')),
+    )
+    wf[SourceBounds] = bounds
+    wf[WavelengthBins] = sc.linspace('wavelength', 2.0, 8.0, 11, unit='angstrom')
+
+    results = wf.compute([DetectorLtotal[SampleRun], SourceWavelengthSpread[SampleRun]])
+
+    ltotal = results[DetectorLtotal[SampleRun]]
+    # Nominal flight path to the rear detector with the carriage at 0 is 28.6 m
+    nominal = sc.scalar(28.6 + carriage, unit='m')
+    assert_allclose(ltotal.mean(), nominal, atol=sc.scalar(0.1, unit='m'))
+    # Flat pulse: the emission time is uniformly distributed within the source bounds
+    sigma_time = (bounds.time[1] - bounds.time[0]) / np.sqrt(12)
+    expected = sc.constants.h / sc.constants.m_n * sigma_time / ltotal
+    spread = results[SourceWavelengthSpread[SampleRun]]
+    assert_allclose(
+        spread,
+        expected.to(unit=spread.unit).broadcast(sizes=spread.sizes),
+        rtol=sc.scalar(1e-3),
     )
