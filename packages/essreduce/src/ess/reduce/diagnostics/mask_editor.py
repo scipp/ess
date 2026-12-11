@@ -12,8 +12,10 @@ import numpy as np
 import plopp as pp
 import scipp as sc
 from matplotlib.backend_bases import MouseEvent
+from matplotlib.collections import LineCollection
 from PIL import Image
 from plopp.core.typing import FigureLike
+from plopp.core.utils import coord_as_bin_edges
 from plopp.graphics.bbox import axis_bounds
 
 from ..masking import write_pixel_masks
@@ -545,6 +547,66 @@ def _get_not_none(args: dict[str, Any], default: Any) -> Any:
     return default
 
 
+def _add_segments(x0, y0, x1, y1):
+    return np.stack([np.column_stack((x0, y0)), np.column_stack((x1, y1))], axis=1)
+
+
+def _mask_to_segments(mask: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """
+    Compute boundary segments around masked cells.
+
+    Parameters
+    ----------
+    mask : (ny, nx) array
+        Boolean mask. True indicates masked cells.
+    x : (nx + 1,) array
+        X bin edges.
+    y : (ny + 1,) array
+        Y bin edges.
+
+    Returns
+    -------
+    segments : (n, 2, 2) ndarray
+        Line segments suitable for matplotlib LineCollection.
+    """
+
+    ny, nx = mask.shape
+
+    if len(x) != nx + 1 or len(y) != ny + 1:
+        raise ValueError(
+            "x and y must contain one more element than mask columns and rows."
+        )
+
+    X, Y = np.meshgrid(x, y)
+    segments = []
+
+    # Internal horizontal boundaries
+    j, i = np.where(mask[:-1, :] != mask[1:, :])
+    segments.append(
+        _add_segments(X[j + 1, i], Y[j + 1, i], X[j + 1, i + 1], Y[j + 1, i + 1])
+    )
+
+    # Internal vertical boundaries
+    j, i = np.where(mask[:, :-1] != mask[:, 1:])
+    segments.append(
+        _add_segments(X[j, i + 1], Y[j, i + 1], X[j + 1, i + 1], Y[j + 1, i + 1])
+    )
+
+    # Outer boundaries: bottom, top, left, right
+    for edge_mask, x0, y0, x1, y1 in [
+        (mask[0, :], X[0, :-1], Y[0, :-1], X[0, 1:], Y[0, 1:]),
+        (mask[-1, :], X[-1, :-1], Y[-1, :-1], X[-1, 1:], Y[-1, 1:]),
+        (mask[:, 0], X[:-1, 0], Y[:-1, 0], X[1:, 0], Y[1:, 0]),
+        (mask[:, -1], X[:-1, -1], Y[:-1, -1], X[1:, -1], Y[1:, -1]),
+    ]:
+        i = np.where(edge_mask)[0]
+        segments.append(_add_segments(x0[i], y0[i], x1[i], y1[i]))
+
+    segments = [s for s in segments if len(s)]
+
+    return np.concatenate(segments) if segments else np.empty((0, 2, 2))
+
+
 class MaskEditor(ipw.VBox):
     def __init__(
         self,
@@ -562,6 +624,7 @@ class MaskEditor(ipw.VBox):
         cmin: float | None = None,
         cmax: float | None = None,
         cmap: str = "viridis",
+        selected_mask_color: str = "red",
         **kwargs,
     ):
         """GUI to view detector data and edit masks.
@@ -597,6 +660,8 @@ class MaskEditor(ipw.VBox):
             Maximum value for the color scale.
         cmap:
             Colormap to use for the image.
+        selected_mask_color:
+            Color to use for the outline of the selected masks.
         kwargs:
             Additional arguments are forwarded to the plotting function.
         """
@@ -605,6 +670,7 @@ class MaskEditor(ipw.VBox):
 
         self._instrument = instrument
         self._detector_name = detector_name
+        self._selected_mask_color = selected_mask_color
 
         if hasattr(data, 'items'):
             raise ValueError("Expected a single DataArray, got a DataGroup or dict.")
@@ -667,11 +733,14 @@ class MaskEditor(ipw.VBox):
             self._slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
         )
 
+        fig_dims = self.fig.view._dims
         self._selected_mask_node = pp.widget_node(self.mask_control)
         self._extract_selected_mask = pp.Node(
             self._update_contours,
             da=self._slice_node,
             mask_name=self._selected_mask_node,
+            xdim=fig_dims["x"],
+            ydim=fig_dims["y"],
         )
         self._contours = None
 
@@ -707,18 +776,31 @@ class MaskEditor(ipw.VBox):
 
         super().__init__([self.mask_control, sliders_and_color_box, self.fig])
 
-    def _update_contours(self, da: sc.DataArray, mask_name: str | None) -> None:
+    def _update_contours(
+        self, da: sc.DataArray, mask_name: str | None, xdim: str, ydim: str
+    ) -> None:
         """
         Update the contours for the currently selected masks.
         """
-        if self._contours is not None:
-            self._contours.remove()
         if mask_name not in da.masks:
+            if self._contours is not None:
+                self._contours.remove()
             self._contours = None
             self.fig.canvas.draw()
             return
-        mask = da.masks[mask_name].broadcast(sizes=da.sizes).values.astype(float)
-        self._contours = self.fig.ax.contour(mask, levels=[0.5], colors='red')
+
+        mask = da.masks[mask_name].broadcast(sizes=da.sizes).values
+        x = coord_as_bin_edges(da, xdim).values
+        y = coord_as_bin_edges(da, ydim).values
+
+        segments = _mask_to_segments(mask, x, y)
+        if self._contours is not None:
+            self._contours.set_segments(segments)
+        else:
+            self._contours = LineCollection(
+                segments, colors=self._selected_mask_color, linewidths=1.5
+            )
+            self.fig.ax.add_collection(self._contours)
         self.fig.canvas.draw()
 
     def _update_colormapper_norm(self) -> None:
