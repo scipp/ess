@@ -7,13 +7,17 @@ import scipp as sc
 import scippnexus as snx
 from ess.magic import (
     AnalysisWavelengthBand,
+    HKLDetector,
     MagicWorkflow,
     QLabDetector,
     QSampleDetector,
     SettingIndex,
     SettingPulseWindows,
+    UBMatrix,
     WavelengthFitBand,
 )
+from scipp.testing import assert_allclose
+from scippneutron.conversion.tof import hkl_vec_from_elastic_Q_vec
 
 from ess.reduce.nexus.types import Position, SampleRun
 from ess.reduce.unwrap import WavelengthDetector
@@ -125,3 +129,72 @@ def test_sample_q_requires_angular_sample_stick_readback(workflow, coord, unit, 
     )
     with pytest.raises(error):
         workflow.compute(QSampleDetector[SampleRun])
+
+
+@pytest.fixture
+def rotated(workflow):
+    workflow[SettingPulseWindows] = sc.Dataset(
+        coords={'sample_angle': sc.array(dims=['setting'], values=[90], unit='deg')}
+    )
+    return workflow
+
+
+def test_hkl_from_rotated_events_and_oblique_ub(rotated):
+    sample = rotated.compute(QSampleDetector[SampleRun])
+    ub = sc.spatial.linear_transform(
+        value=[[0, -5, 0], [2.5, 1.25, 0], [0, 0, 10]], unit='1/nm'
+    )
+    rotated[UBMatrix[SampleRun]] = ub
+    result = rotated.compute(HKLDetector[SampleRun])
+    assert sc.identical(result.bins.drop_coords('hkl_vec'), sample)
+    assert result.bins.coords['hkl_vec'].bins.unit == sc.units.one
+
+    # ScippNeutron starts in the lab frame and takes the forward +90° Y rotation.
+    expected = hkl_vec_from_elastic_Q_vec(
+        Q_vec=sample.bins.coords['Q_lab'],
+        ub_matrix=ub,
+        sample_rotation=sc.spatial.linear_transform(
+            value=[[0, 0, 1], [0, 1, 0], [-1, 0, 0]]
+        ),
+    ).to(unit='dimensionless', copy=False)
+    assert_allclose(result.bins.coords['hkl_vec'], expected, rtol=sc.scalar(1e-14))
+
+    # In inverse angstroms, UB maps (h, k, l) to (-k/2, h/4 + k/8, l).
+    # The sample-frame scattering directions are (-1, 4/5, -3/5) and
+    # (-1/3, -1/3, 2/3) after undoing the 90-degree rotation.
+    for i, indices_at_one_angstrom in enumerate(
+        ([2.2, 2, -0.6], [-5 / 3, 2 / 3, 2 / 3])
+    ):
+        pixel = result['detector_number', i].value
+        wave = pixel.coords['wavelength'].to(unit='angstrom', dtype='float64')
+        np.testing.assert_allclose(
+            pixel.coords['hkl_vec'].values,
+            np.asarray(indices_at_one_angstrom) / wave.values[:, None],
+        )
+
+
+@pytest.mark.parametrize(
+    ('ub', 'error'),
+    [
+        (sc.scalar(1, unit='1/angstrom'), ValueError),
+        (
+            sc.spatial.linear_transforms(
+                dims=['setting'], values=[np.eye(3)], unit='1/angstrom'
+            ),
+            ValueError,
+        ),
+        (
+            sc.spatial.linear_transform(value=np.diag([1, 0, 1]), unit='1/nm'),
+            ValueError,
+        ),
+        (
+            sc.spatial.linear_transform(value=np.diag([1, np.nan, 1]), unit='1/nm'),
+            ValueError,
+        ),
+        (sc.spatial.linear_transform(value=np.eye(3), unit='m'), sc.UnitError),
+    ],
+)
+def test_hkl_requires_scalar_finite_invertible_reciprocal_basis(rotated, ub, error):
+    rotated[UBMatrix[SampleRun]] = ub
+    with pytest.raises(error):
+        rotated.compute(HKLDetector[SampleRun])

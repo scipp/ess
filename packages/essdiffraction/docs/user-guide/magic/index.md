@@ -104,3 +104,31 @@ next readback. A measured 0° gives identical vectors in both frames.
 Settings that start before the first readback have a `NaN` sample angle in
 `SettingPulseWindows`. For an unknown angle, including an absent or empty
 log, `Q_sample` raises an error and `QLabDetector[SampleRun]` remains available.
+
+## Compute fractional Miller indices
+
+Supply the UB matrix for the selected setting. Its columns are the reciprocal
+basis vectors in the sample frame. The workflow solves `Q_sample = 2π UB (h, k, l)`,
+so it expects UB in reciprocal-length units with the factor of `2π` excluded.
+Read this matrix in Å⁻¹ from the oriented lattice of the matching Mantid
+peaks workspace.
+
+```python
+import numpy as np
+import scipp as sc
+from ess.magic import HKLDetector, UBMatrix
+
+ub = peaks_workspace.sample().getOrientedLattice().getUB()
+workflow[UBMatrix[SampleRun]] = sc.spatial.linear_transform(value=ub, unit="1/angstrom")
+detector = workflow.compute(HKLDetector[SampleRun])
+hkl = detector.bins.coords["hkl_vec"]
+```
+
+The MAGIC Mantid script prints UB in the same convention under `UB (1/A)`.
+Its internal `state["ub"]` already includes `2π`. If you copy from that state,
+use `ub = state["ub"] / (2 * np.pi)` before assigning `UBMatrix[SampleRun]`.
+To transfer the matrix between environments, save the resulting array with
+`np.savetxt("ub.txt", ub)` and read it with `np.loadtxt("ub.txt")`.
+
+Each accepted event keeps its pixel and timing coordinates and gains signed,
+fractional `(h, k, l)` indices.

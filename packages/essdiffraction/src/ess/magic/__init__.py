@@ -3,6 +3,7 @@
 
 import importlib.metadata
 
+from .crystal import HKLDetector, UBMatrix
 from .momentum_transfer import QLabDetector, QSampleDetector
 from .settings import SettingIndex, SettingPulseWindows
 from .wavelength import (
@@ -24,11 +25,13 @@ __all__ = [
     'AnalysisWavelengthBand',
     'EmissionTimeCalibration',
     'FrameSplit',
+    'HKLDetector',
     'MagicWorkflow',
     'QLabDetector',
     'QSampleDetector',
     'SettingIndex',
     'SettingPulseWindows',
+    'UBMatrix',
     'WavelengthFitBand',
     '__version__',
     'default_parameters',

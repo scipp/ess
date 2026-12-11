@@ -18,6 +18,7 @@ from ess.reduce.unwrap.to_wavelength import (
 
 from . import events
 from .beamline import DETECTOR_BANK_SIZES
+from .crystal import hkl_detector
 from .momentum_transfer import laboratory_q, sample_q
 from .settings import SettingIndex, select_setting, setting_pulse_windows
 from .wavelength import (
@@ -41,10 +42,11 @@ default_parameters = {
 
 
 def MagicWorkflow() -> sl.Pipeline:
-    """Load MAGIC events and compute wavelengths, Q_lab and Q_sample for PSC154.
+    """Load MAGIC events and compute wavelength, Q and fractional HKL for PSC154.
 
     Supply Filename[SampleRun]. SettingIndex defaults to zero and
-    NeXusDetectorName defaults to bank A (`magic_detector_a`).
+    NeXusDetectorName defaults to bank A (`magic_detector_a`). HKL also
+    requires UBMatrix[SampleRun].
     """
     workflow = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
     for provider in (
@@ -60,6 +62,7 @@ def MagicWorkflow() -> sl.Pipeline:
         wavelength_detector,
         laboratory_q,
         sample_q,
+        hkl_detector,
     ):
         workflow.insert(provider)
     for key, value in default_parameters.items():
