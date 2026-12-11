@@ -4,6 +4,7 @@
 import importlib.metadata
 
 from .settings import SettingIndex, SettingPulseWindows
+from .wavelength import EmissionTimeCalibration, FrameSplit, WavelengthFitBand
 from .workflow import MagicWorkflow, default_parameters
 
 try:
@@ -14,9 +15,12 @@ except importlib.metadata.PackageNotFoundError:
 del importlib
 
 __all__ = [
+    'EmissionTimeCalibration',
+    'FrameSplit',
     'MagicWorkflow',
     'SettingIndex',
     'SettingPulseWindows',
+    'WavelengthFitBand',
     '__version__',
     'default_parameters',
 ]

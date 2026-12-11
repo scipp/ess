@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 
 import sciline as sl
+import scipp as sc
 import scippnexus as snx
 
 from ess.reduce.nexus import GenericNeXusWorkflow
@@ -11,21 +12,34 @@ from ess.reduce.nexus.types import (
     SampleRun,
     TransformationTimeFilter,
 )
+from ess.reduce.unwrap.to_wavelength import (
+    detector_ltotal_from_straight_line_approximation,
+)
 
 from . import events
 from .beamline import DETECTOR_BANK_SIZES
 from .settings import SettingIndex, select_setting, setting_pulse_windows
+from .wavelength import (
+    FrameSplit,
+    WavelengthFitBand,
+    fit_emission_time,
+    wavelength_detector,
+)
 
 default_parameters = {
     DetectorBankSizes: DETECTOR_BANK_SIZES,
     NeXusDetectorName: 'magic_detector_a',
     SettingIndex: 0,
     TransformationTimeFilter[snx.NXdetector, SampleRun]: events.stationary_readback,
+    FrameSplit: sc.scalar(22.0, unit='ms'),
+    WavelengthFitBand: sc.array(
+        dims=['wavelength'], values=[0.65, 2.25], unit='angstrom'
+    ),
 }
 
 
 def MagicWorkflow() -> sl.Pipeline:
-    """Load RawDetector[SampleRun] for one stationary setting of a MAGIC NeXus run.
+    """Load raw events for one MAGIC setting and compute PSC154 event wavelengths.
 
     Supply Filename[SampleRun]. SettingIndex defaults to zero and
     NeXusDetectorName defaults to bank A (`magic_detector_a`).
@@ -38,6 +52,9 @@ def MagicWorkflow() -> sl.Pipeline:
         events.load_detector,
         events.load_setting_events,
         events.group_by_pixel,
+        detector_ltotal_from_straight_line_approximation,
+        fit_emission_time,
+        wavelength_detector,
     ):
         workflow.insert(provider)
     for key, value in default_parameters.items():
