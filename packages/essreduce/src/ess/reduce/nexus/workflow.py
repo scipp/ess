@@ -886,11 +886,7 @@ def to_disk_choppers(choppers: RawChoppers[RunType]) -> DiskChoppers[RunType]:
             and (_size_or_0(ch, "rotation_speed") == 0)
         ) or ((_size_or_0(ch, "phase") == 0) and (_size_or_0(ch, "delay") == 0)):
             continue
-
-        # If there is no beam_position, we set it to 0 by default.
-        disk_choppers[key] = DiskChopper.from_nexus(
-            {**{'beam_position': sc.scalar(0.0, unit='deg')}, **ch}
-        )
+        disk_choppers[key] = DiskChopper.from_nexus(ch)
 
     return DiskChoppers[RunType](disk_choppers)
 

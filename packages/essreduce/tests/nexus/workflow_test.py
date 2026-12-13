@@ -1153,7 +1153,7 @@ def test_convert_raw_to_disk_choppers():
     assert sc.identical(chopper1.frequency, sc.scalar(14.0, unit='Hz'))
 
 
-def test_convert_raw_to_disk_choppers_no_beam_position():
+def test_convert_raw_to_disk_choppers_no_beam_position_raises():
     wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
     choppers = sc.DataGroup(
         {
@@ -1176,11 +1176,9 @@ def test_convert_raw_to_disk_choppers_no_beam_position():
         }
     )
     wf[RawChoppers[SampleRun]] = choppers
-    disk_choppers = wf.compute(DiskChoppers[SampleRun])
-
-    assert disk_choppers['chopper1'].beam_position == sc.scalar(0.0, unit='deg'), (
-        "Expected default beam position of 0.0 deg when 'beam_position' is missing"
-    )
+    # Real instruments always come with `beam_position`
+    with pytest.raises(ValueError, match='beam_position'):
+        wf.compute(DiskChoppers[SampleRun])
 
 
 def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
@@ -1192,6 +1190,7 @@ def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
                     'position': sc.vector([0, 0, 6], unit='m'),
                     'delay': _make_chopper_log(sc.scalar(0, unit='ns')),
                     'radius': sc.scalar(0.5, unit='m'),
+                    'beam_position': sc.scalar(0.0, unit='deg'),
                     'rotation_speed_setpoint': _make_chopper_log(
                         sc.scalar(14.0, unit='Hz')
                     ),
@@ -1208,6 +1207,7 @@ def test_choppers_with_empty_logs_are_dropped_in_conversion_to_disk_choppers():
                     'position': sc.vector([0, 0, 8], unit='m'),
                     'delay': _make_empty_log(),
                     'radius': sc.scalar(0.5, unit='m'),
+                    'beam_position': sc.scalar(0.0, unit='deg'),
                     'rotation_speed_setpoint': _make_empty_log(),
                     'rotation_speed': _make_empty_log(),
                     'slit_edges': sc.array(
