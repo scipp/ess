@@ -252,16 +252,21 @@ def test_loki_workflow_applies_straw_calibration(
     wf[StrawCalibrationFilename] = straw_calibration_file
     calibrated = wf.compute(EmptyDetector[SampleRun]).coords['position']
 
-    straw = {'layer': 2, 'tube': 3, 'straw': 4}
-    moved = sc.zeros(sizes={k: nominal.sizes[k] for k in straw}, dtype=bool)
-    moved[straw] = True
+    def straw(x: sc.Variable) -> sc.Variable:
+        return x['layer', 2]['tube', 3]['straw', 4]
+
+    moved = sc.zeros(
+        sizes={dim: nominal.sizes[dim] for dim in ('layer', 'tube', 'straw')},
+        dtype=bool,
+    )
+    straw(moved).value = True
     # Other straws keep their positions.
     assert sc.identical(sc.where(moved, nominal, calibrated), nominal)
-    expected = 0.9 * nominal_positions(nominal[straw]) + sc.scalar(0.01, unit='m')
-    first, last = nominal[straw]['pixel', 0], nominal[straw]['pixel', -1]
+    expected = 0.9 * nominal_positions(straw(nominal)) + sc.scalar(0.01, unit='m')
+    first, last = straw(nominal)['pixel', 0], straw(nominal)['pixel', -1]
     axis = (last - first) / sc.norm(last - first)
     assert sc.allclose(
-        sc.dot(calibrated[straw] - 0.5 * (first + last), axis),
+        sc.dot(straw(calibrated) - 0.5 * (first + last), axis),
         expected,
         atol=sc.scalar(1e-9, unit='m'),
     )
