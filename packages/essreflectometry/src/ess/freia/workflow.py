@@ -21,7 +21,7 @@ from ..reflectometry.types import (
     ReferenceRun,
     SampleRun,
 )
-from . import conversions, corrections, mcstas, normalization, orso
+from . import conversions, corrections, normalization, orso
 from .corrections import RunNormalization, insert_run_normalization
 from .types import (
     DetectorRegionOfInterest,
