@@ -227,7 +227,7 @@ def extract_raw_data(
     pixel_masks: PixelMasks,
 ) -> TofDetector[RunType]:
     """Return the events from a loaded data group; if pixel masks are
-    loaded from files, they will be eapplied here."""
+    loaded from files, they will be applied here."""
     # Remove the tof binning and dimension, as it is not needed and it gets in the way
     # of masking.
     out = dg["data"].squeeze()
