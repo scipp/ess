@@ -240,3 +240,17 @@ def test_raises_if_dim_is_listed_twice() -> None:
     da = make_data(b=3, c=4, d=5)
     with pytest.raises(ValueError, match=r"\['b'\]"):
         FlatDataViewer(da, horizontal=["b", "d"], vertical=["b", "c"])
+
+
+@pytest.mark.usefixtures("widget_backend")
+def test_gracefully_handles_error_in_bank() -> None:
+    da = make_data(b=3, c=4)
+    # "bank2" is scalar -> not supported
+    dg = {"bank1": da, "bank2": da["b", 0]["c", 0]}
+    viewer = FlatDataViewer(dg, horizontal=["b"], vertical=["c"])
+
+    selector, figure_box = figures_of(viewer)
+    assert plotted_data(figure_box.children[0]).sizes == {"c": 4, "b": 3}
+
+    selector.value = "bank2"
+    assert isinstance(figure_box.children[0], ipw.HTML)
