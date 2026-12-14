@@ -97,6 +97,7 @@ def find_slit_peaks(
     max_offset: sc.Variable | None = None,
     min_significance: float = 5.0,
     fit_half_width: float = 0.3,
+    scale_range: tuple[float, float] = (0.7, 1.2),
 ) -> sc.DataArray:
     """Find the peaks of the slit images in the counts of each straw.
 
@@ -108,8 +109,8 @@ def find_slit_peaks(
        The ends of the active region are sharp and correspond to fixed positions
        on the straw, which makes their midpoint an estimate of the straw centre.
     3. A comb with teeth at ``scale * expected + offset`` is aligned with the
-       background-subtracted counts. The scale is searched in [0.7, 1.2] and the
-       offset within ``max_offset`` of the centre of the active region.
+       background-subtracted counts. The scale is searched in ``scale_range`` and
+       the offset within ``max_offset`` of the centre of the active region.
        Without this anchor, the comb could be shifted by one slit when the
        outermost slit images fall outside the active region.
     4. A Gaussian on a linear background is fitted around each tooth of the comb,
@@ -145,6 +146,11 @@ def find_slit_peaks(
         the spacing. Wider peaks need a wider window, since otherwise the window
         holds too little background on either side and the fit rejects the peak as
         not significant.
+    scale_range:
+        Range of the ratio of nominal to true distances in which the comb is
+        searched. The spacing of the peaks in the nominal coordinate is this ratio
+        times the spacing of ``expected``. A straw with a ratio outside of the range
+        yields wrong or no peaks.
 
     Returns
     -------
@@ -164,6 +170,8 @@ def find_slit_peaks(
         raise ValueError("Expected positions must have a 'slit' dimension.")
     if not 0 < fit_half_width <= 0.5:
         raise ValueError(f'fit_half_width must be in (0, 0.5], got {fit_half_width}.')
+    if not 0 < scale_range[0] < scale_range[1]:
+        raise ValueError(f'scale_range must be positive and increasing: {scale_range}.')
     if max_offset is None:
         max_offset = sc.scalar(30.0, unit='mm')
     x = counts.coords[dim]
@@ -187,6 +195,7 @@ def find_slit_peaks(
             max_offset=max_offset.to(unit=unit).value,
             min_significance=min_significance,
             fit_half_width=fit_half_width,
+            scale_range=scale_range,
         )
         for x_i, y_i, e_i in zip(
             x.broadcast(sizes=counts.sizes)
@@ -248,6 +257,7 @@ def _align_comb(
     begin: float,
     end: float,
     max_offset: float,
+    scale_range: tuple[float, float],
 ) -> tuple[float, float]:
     """Return scale and offset such that peaks are near ``scale * expected + offset``.
 
@@ -257,7 +267,9 @@ def _align_comb(
     width = max(3, round(0.6 * _expected_spacing(expected) / pitch))
     signal = y - median_filter(y, size=width, mode='nearest')
     signal[(x < begin) | (x > end)] = 0.0
-    scales = np.linspace(0.7, 1.2, 101)
+    scales = np.linspace(
+        *scale_range, round((scale_range[1] - scale_range[0]) / 0.005) + 1
+    )
     offsets = 0.5 * (begin + end) + np.arange(-max_offset, max_offset + pitch, pitch)
     teeth = scales[:, None, None] * expected + offsets[None, :, None]
     score = np.interp(teeth, x, signal, left=0.0, right=0.0).sum(axis=-1)
@@ -330,6 +342,7 @@ def _find_straw_peaks(
     max_offset: float,
     min_significance: float,
     fit_half_width: float,
+    scale_range: tuple[float, float],
 ) -> tuple[np.ndarray, tuple[float, float]]:
     """Return ``(peaks, (begin, end))`` where peaks has shape ``(nslit, 3)``."""
     peaks = np.full((len(expected), 3), np.nan)
@@ -341,7 +354,13 @@ def _find_straw_peaks(
         return peaks, (np.nan, np.nan)
     begin, end = region
     scale, offset = _align_comb(
-        x, y, expected, begin=begin, end=end, max_offset=max_offset
+        x,
+        y,
+        expected,
+        begin=begin,
+        end=end,
+        max_offset=max_offset,
+        scale_range=scale_range,
     )
     half_width = fit_half_width * scale * _expected_spacing(expected)
     for k, e in enumerate(expected):

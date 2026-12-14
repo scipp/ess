@@ -216,6 +216,37 @@ def test_find_slit_peaks_finds_wide_peaks_with_wider_fit_window() -> None:
         )
 
 
+def test_find_slit_peaks_finds_compressed_peaks_with_matching_scale_range() -> None:
+    rng = np.random.default_rng(seed=5)
+    scale = 0.6
+    counts = make_counts(
+        [[straw_counts(rng, SLITS.values, response(scale, 0.0, 0.0), peak_width=4.0)]]
+    )
+    default = cal.find_slit_peaks(counts, SLITS)
+    assert not sc.allclose(
+        sc.values(default.data),
+        scale * default.coords['expected'],
+        atol=sc.scalar(2.0, unit='mm'),
+        equal_nan=True,
+    )
+    peaks = cal.find_slit_peaks(counts, SLITS, scale_range=(0.5, 0.8))
+    assert not peaks.masks['not_found'].values.any()
+    assert sc.allclose(
+        sc.values(peaks.data),
+        scale * peaks.coords['expected'],
+        atol=sc.scalar(2.0, unit='mm'),
+    )
+
+
+@pytest.mark.parametrize('scale_range', [(0.0, 1.0), (1.2, 0.7), (1.0, 1.0)])
+def test_find_slit_peaks_raises_if_scale_range_is_not_positive_and_increasing(
+    unmagnified: tuple[sc.DataArray, sc.DataArray], scale_range: tuple[float, float]
+) -> None:
+    counts, _ = unmagnified
+    with pytest.raises(ValueError, match='scale_range'):
+        cal.find_slit_peaks(counts, SLITS, scale_range=scale_range)
+
+
 @pytest.mark.parametrize('fit_half_width', [0.0, 0.6])
 def test_find_slit_peaks_raises_if_fit_half_width_out_of_range(
     unmagnified: tuple[sc.DataArray, sc.DataArray], fit_half_width: float
