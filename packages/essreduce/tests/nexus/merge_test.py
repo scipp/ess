@@ -261,28 +261,6 @@ def test_write_drops_several_rows_that_repeat_the_previous_run(
         assert list(f[f'{TEMPERATURE}/cue_index']) == [2, 3]
 
 
-def test_log_nested_in_group_labelled_as_log_is_merged_and_checked(
-    runs: list[Path], tmp_path: Path
-) -> None:
-    outer = '/entry/instrument/window_guard'
-    # The second run is first in runs
-    for run, time, value in zip(runs, [11, 1], [2.0, 1.0], strict=True):
-        with h5py.File(run, 'r+') as f:
-            parent = _group(f['/entry/instrument'], 'window_guard', 'NXlog')
-            _log(parent, 'value', [time * SECOND], [value], 'mm')
-    rules = MergeRules(
-        rules=(Rule(paths=(f'{outer}/value',), warn=sc.scalar(0.5, unit='mm')),)
-    )
-    plan = plan_merge(runs, rules)
-    assert not plan.errors
-    assert [i.path for i in plan.issues if i.severity == 'warning'] == [
-        f'{outer}/value'
-    ]
-    with h5py.File(plan.write(tmp_path / 'merged.nxs')) as f:
-        assert list(f[f'{outer}/value/value']) == [1.0, 2.0]
-        assert f[f'{outer}/value/maximum_value'][()] == 2.0
-
-
 def test_write_appends_hard_linked_dataset_once(merged: Path) -> None:
     with h5py.File(merged) as f:
         assert f['/entry/sample/temperature_value'] == f[f'{TEMPERATURE}/value']
@@ -713,22 +691,19 @@ def test_overlapping_pulses_are_an_error(runs: list[Path], times: str) -> None:
     assert 'overlap' in error.message
 
 
-def test_series_in_group_labelled_as_log_with_nested_log_is_an_error(
-    runs: list[Path],
-) -> None:
+def test_log_nested_in_group_labelled_as_log_is_an_error(runs: list[Path]) -> None:
     for run in runs:
         with h5py.File(run, 'r+') as f:
-            parent = _group(f['/entry/instrument'], 'device', 'NXlog')
-            _stream(parent, 'time', [SECOND], 'uint64')
-            _group(parent, 'value', 'NXlog')
-    assert _error_paths(runs) == {'/entry/instrument/device/time'}
+            parent = _group(f['/entry/instrument'], 'window_guard', 'NXlog')
+            _log(parent, 'value', [SECOND], [1.0], 'mm')
+    assert _error_paths(runs) == {'/entry/instrument/window_guard/value'}
 
 
-def _delete(path: str) -> Callable[[h5py.File], None]:
-    def change(f: h5py.File) -> None:
-        del f[path]
-
-    return change
+def test_log_with_scalar_value_is_an_error(runs: list[Path]) -> None:
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            _group(f['/entry/instrument'], 'static', 'NXlog')['value'] = 3.0
+    assert _error_paths(runs) == {'/entry/instrument/static/value'}
 
 
 def _make_value_scalar(f: h5py.File) -> None:

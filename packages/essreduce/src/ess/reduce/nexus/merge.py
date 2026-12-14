@@ -440,16 +440,6 @@ def _nx_class(node: _Node) -> str | None:
     return nx_class.decode() if isinstance(nx_class, bytes) else nx_class
 
 
-def _is_log(node: _Node) -> bool:
-    """
-    Whether ``node`` is an NXlog that can hold a series.
-
-    Some files label a device as NXlog, with the actual NXlog as its child ``value``.
-    A series in such a device is refused by :func:`_check_streams`.
-    """
-    return _nx_class(node) == 'NXlog' and not isinstance(node.get('value'), h5py.Group)
-
-
 def _is_extendable(node: _Node) -> bool:
     return (
         isinstance(node, h5py.Dataset)
@@ -526,7 +516,7 @@ def _check_layout(
     per_run = {f'{entry}/{name}' for name in (*_PER_RUN_ENTRY_FIELDS, _MERGED_RUNS)} | {
         f'{path}/{summary}'
         for path, node in reference.items()
-        if _is_log(node)
+        if _nx_class(node) == 'NXlog'
         for summary in _LOG_SUMMARIES
     }
 
@@ -618,9 +608,8 @@ def _check_streams(sources: list[h5py.File]) -> Iterator[Issue]:
     for paths in _streams(sources[0]).values():
         for path in paths:
             name = path.rsplit('/', 1)[1]
-            parent = _parent(sources[0], path)
-            nx_class = _nx_class(parent)
-            if nx_class == 'NXlog' and not (_is_log(parent) and name in _LOG_STREAMS):
+            nx_class = _nx_class(_parent(sources[0], path))
+            if nx_class == 'NXlog' and name not in _LOG_STREAMS:
                 yield Issue('error', path, 'unknown field of an NXlog')
             elif (
                 name in _INDEX_NAMES
@@ -662,7 +651,7 @@ def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
     used: set[int] = set()  # ids, a Rule is not hashable
     seen: set[h5py.Dataset] = set()  # logs whose fields are hard-linked are alike
     for path, node in _layout(sources[0]).items():
-        if not _is_log(node):
+        if _nx_class(node) != 'NXlog':
             continue
         rule = rules.rule_for(path)
         if rule is not None:
@@ -670,6 +659,9 @@ def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
         logs = [source.get(path) for source in sources]
         key = node.get('value', node.get('time'))
         if key is None or key in seen:
+            continue
+        if form := list(_check_log_form(path, node)):
+            yield from form
             continue
         if any(log is None or _log_layout(log) != _log_layout(node) for log in logs):
             continue  # reported by _check_layout
@@ -698,6 +690,13 @@ def _log_layout(log: h5py.Group) -> dict[str, tuple[type, int | None]]:
         for name in _LOG_STREAMS
         if (node := log.get(name)) is not None
     }
+
+
+def _check_log_form(path: str, log: h5py.Group) -> Iterator[Issue]:
+    """Refuse streams of a log that are not a dataset with at least one dimension."""
+    for name, (kind, ndim) in _log_layout(log).items():
+        if kind is not h5py.Dataset or not ndim:
+            yield Issue('error', f'{path}/{name}', 'not a series')
 
 
 def _check_log_series(
@@ -977,7 +976,7 @@ def _write(
 
 def _update_logs(merged: h5py.File) -> None:
     for node in _layout(merged).values():
-        if not _is_log(node) or 'value' not in node:
+        if _nx_class(node) != 'NXlog' or 'value' not in node:
             continue
         values = node['value'][()]
         if values.size == 0 or values.dtype.kind not in 'biuf':
