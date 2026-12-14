@@ -2,6 +2,8 @@
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from ..reflectometry import supermirror
 from . import conversions, load, maskings, normalization, orso, resolution, workflow
 from .types import (
@@ -42,6 +44,7 @@ __all__ = [
     "SampleSizeResolution",
     "WavelengthResolution",
     "conversions",
+    "instrument_view",
     "load",
     "maskings",
     "normalization",

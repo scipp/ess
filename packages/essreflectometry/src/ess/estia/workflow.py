@@ -5,12 +5,13 @@ import sciline
 import scipp as sc
 import scippnexus as snx
 from ess.reduce.nexus.types import (
+    DetectorBankSizes,
     NeXusName,
     SourcePulsePattern,
     TransformationTimeFilter,
 )
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
-from ess.reduce.unwrap import WavelengthLutMode
+from ess.reduce.unwrap import GenericUnwrapWorkflow, WavelengthLutMode
 from ess.reduce.workflow import register_workflow
 
 from ..reflectometry import providers as reflectometry_providers
@@ -21,11 +22,12 @@ from ..reflectometry.types import (
     DetectorSpatialResolution,
     LookupTableRelativeErrorThreshold,
     NeXusDetectorName,
+    ReferenceRun,
     RunType,
     SampleRotationOffset,
+    SampleRun,
 )
 from . import (
-    beamline,
     conversions,
     corrections,
     load,
@@ -36,6 +38,10 @@ from . import (
 )
 from .corrections import RunNormalization, insert_run_normalization
 from .types import BeamMonitor
+
+DETECTOR_BANK_SIZES = {
+    "multiblade_detector": {"strip": 64, "blade": 48, "wire": 32},
+}
 
 _general_providers = (
     *reflectometry_providers,
@@ -99,6 +105,7 @@ def default_parameters() -> dict:
             "multiblade_detector": float('inf'),
         },
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
+        DetectorBankSizes: DETECTOR_BANK_SIZES,
     }
 
 
@@ -119,7 +126,12 @@ def EstiaMcStasWorkflow(
         'analytical', 'simulation', and 'file'. See
         https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html
     """
-    workflow = beamline.LoadNeXusWorkflow(wavelength_from=wavelength_from, **kwargs)
+    workflow = GenericUnwrapWorkflow(
+        run_types=[SampleRun, ReferenceRun],
+        monitor_types=[BeamMonitor],
+        wavelength_from=wavelength_from,
+        **kwargs,
+    )
     for provider in mcstas_providers:
         workflow.insert(provider)
     insert_run_normalization(workflow, run_norm)
@@ -145,7 +157,12 @@ def EstiaWorkflow(
         'analytical', 'simulation', and 'file'. See
         https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html
     """
-    workflow = beamline.LoadNeXusWorkflow(wavelength_from=wavelength_from, **kwargs)
+    workflow = GenericUnwrapWorkflow(
+        run_types=[SampleRun, ReferenceRun],
+        monitor_types=[BeamMonitor],
+        wavelength_from=wavelength_from,
+        **kwargs,
+    )
     for provider in providers:
         workflow.insert(provider)
     insert_run_normalization(workflow, run_norm)

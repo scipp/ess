@@ -33,6 +33,11 @@ from .types import (
     WBC3Monitor,
 )
 
+DETECTOR_BANK_SIZES = {
+    "multiblade_detector": {"strip": 64, "blade": 32, "wire": 32},
+}
+
+
 providers = (
     *reflectometry_providers,
     *conversions.providers,
@@ -69,9 +74,7 @@ def default_parameters() -> dict:
         NeXusMonitorName[WBC3Monitor]: 'monitor_4',
         NeXusMonitorName[ShutterMonitor]: 'monitor_5',
         NeXusMonitorName[NormalizationMonitor]: 'monitor_6',
-        DetectorBankSizes: {
-            "multiblade_detector": {"strip": 64, "blade": 32, "wire": 32},
-        },
+        DetectorBankSizes: DETECTOR_BANK_SIZES,
         DetectorSpatialResolution: 0.0025 * sc.units.m,
         LookupTableRelativeErrorThreshold: {
             "multiblade_detector": float('inf'),
