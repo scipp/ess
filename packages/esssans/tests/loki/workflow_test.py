@@ -9,6 +9,8 @@ import scipp as sc
 import scippnexus as snx
 from ess import loki
 from ess.loki import LokiAtLarmorWorkflow
+from ess.loki.straw_calibration import nominal_positions
+from ess.loki.workflow import StrawCalibrationFilename
 from ess.sans.types import (
     BackgroundRun,
     BackgroundSubtractedIofQ,
@@ -231,3 +233,46 @@ def test_bool_mask_file_gives_same_masks_as_id_file(larmor_workflow, tmp_path):
     wf[PixelMaskFilenames] = [path]
 
     assert sc.identical(wf.compute(DetectorMasks)['m'], from_ids)
+
+
+@pytest.fixture
+def straw_calibration_file(tmp_path) -> str:
+    """Calibration of one straw of bank 1: true = 0.01 m + 0.9 * nominal."""
+    path = tmp_path / 'straw_calibration.csv'
+    path.write_text('bank,layer,tube,straw,c0,c1\nloki_detector_1,2,3,4,0.01,0.9\n')
+    return str(path)
+
+
+def test_loki_workflow_applies_straw_calibration(
+    loki_workflow, straw_calibration_file
+) -> None:
+    wf = loki_workflow()
+    wf[NeXusDetectorName] = 'loki_detector_1'
+    nominal = wf.compute(EmptyDetector[SampleRun]).coords['position']
+    wf[StrawCalibrationFilename] = straw_calibration_file
+    calibrated = wf.compute(EmptyDetector[SampleRun]).coords['position']
+
+    straw = {'layer': 2, 'tube': 3, 'straw': 4}
+    moved = sc.zeros(sizes={k: nominal.sizes[k] for k in straw}, dtype=bool)
+    moved[straw] = True
+    # Other straws keep their positions.
+    assert sc.identical(sc.where(moved, nominal, calibrated), nominal)
+    expected = 0.9 * nominal_positions(nominal[straw]) + sc.scalar(0.01, unit='m')
+    first, last = nominal[straw]['pixel', 0], nominal[straw]['pixel', -1]
+    axis = (last - first) / sc.norm(last - first)
+    assert sc.allclose(
+        sc.dot(calibrated[straw] - 0.5 * (first + last), axis),
+        expected,
+        atol=sc.scalar(1e-9, unit='m'),
+    )
+
+
+def test_loki_workflow_straw_calibration_keeps_banks_not_in_file(
+    loki_workflow, straw_calibration_file
+) -> None:
+    wf = loki_workflow()
+    wf[NeXusDetectorName] = 'loki_detector_2'
+    nominal = wf.compute(EmptyDetector[SampleRun]).coords['position']
+    wf[StrawCalibrationFilename] = straw_calibration_file
+    calibrated = wf.compute(EmptyDetector[SampleRun]).coords['position']
+    assert sc.identical(calibrated, nominal)
