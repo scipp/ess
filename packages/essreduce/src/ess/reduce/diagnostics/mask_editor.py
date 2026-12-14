@@ -235,26 +235,10 @@ class MaskControl(ipw.HBox, ipw.ValueWidget):
         self._new_mask_widget.reset()
         self.children = self._make_children(include_new_mask=True)
 
-    def _validate_new_mask(self) -> bool:
-        """
-        Validate the input for the new mask editor.
-        Returns True if the new mask is valid, False otherwise.
-        """
-        name = self._new_mask_widget.name.value
-        if not name:
-            return False
-        if not any(check.value for check in self._new_mask_widget.dims.values()):
-            return False
-        if name in self.masks:
-            return False
-        return True
-
     def add_new_mask(self, _) -> None:
         """
         Add a new mask based on the input from the new mask editor.
         """
-        if not self._validate_new_mask():
-            return
         name = self._new_mask_widget.name.value
         new_mask = MaskWidget(
             name=name,
@@ -283,10 +267,12 @@ class MaskControl(ipw.HBox, ipw.ValueWidget):
         del self.masks[mask_name]
         self.children = self._make_children()
         self.on_remove_mask(name=mask_name)
+        self.set_status("outdated")
 
-    def set_status(self, status: str) -> None:
+    def set_status(self, status: str, reason: str = "") -> None:
         """
         Set the status message for the save button.
+        ``reason`` is shown as the button's tooltip, e.g., why saving failed.
         """
         styles = {
             "success": {"description": "All masks saved✓", "color": "#04aa6d"},
@@ -298,6 +284,8 @@ class MaskControl(ipw.HBox, ipw.ValueWidget):
             'text_color': styles[status]["color"],
             'font_weight': 'bold',
         }
+        if not self.save_button.disabled:
+            self.save_button.tooltip = reason
 
     def _set_save_button_state(self, change) -> None:
         """
@@ -433,20 +421,12 @@ class DimSlider(ipw.HBox, ipw.ValueWidget):
         self._sizes = sizes
         self._dim = dim
 
-        if dim not in self._sizes:
-            slider_max = None
-            disabled = True
-        else:
-            slider_max = self._sizes[dim] - 1
-            disabled = False
-
         self.slider = ipw.IntSlider(
             description=f"{dim} ",
             min=0,
-            max=slider_max,
+            max=self._sizes[dim] - 1,
             value=0,
             style={"description_width": "initial"},
-            disabled=disabled,
         )
         self.prev = ipw.Button(
             icon="chevron-left",
@@ -458,9 +438,9 @@ class DimSlider(ipw.HBox, ipw.ValueWidget):
             icon="chevron-right",
             tooltip="Move slider right",
             layout=THIN_BUTTON_STYLE,
-            disabled=disabled,
+            disabled=self.slider.max == 0,
         )
-        self.value = (self.dim, None if disabled else self.slider.value)
+        self.value = (self.dim, self.slider.value)
 
         self.slider.observe(self._on_subwidget_change, names='value')
         self.slider.observe(self._update_navigation_status, names='value')
@@ -685,6 +665,7 @@ class MaskEditor(ipw.VBox):
             data.transpose([self._vertical, self._horizontal, *other_dims])
         )
 
+        self._unmasked_input = data.drop_masks(list(data.masks))
         self._input_node = pp.Node(self._data.drop_masks(self._data.masks))
         self._masks = {
             key: mask.copy(deep=True) for key, mask in self._data.masks.items()
@@ -733,14 +714,13 @@ class MaskEditor(ipw.VBox):
             self._slice_node, cbar=True, cmap=cmap, figsize=figsize, **_kwargs
         )
 
-        fig_dims = self.fig.view._dims
         self._selected_mask_node = pp.widget_node(self.mask_control)
         self._extract_selected_mask = pp.Node(
             self._update_contours,
             da=self._slice_node,
             mask_name=self._selected_mask_node,
-            xdim=fig_dims["x"],
-            ydim=fig_dims["y"],
+            xdim=self._horizontal,
+            ydim=self._vertical,
         )
         self._contours = None
 
@@ -871,9 +851,11 @@ class MaskEditor(ipw.VBox):
 
     def _toggle_mask(self, event: MouseEvent) -> None:
         """
-        Toggle a mask at the current mouse position based on the selected masking mode.
+        Toggle the selected mask at the clicked pixel.
+        A mask that does not depend on a displayed or sliced dim is toggled along
+        that dim, e.g., a click on a mask over ``tube`` toggles the whole tube.
         """
-        # Ignore the event if no masking mode is selected
+        # Ignore the event if no mask is selected
         if not self.mask_control.selected:
             return
         # Ignore the event if it occurred outside any axes
@@ -885,21 +867,21 @@ class MaskEditor(ipw.VBox):
         # Ignore the event if it occurred outside the current tab's axes (e.g. colorbar)
         if event.inaxes is not self.fig.ax:
             return
-        # Ignore the event if it is not a left
+        # Ignore the event if it is not a left click
         if event.button != 1:
             return
 
         ydim, xdim = self._vertical, self._horizontal
 
-        # Find the closest coordinate index to the x, y event coords
-        xcoord = self._data.coords[xdim]
-        if self._data.coords.is_edges(xdim):
-            xcoord = sc.midpoints(xcoord, dim=xdim)
-        ycoord = self._data.coords[ydim]
-        if self._data.coords.is_edges(ydim):
-            ycoord = sc.midpoints(ycoord, dim=ydim)
-        ix = find_bin_index(xcoord, size=self._data.sizes[xdim], pos=event.xdata)
-        iy = find_bin_index(ycoord, size=self._data.sizes[ydim], pos=event.ydata)
+        ix = find_bin_index(
+            self._data.coords[xdim], size=self._data.sizes[xdim], pos=event.xdata
+        )
+        iy = find_bin_index(
+            self._data.coords[ydim], size=self._data.sizes[ydim], pos=event.ydata
+        )
+        # Ignore clicks outside the data, e.g., in the axes margin
+        if ix is None or iy is None:
+            return
 
         mask = self._masks[self.mask_control.selected]
         slices = []
@@ -951,22 +933,24 @@ class MaskEditor(ipw.VBox):
                 {self._detector_name: self._masks},
                 instrument=self._instrument,
             )
-        except Exception:
-            self.mask_control.set_status("error")
+        except Exception as error:
+            # Exceptions in widget callbacks do not reach the notebook cell,
+            # so show the reason in the widget instead.
+            self.mask_control.set_status("error", reason=str(error))
             return
         self.mask_control.set_status("success")
 
     @property
     def masked_data(self) -> sc.DataArray:
         """
-        Get the data array with the current masks applied.
+        A copy of the input data, with its masks replaced by the edited masks.
         """
-        return self._data.copy(deep=True).assign_masks(self.masks)
+        return self._unmasked_input.copy(deep=True).assign_masks(self.masks)
 
     @property
-    def masks(self) -> dict[str, sc.DataArray]:
+    def masks(self) -> sc.DataGroup[sc.Variable]:
         """
-        Get a copy of the current masks.
+        A copy of the edited masks.
         """
         return sc.DataGroup(
             {name: mask.copy(deep=True) for name, mask in self._masks.items()}

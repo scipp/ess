@@ -53,6 +53,6 @@ def check_interactive_backend() -> None:
     """
     if not any(b in mpl.get_backend().lower() for b in ('ipympl', 'widget')):
         raise RuntimeError(
-            "MaskEditor requires an interactive backend. "
+            "This tool requires an interactive Matplotlib backend. "
             "Use `%matplotlib widget` at the start of your notebook."
         )

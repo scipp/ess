@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import scipp as sc
 
-from ess.reduce.diagnostics.mask_editor import MaskEditor
+from ess.reduce.diagnostics.mask_editor import MaskEditor, _mask_to_segments
 from ess.reduce.masking import read_pixel_masks
 
 pytestmark = pytest.mark.filterwarnings(
@@ -132,28 +132,26 @@ def test_mask_control_cancels_new_mask() -> None:
 
 
 @pytest.mark.usefixtures("widget_backend")
-def test_mask_control_requires_at_least_one_dimension() -> None:
-    editor = make_editor()
-    control = editor.mask_control
+def test_add_button_requires_at_least_one_dimension() -> None:
+    control = make_editor().mask_control
     control.open_new_mask(None)
-    control._new_mask_widget.name.value = "empty"
-    control.add_new_mask(None)
-    assert "empty" not in editor.masks
+    new_mask = control._new_mask_widget
+    new_mask.name.value = "empty"
+    assert new_mask.add.disabled
+    new_mask.dims["x"].value = True
+    assert not new_mask.add.disabled
 
 
+@pytest.mark.parametrize("name", ["", "a/b", "first"])
 @pytest.mark.usefixtures("widget_backend")
-def test_mask_control_requires_unique_name() -> None:
-    editor = make_editor()
+def test_add_button_rejects_invalid_name(name: str) -> None:
+    editor = make_editor(make_data(masks={"first": sc.scalar(False)}))
     control = editor.mask_control
     control.open_new_mask(None)
-    control._new_mask_widget.name.value = "first"
-    control._new_mask_widget.dims["x"].value = True
-    control.add_new_mask(None)
-    control.open_new_mask(None)
-    control._new_mask_widget.name.value = "first"
-    control._new_mask_widget.dims["y"].value = True
-    control.add_new_mask(None)
-    assert list(editor.masks) == ["first"]
+    new_mask = control._new_mask_widget
+    new_mask.dims["x"].value = True
+    new_mask.name.value = name
+    assert new_mask.add.disabled
 
 
 @pytest.mark.usefixtures("widget_backend")
@@ -293,3 +291,72 @@ def test_save_masks_uses_detector_name_in_output(tmp_path) -> None:
     assert filename.exists()
     from_file = read_pixel_masks([filename]).by_bank
     assert sc.identical(from_file["bank_0"], expected)
+
+
+@pytest.mark.usefixtures("widget_backend")
+def test_masked_data_has_input_layout_and_edited_masks() -> None:
+    data = make_data(masks={"old": sc.zeros(sizes={"x": 3}, dtype="bool")})
+    data = data.transpose(["frame", "x", "y"]).copy()
+    editor = MaskEditor(
+        data, horizontal="x", vertical="y", instrument="TEST", detector_name="bank_0"
+    )
+    editor.mask_control.remove_mask(None, "old")
+    editor.mask_control.open_new_mask(None)
+    editor.mask_control._new_mask_widget.name.value = "new"
+    editor.mask_control._new_mask_widget.dims["x"].value = True
+    editor.mask_control.add_new_mask(None)
+
+    result = editor.masked_data
+    assert sc.identical(result.drop_masks("new"), data.drop_masks("old"))
+    assert list(result.masks) == ["new"]
+    # The result is a copy
+    result.masks["new"].values[0] = True
+    assert not editor.masks["new"].values.any()
+
+
+@pytest.mark.usefixtures("widget_backend")
+def test_click_on_non_uniform_bin_edges_selects_containing_bin() -> None:
+    data = make_data(masks={"m": sc.zeros(sizes={"x": 3}, dtype="bool")}, edges=True)
+    # Bin 0 spans [0, 1), bin 1 spans [1, 5)
+    data.coords["x"] = sc.array(dims=["x"], values=[0.0, 1.0, 5.0, 6.0], unit="m")
+    editor = make_editor(data)
+    editor.mask_control.masks["m"].button.value = True
+
+    editor._toggle_mask(
+        SimpleNamespace(inaxes=editor.fig.ax, button=1, xdata=1.5, ydata=15.0)
+    )
+    np.testing.assert_array_equal(editor.masks["m"].values, [False, True, False])
+
+
+@pytest.mark.usefixtures("widget_backend")
+def test_removing_mask_marks_masks_as_not_saved(tmp_path) -> None:
+    editor = make_editor(make_data(masks={"first": sc.scalar(False)}))
+    control = editor.mask_control
+    control.filename_input.value = str(tmp_path / "masks.nxs")
+    control.save_button.click()
+    assert control.save_button.description == "All masks saved✓"
+
+    control.remove_mask(None, "first")
+    assert control.save_button.description == "Not saved"
+
+
+def test_mask_to_segments_outlines_masked_cells() -> None:
+    # Single masked cell at row 0, column 1 of a 2x3 grid
+    mask = np.array([[False, True, False], [False, False, False]])
+    x = np.array([0.0, 1.0, 2.0, 3.0])
+    y = np.array([0.0, 10.0, 20.0])
+    segments = _mask_to_segments(mask, x, y)
+    as_set = {tuple(map(tuple, s)) for s in segments}
+    assert as_set == {
+        ((1.0, 0.0), (2.0, 0.0)),  # bottom
+        ((1.0, 10.0), (2.0, 10.0)),  # top
+        ((1.0, 0.0), (1.0, 10.0)),  # left
+        ((2.0, 0.0), (2.0, 10.0)),  # right
+    }
+
+
+def test_mask_to_segments_empty_mask_has_no_segments() -> None:
+    segments = _mask_to_segments(
+        np.zeros((2, 3), dtype=bool), np.arange(4.0), np.arange(3.0)
+    )
+    assert segments.shape == (0, 2, 2)
