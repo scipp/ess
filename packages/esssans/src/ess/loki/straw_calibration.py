@@ -199,14 +199,18 @@ def load_straw_calibration(
         Straws without calibration are masked with mask ``uncalibrated`` and have
         NaN coefficients.
     """
-    # The default float parser of pandas does not reproduce the written values.
-    table = pd.read_csv(filename, comment='#', float_precision='round_trip')
+    # Read as text and convert below: the float parser of pandas < 3.1 does not
+    # reproduce the written values.
+    table = pd.read_csv(filename, comment='#', dtype=str)
     columns = [f'c{power}' for power in range(len(table.columns) - 4)]
     if list(table.columns) != ['bank', *_STRAW_DIMS, *columns] or not columns:
         raise ValueError(
             f'{filename}: expected columns bank, layer, tube, straw, c0, c1, ..., '
             f'got {list(table.columns)}.'
         )
+    table = table.astype(
+        dict.fromkeys(_STRAW_DIMS, int) | dict.fromkeys(columns, float)
+    )
     if table.duplicated(['bank', *_STRAW_DIMS]).any():
         raise ValueError(f'{filename}: more than one row for the same straw.')
     calibration = {}
