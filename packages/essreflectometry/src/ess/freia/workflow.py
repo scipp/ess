@@ -5,7 +5,7 @@ from typing import Literal
 
 import sciline
 import scipp as sc
-from ess.reduce.nexus.types import DetectorBankSizes, RunType, SourcePulsePattern
+from ess.reduce.nexus.types import DetectorBankSizes
 from ess.reduce.uncertainty import UncertaintyBroadcastMode
 from ess.reduce.unwrap import WavelengthLutMode
 from ess.reduce.unwrap.types import KeepEventTimeOffset
@@ -52,18 +52,6 @@ This provides a default Freia workflow including providers for loading files.
 """
 
 
-def mcstas_default_parameters() -> dict:
-    """Return default parameters for the McStas Freia workflow."""
-    return default_parameters() | {
-        NeXusDetectorName: "Multiblade",
-        LookupTableRelativeErrorThreshold: {
-            "Multiblade": 0.035,
-        },
-        # McStas simulates a 14 Hz source and writes no timing log.
-        SourcePulsePattern[RunType]: SourcePulsePattern(),
-    }
-
-
 def default_parameters() -> dict:
     """Return default parameters for the NeXus Freia workflow."""
     return {
@@ -87,36 +75,6 @@ def default_parameters() -> dict:
         },
         UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
     }
-
-
-def FreiaMcStasWorkflow(
-    *,
-    run_norm: RunNormalization = RunNormalization.none,
-    wavelength_from: WavelengthLutMode = "analytical",
-    **kwargs,
-) -> sciline.Pipeline:
-    """Workflow for reducing FREIA McStas events with a no-sample direct beam.
-
-    Loads geometry and uses the default WFM chopper settings. Reduction inputs
-    and outputs are described in :func:`FreiaWorkflow`.
-
-    Parameters
-    ----------
-    run_norm:
-        Normalization procedure to be used. See :class:`RunNormalization`.
-    wavelength_from:
-        Mode for creating the wavelength lookup table. Possible values are
-        'analytical', 'simulation', and 'file'. See
-        https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html
-    """
-    workflow = FreiaWorkflow(
-        run_norm=run_norm, wavelength_from=wavelength_from, **kwargs
-    )
-    for provider in mcstas.providers:
-        workflow.insert(provider)
-    for name, param in mcstas_default_parameters().items():
-        workflow[name] = param
-    return workflow
 
 
 def FreiaWorkflow(
@@ -228,30 +186,6 @@ def FreiaOffspecWorkflow(
 
 
 @register_workflow
-def FreiaMcStasUnnormalizedWorkflow() -> sciline.Pipeline:
-    """Workflow for Freia McStas data without run normalization."""
-    return FreiaMcStasWorkflow(run_norm=RunNormalization.none)
-
-
-@register_workflow
-def FreiaMcStasMonitorHistogramWorkflow() -> sciline.Pipeline:
-    """Workflow for Freia McStas data using histogrammed monitor normalization."""
-    return FreiaMcStasWorkflow(run_norm=RunNormalization.monitor_histogram)
-
-
-@register_workflow
-def FreiaMcStasMonitorIntegratedWorkflow() -> sciline.Pipeline:
-    """Workflow for Freia McStas data using integrated monitor normalization."""
-    return FreiaMcStasWorkflow(run_norm=RunNormalization.monitor_integrated)
-
-
-@register_workflow
-def FreiaMcStasProtonChargeWorkflow() -> sciline.Pipeline:
-    """Workflow for Freia McStas data using proton charge normalization."""
-    return FreiaMcStasWorkflow(run_norm=RunNormalization.proton_charge)
-
-
-@register_workflow
 def FreiaUnnormalizedWorkflow() -> sciline.Pipeline:
     """Workflow for Freia NeXus data without run normalization."""
     return FreiaWorkflow(run_norm=RunNormalization.none)
@@ -276,11 +210,6 @@ def FreiaProtonChargeWorkflow() -> sciline.Pipeline:
 
 
 __all__ = [
-    'FreiaMcStasMonitorHistogramWorkflow',
-    'FreiaMcStasMonitorIntegratedWorkflow',
-    'FreiaMcStasProtonChargeWorkflow',
-    'FreiaMcStasUnnormalizedWorkflow',
-    'FreiaMcStasWorkflow',
     'FreiaMonitorHistogramWorkflow',
     'FreiaMonitorIntegratedWorkflow',
     'FreiaOffspecWorkflow',
@@ -288,5 +217,4 @@ __all__ = [
     'FreiaUnnormalizedWorkflow',
     'FreiaWorkflow',
     'default_parameters',
-    'mcstas_default_parameters',
 ]

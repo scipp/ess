@@ -14,17 +14,19 @@ from . import (
     resolution,
     workflow,
 )
+from .mcstas import (
+    FreiaMcStasMonitorHistogramWorkflow,
+    FreiaMcStasMonitorIntegratedWorkflow,
+    FreiaMcStasProtonChargeWorkflow,
+    FreiaMcStasUnnormalizedWorkflow,
+    FreiaMcStasWorkflow,
+)
 from .types import (
     AngularResolution,
     SampleSizeResolution,
     WavelengthResolution,
 )
 from .workflow import (
-    FreiaMcStasMonitorHistogramWorkflow,
-    FreiaMcStasMonitorIntegratedWorkflow,
-    FreiaMcStasProtonChargeWorkflow,
-    FreiaMcStasUnnormalizedWorkflow,
-    FreiaMcStasWorkflow,
     FreiaMonitorHistogramWorkflow,
     FreiaMonitorIntegratedWorkflow,
     FreiaOffspecWorkflow,
