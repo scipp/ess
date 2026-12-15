@@ -19,8 +19,6 @@
    :recursive:
 
    providers
-   with_background_runs
-   with_sample_runs
 ```
 
 ## Submodules

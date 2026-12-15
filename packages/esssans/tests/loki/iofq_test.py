@@ -1,16 +1,18 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2023 Scipp contributors (https://github.com/scipp)
 import os
+import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import ess.loki.data  # noqa: F401
+import h5py
 import pytest
 import sciline
 import scipp as sc
 from ess import loki, sans
 from ess.sans.conversions import ElasticCoordTransformGraph
 from ess.sans.types import (
-    BackgroundRun,
     BackgroundSubtractedIofQ,
     BackgroundSubtractedIofQxy,
     BeamCenter,
@@ -35,6 +37,8 @@ from ess.sans.types import (
     WavelengthBins,
 )
 from scipp.testing import assert_identical
+
+from ess.reduce.nexus.merge import MergeRules, plan_merge
 
 
 def test_can_create_pipeline(larmor_workflow):
@@ -180,60 +184,53 @@ def _compute_beam_center(wf: sciline.Pipeline) -> sc.Variable:
     return sans.beam_center_from_center_of_mass(wf)
 
 
-def test_pipeline_can_compute_IofQ_merging_events_from_multiple_runs(larmor_workflow):
-    sample_runs = [
+def _with_run_times_from_pulses(path: Path) -> None:
+    """Set start/end time to a range bracketing the pulse times of the file.
+
+    The registry files carry the same placeholder start and end time. Merging
+    requires non-overlapping runs, so the times are replaced in place. The
+    replacement has the same (fixed) length as the placeholder.
+    """
+    fmt = '%Y-%m-%dT%H:%M:%S.000Z'
+    with h5py.File(path, 'r+') as f:
+        pulses = f[
+            'entry/instrument/larmor_detector/larmor_detector_events/event_time_zero'
+        ][()]
+        for key, ns in (('start_time', pulses.min()), ('end_time', pulses.max())):
+            shift = -1 if key == 'start_time' else 1
+            t = datetime.fromtimestamp(int(ns) // 10**9 + shift, tz=timezone.utc)
+            f[f'entry/{key}'][()] = t.strftime(fmt).encode()
+
+
+def test_pipeline_IofQ_of_merged_run_files_is_sum_over_runs(larmor_workflow, tmp_path):
+    runs = [
         loki.data.loki_tutorial_sample_run_60250(),
         loki.data.loki_tutorial_sample_run_60339(),
     ]
-    background_runs = [
-        loki.data.loki_tutorial_background_run_60248(),
-        loki.data.loki_tutorial_background_run_60393(),
-    ]
+    copies = [Path(shutil.copy(run, tmp_path / Path(run).name)) for run in runs]
+    for copy in copies:
+        _with_run_times_from_pulses(copy)
+    plan = plan_merge(copies, MergeRules())
+    assert not plan.issues
+    merged = tmp_path / 'merged.nxs'
+    plan.write(merged)
+
     pipeline = larmor_workflow()
     pipeline[BeamCenter] = _compute_beam_center(pipeline)
 
-    # Remove previously set runs so we can be sure that below we use the mapped ones
-    pipeline[Filename[SampleRun]] = None
-    pipeline[Filename[BackgroundRun]] = None
-    pipeline = sans.with_sample_runs(pipeline, runs=sample_runs)
-    pipeline = sans.with_background_runs(pipeline, runs=background_runs)
+    def compute(filename: Path) -> tuple[sc.Variable, sc.Variable]:
+        pipeline[Filename[SampleRun]] = os.fspath(filename)
+        numerator = pipeline.compute(NormalizedQ[SampleRun, Numerator]).hist().data
+        denominator = pipeline.compute(NormalizedQ[SampleRun, Denominator]).data
+        return sc.values(numerator), sc.values(denominator)
 
-    result = pipeline.compute(BackgroundSubtractedIofQ)
-    assert result.dims == ('Q',)
-    result = pipeline.compute(BackgroundSubtractedIofQxy)
-    assert result.dims == ('Qy', 'Qx')
-
-
-def test_pipeline_IofQ_merging_events_yields_consistent_results(larmor_workflow):
-    N = 3
-    pipeline_single = larmor_workflow()
-    center = _compute_beam_center(pipeline_single)
-    pipeline_single[BeamCenter] = center
-
-    sample_runs = [loki.data.loki_tutorial_sample_run_60339()] * N
-    background_runs = [loki.data.loki_tutorial_background_run_60393()] * N
-    pipeline_triple = sans.with_sample_runs(pipeline_single, runs=sample_runs)
-    pipeline_triple = sans.with_background_runs(pipeline_triple, runs=background_runs)
-
-    iofq1 = pipeline_single.compute(BackgroundSubtractedIofQ)
-    iofq3 = pipeline_triple.compute(BackgroundSubtractedIofQ)
-    assert sc.allclose(sc.values(iofq1.data), sc.values(iofq3.data))
-    assert sc.identical(iofq1.coords['Q'], iofq3.coords['Q'])
-    assert all(sc.variances(iofq1.data) > sc.variances(iofq3.data))
-    assert sc.allclose(
-        sc.values(
-            pipeline_single.compute(NormalizedQ[SampleRun, Numerator]).hist().data
-        )
-        * N,
-        sc.values(
-            pipeline_triple.compute(NormalizedQ[SampleRun, Numerator]).hist().data
-        ),
+    (num1, den1), (num2, den2), (num_merged, den_merged) = map(
+        compute, [*copies, merged]
     )
-    assert sc.allclose(
-        sc.values(pipeline_single.compute(NormalizedQ[SampleRun, Denominator]).data)
-        * N,
-        sc.values(pipeline_triple.compute(NormalizedQ[SampleRun, Denominator]).data),
-    )
+    # Variances are not compared: uncertainties of the transmission and empty
+    # beam are shared by all runs, and treated as correlated in the merged file.
+    assert sc.allclose(num_merged, num1 + num2, rtol=sc.scalar(1e-6))
+    assert sc.allclose(den_merged, den1 + den2, rtol=sc.scalar(1e-6), equal_nan=True)
 
 
 def test_beam_center_from_center_of_mass_is_close_to_verified_result(larmor_workflow):

@@ -18,8 +18,6 @@ from .types import BackgroundSubtractedIofQ, IntensityQ, ReturnEvents, SampleRun
 from .workflow import (
     SansWorkflow,
     providers,
-    with_background_runs,
-    with_sample_runs,
 )
 
 try:
@@ -45,6 +43,4 @@ __all__ = [
     'masking',
     'normalization',
     'providers',
-    'with_background_runs',
-    'with_sample_runs',
 ]
