@@ -18649,7 +18649,6 @@ packages:
   - essreduce>=26.11.1
   - lazy-loader>=0.4
   - numpy>=1.26.4
-  - pandas>=2.1.2
   - plopp>=26.5.0
   - scippneutron>=26.10.0
   - numba>=0.63 ; extra == 'test'
