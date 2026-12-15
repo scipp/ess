@@ -35,7 +35,7 @@ dependencies = [
   "mcstastox>=0.0.11",
   "numpy>=2",
   "plopp>=26.5.0",
-  "tof>=25.12.0",
+  "tof>=26.06.0",
   "ncrystal[cif]>=4.1.0",
   "spglib>=2.0.0,!=2.7",  # https://github.com/mctools/ncrystal/issues/320
 ]

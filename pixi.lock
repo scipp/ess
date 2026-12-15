@@ -18468,7 +18468,7 @@ packages:
   - mcstastox>=0.0.11
   - numpy>=2
   - plopp>=26.5.0
-  - tof>=25.12.0
+  - tof>=26.6.0
   - ncrystal[cif]>=4.1.0
   - spglib>=2.0.0,!=2.7
   - numba>=0.63 ; extra == 'test'
@@ -18532,7 +18532,7 @@ packages:
   requires_dist:
   - dask>=2022.1.0
   - graphviz>=0.20
-  - essreduce>=26.11.1
+  - essreduce>=26.12.0
   - plopp>=26.5.0
   - pooch>=1.9.0
   - pandas>=2.1.2
@@ -18646,7 +18646,7 @@ packages:
   requires_dist:
   - dask>=2022.1.0
   - graphviz>=0.20
-  - essreduce>=26.11.1
+  - essreduce>26.12.0
   - lazy-loader>=0.4
   - numpy>=1.26.4
   - pandas>=2.1.2
