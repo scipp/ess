@@ -4,10 +4,15 @@ import pathlib
 import h5py
 import numpy as np
 import pandas as pd
+import sciline
 import scipp as sc
-from ess.reduce.nexus.types import Position
+from ess.reduce.nexus.types import DetectorBankSizes, Position, SourcePulsePattern
+from ess.reduce.uncertainty import UncertaintyBroadcastMode
+from ess.reduce.unwrap import GenericUnwrapWorkflow, WavelengthLutMode
+from ess.reduce.workflow import register_workflow
 from scippnexus import NXsample
 
+from ..reflectometry import supermirror
 from ..reflectometry.load import load_h5
 from ..reflectometry.types import (
     BeamDivergenceLimits,
@@ -16,18 +21,30 @@ from ..reflectometry.types import (
     CorrectionsToApply,
     DetectorLtotal,
     DetectorRotation,
+    DetectorSpatialResolution,
     Filename,
+    LookupTableRelativeErrorThreshold,
     NeutronSourcePosition,
+    NeXusDetectorName,
     RawDetector,
+    ReferenceRun,
     RunType,
     SampleRotation,
     SampleRotationOffset,
+    SampleRun,
     WavelengthBins,
     YIndexLimits,
     ZIndexLimits,
 )
-from .beamline import DETECTOR_BANK_SIZES
-from .corrections import add_coords_masks_and_apply_corrections
+from . import corrections
+from .corrections import (
+    RunNormalization,
+    add_coords_masks_and_apply_corrections,
+    insert_run_normalization,
+)
+from .types import BeamMonitor
+from .workflow import DETECTOR_BANK_SIZES
+from .workflow import providers as general_providers
 
 
 def parse_metadata_ascii(lines) -> dict:
@@ -319,3 +336,93 @@ providers = (
     load_sample_rotation,
     detector_ltotal_from_raw,
 )
+
+
+def mcstas_default_parameters() -> dict:
+    """Return default parameters for the McStas Estia workflow."""
+    return {
+        supermirror.MValue: sc.scalar(5, unit=sc.units.dimensionless),
+        # The reference sample in the McStas simulation has R=1 everywhere
+        supermirror.CriticalEdge: sc.scalar(float('inf'), unit='1/angstrom'),
+        supermirror.Alpha: sc.scalar(0.25 / 0.088, unit=sc.units.angstrom),
+        DetectorSpatialResolution: 0.0025 * sc.units.m,
+        DetectorBankSizes: DETECTOR_BANK_SIZES,
+        NeXusDetectorName: "multiblade_detector",
+        BeamDivergenceLimits: (
+            sc.scalar(-0.75, unit='deg'),
+            sc.scalar(0.75, unit='deg'),
+        ),
+        SampleRotationOffset[RunType]: sc.scalar(0.0, unit='deg'),
+        CorrectionsToApply: corrections.default_corrections,
+        LookupTableRelativeErrorThreshold: {
+            "multiblade_detector": 0.06,
+        },
+        UncertaintyBroadcastMode: UncertaintyBroadcastMode.drop,
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
+    }
+
+
+def EstiaMcStasWorkflow(
+    *,
+    run_norm: RunNormalization = RunNormalization.none,
+    wavelength_from: WavelengthLutMode = "file",
+    **kwargs,
+) -> sciline.Pipeline:
+    """Workflow for reduction of McStas data for the Estia instrument.
+
+    Parameters
+    ----------
+    run_norm:
+        Normalization procedure to be used. See :class:`RunNormalization`.
+    wavelength_from:
+        Mode for creating the wavelength lookup table. Possible values are
+        'analytical', 'simulation', and 'file'. See
+        https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html
+    """
+    workflow = GenericUnwrapWorkflow(
+        run_types=[SampleRun, ReferenceRun],
+        monitor_types=[BeamMonitor],
+        wavelength_from=wavelength_from,
+        **kwargs,
+    )
+    for provider in (*general_providers, *providers):
+        workflow.insert(provider)
+    insert_run_normalization(workflow, run_norm)
+    for name, param in mcstas_default_parameters().items():
+        workflow[name] = param
+    return workflow
+
+
+@register_workflow
+def EstiaMcStasUnnormalizedWorkflow() -> sciline.Pipeline:
+    """Workflow for Estia McStas data without run normalization."""
+    return EstiaMcStasWorkflow(run_norm=RunNormalization.none)
+
+
+@register_workflow
+def EstiaMcStasMonitorHistogramWorkflow() -> sciline.Pipeline:
+    """Workflow for Estia McStas data using histogrammed monitor normalization."""
+    return EstiaMcStasWorkflow(run_norm=RunNormalization.monitor_histogram)
+
+
+@register_workflow
+def EstiaMcStasMonitorIntegratedWorkflow() -> sciline.Pipeline:
+    """Workflow for Estia McStas data using integrated monitor normalization."""
+    return EstiaMcStasWorkflow(run_norm=RunNormalization.monitor_integrated)
+
+
+@register_workflow
+def EstiaMcStasProtonChargeWorkflow() -> sciline.Pipeline:
+    """Workflow for Estia McStas data using proton charge normalization."""
+    return EstiaMcStasWorkflow(run_norm=RunNormalization.proton_charge)
+
+
+__all__ = [
+    'EstiaMcStasMonitorHistogramWorkflow',
+    'EstiaMcStasMonitorIntegratedWorkflow',
+    'EstiaMcStasProtonChargeWorkflow',
+    'EstiaMcStasUnnormalizedWorkflow',
+    'EstiaMcStasWorkflow',
+    'mcstas_default_parameters',
+]
