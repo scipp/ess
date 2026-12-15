@@ -37,8 +37,7 @@ LookupTableRelativeErrorThreshold = unwrap_t.LookupTableRelativeErrorThreshold
 
 UncertaintyBroadcastMode = _UncertaintyBroadcastMode
 
-SampleRun = NewType("SampleRun", int)
-"""Sample run; a run with a sample in the beam."""
+SampleRun = reduce_t.SampleRun
 
 DarkBackgroundRun = NewType("DarkBackgroundRun", int)
 """Dark background run; a run with no sample in the beam, and the shutter closed, to
