@@ -7,6 +7,7 @@ from scippneutron import instrument_view
 from ..reflectometry import supermirror
 from . import (
     conversions,
+    diagnostics,
     maskings,
     mcstas,
     normalization,
@@ -56,6 +57,7 @@ __all__ = [
     "SampleSizeResolution",
     "WavelengthResolution",
     "conversions",
+    "diagnostics",
     "instrument_view",
     "maskings",
     "mcstas",

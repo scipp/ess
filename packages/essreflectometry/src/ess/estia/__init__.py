@@ -5,7 +5,16 @@ import importlib.metadata
 from scippneutron import instrument_view
 
 from ..reflectometry import supermirror
-from . import conversions, load, maskings, normalization, orso, resolution, workflow
+from . import (
+    conversions,
+    diagnostics,
+    load,
+    maskings,
+    normalization,
+    orso,
+    resolution,
+    workflow,
+)
 from .mcstas import (
     EstiaMcStasMonitorHistogramWorkflow,
     EstiaMcStasMonitorIntegratedWorkflow,
@@ -46,6 +55,7 @@ __all__ = [
     "SampleSizeResolution",
     "WavelengthResolution",
     "conversions",
+    "diagnostics",
     "instrument_view",
     "load",
     "maskings",
