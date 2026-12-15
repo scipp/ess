@@ -10,7 +10,7 @@ from sciline import Pipeline
 from sciline._utils import key_name
 from sciline.typing import Key
 
-from .parameter import Parameter, keep_default, parameter_mappers, parameter_registry
+from .parameter import Parameter, keep_default, parameter_registry
 
 T = TypeVar("T")
 
@@ -82,14 +82,3 @@ def get_parameters(
         for key, param in parameter_registry.items()
         if key in subgraph
     }
-
-
-def assign_parameter_values(pipeline: Pipeline, values: dict[Key, Any]) -> Pipeline:
-    """Set a value for a parameter in the pipeline."""
-    pipeline = pipeline.copy()
-    for key, value in values.items():
-        if (mapper := parameter_mappers.get(key)) is not None:
-            pipeline = mapper(pipeline, value)
-        else:
-            pipeline[key] = value
-    return pipeline

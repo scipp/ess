@@ -204,43 +204,6 @@ def test_pipeline_can_compute_IofQ_merging_events_from_multiple_runs(larmor_work
     assert result.dims == ('Qy', 'Qx')
 
 
-def test_pipeline_can_compute_IofQ_by_bank(larmor_workflow):
-    pipeline = larmor_workflow()
-    pipeline[BeamCenter] = _compute_beam_center(pipeline)
-    pipeline = sans.with_banks(pipeline, banks=['larmor_detector'])
-
-    results = sciline.compute_mapped(pipeline, BackgroundSubtractedIofQ)
-    assert results['larmor_detector'].dims == ('Q',)
-
-
-def test_pipeline_can_compute_IofQ_merging_events_from_multiple_runs_by_bank(
-    larmor_workflow,
-):
-    sample_runs = [
-        loki.data.loki_tutorial_sample_run_60250(),
-        loki.data.loki_tutorial_sample_run_60339(),
-    ]
-    background_runs = [
-        loki.data.loki_tutorial_background_run_60248(),
-        loki.data.loki_tutorial_background_run_60393(),
-    ]
-    pipeline = larmor_workflow()
-    pipeline[BeamCenter] = _compute_beam_center(pipeline)
-
-    pipeline = sans.with_sample_runs(pipeline, runs=sample_runs)
-    pipeline = sans.with_background_runs(pipeline, runs=background_runs)
-    key = BackgroundSubtractedIofQ
-    reference = pipeline.compute(key)
-
-    pipeline = sans.with_banks(
-        pipeline, banks=['larmor_detector', 'larmor_detector'], index=['bank0', 'bank1']
-    )
-    results = sciline.compute_mapped(pipeline, key)
-
-    assert_identical(sc.values(results['bank0']), sc.values(reference))
-    assert_identical(sc.values(results['bank1']), sc.values(reference))
-
-
 def test_pipeline_IofQ_merging_events_yields_consistent_results(larmor_workflow):
     N = 3
     pipeline_single = larmor_workflow()

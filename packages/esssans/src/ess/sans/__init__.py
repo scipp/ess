@@ -19,7 +19,6 @@ from .workflow import (
     SansWorkflow,
     providers,
     with_background_runs,
-    with_banks,
     with_sample_runs,
 )
 
@@ -47,6 +46,5 @@ __all__ = [
     'normalization',
     'providers',
     'with_background_runs',
-    'with_banks',
     'with_sample_runs',
 ]
