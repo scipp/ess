@@ -3,7 +3,6 @@ from .masking import apply_masks
 from .types import (
     CorrectedDetector,
     DspacingDetector,
-    PixelMasks,
     RunType,
     TofMask,
     TwoThetaMask,
@@ -13,14 +12,12 @@ from .types import (
 
 def add_masks_and_corrections(
     da: DspacingDetector[RunType],
-    pixel_masks: PixelMasks,
     tof_mask_func: TofMask,
     wavelength_mask_func: WavelengthMask,
     two_theta_mask_func: TwoThetaMask,
 ) -> CorrectedDetector[RunType]:
     masked = apply_masks(
         data=da,
-        pixel_masks=pixel_masks,
         tof_mask_func=tof_mask_func,
         wavelength_mask_func=wavelength_mask_func,
         two_theta_mask_func=two_theta_mask_func,

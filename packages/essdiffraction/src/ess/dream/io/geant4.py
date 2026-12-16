@@ -83,6 +83,12 @@ def get_calibrated_geant4_detector(
 
     Since the Geant4 detectors already have computed positions as well as logical shape,
     this just extracts the relevant event data.
+
+    Notes
+    -----
+    As opposed to the ``get_calibrated_detector()`` this supersedes,
+    this provider currently does not incorporate instrument-specific
+    pixel-masking info in the output.
     """
     return detector["events"].copy(deep=False)
 
