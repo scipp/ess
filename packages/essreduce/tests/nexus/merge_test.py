@@ -46,6 +46,7 @@ TEMPERATURE = '/entry/sample/temperature'
 TARGET = '/entry/instrument/motor/target_value'
 TEMPLATE = '/entry/template_information'
 SECOND = 10**9
+TwoRuns = Callable[..., list[Path]]
 TARGET_TIME = SECOND // 2
 """When the motor got its target, before all runs."""
 
@@ -194,6 +195,23 @@ def runs(tmp_path: Path) -> list[Path]:
             temperature=[10.0, 10.02],
         ),
     ]
+
+
+@pytest.fixture
+def two_runs(tmp_path: Path) -> TwoRuns:
+    """
+    Make runs a and b, each with a pulse of one event and a temperature reading
+    of 10 K. Run b takes the arguments of :func:`make_run` that are given.
+    """
+
+    def make(**b: Any) -> list[Path]:
+        a = {'index': 0, 'pulses': [[0]], 'temperature': [10.0]}
+        return [
+            make_run(tmp_path / 'a.nxs', **a),
+            make_run(tmp_path / 'b.nxs', **(a | {'index': 1} | b)),
+        ]
+
+    return make
 
 
 @pytest.fixture
@@ -360,14 +378,17 @@ def test_write_leaves_no_file_if_writing_fails(
     assert sorted(p.name for p in tmp_path.iterdir()) == ['a.nxs', 'b.nxs']
 
 
-def test_write_refuses_plan_with_errors(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[11.0]),
-    ]
-    with pytest.raises(MergeError, match='cannot merge'):
+def test_plan_with_errors_is_not_written_and_runs_are_not_opened(
+    two_runs: TwoRuns, tmp_path: Path
+) -> None:
+    runs = two_runs(temperature=[11.0])
+    match = f'{TEMPERATURE}: spread 1 K exceeds'
+    with pytest.raises(MergeError, match=match):
         plan_merge(runs, RULES).write(tmp_path / 'merged.nxs')
     assert not (tmp_path / 'merged.nxs').exists()
+    # Checked when opening, whether or not the workflow reads the log
+    with pytest.raises(MergeError, match=match):
+        open_merged(runs, RULES)
 
 
 def test_write_refuses_if_a_file_changed(runs: list[Path], tmp_path: Path) -> None:
@@ -439,13 +460,12 @@ def test_merged_file_merged_with_an_earlier_run_is_like_merging_all_runs(
     _assert_same_datasets(all_at_once, again)
 
 
-def test_overlapping_runs_are_an_error(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(tmp_path / 'b.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-    ]
+def test_overlapping_runs_are_an_error(two_runs: TwoRuns) -> None:
+    runs = two_runs(index=0)
     errors = plan_merge(runs, RULES).errors
     assert any('starts before the end' in error.message for error in errors)
+    with pytest.raises(MergeError, match='starts before the end'):
+        open_merged(runs, RULES)
 
 
 def _delete(path: str) -> Callable[[h5py.File], object]:
@@ -471,21 +491,27 @@ def _retarget_soft_link(f: h5py.File) -> None:
 
 
 @pytest.mark.parametrize(
-    ('change', 'path'),
+    ('change', 'paths'),
     [
-        (_delete(f'{DETECTOR}/detector_number'), f'{DETECTOR}/detector_number'),
-        (_replace_dtype, f'{DETECTOR}/detector_number'),
-        (lambda f: f['/'].attrs.create('x', 1), '/'),
-        (_replace_hard_link, f'{DETECTOR}/transformations/x'),
-        (_retarget_soft_link, f'{DETECTOR}/transformations/y'),
+        (_delete(f'{DETECTOR}/detector_number'), {f'{DETECTOR}/detector_number'}),
+        (_replace_dtype, {f'{DETECTOR}/detector_number'}),
+        (lambda f: f['/'].attrs.create('x', 1), {'/'}),
+        (_replace_hard_link, {f'{TARGET}/value', f'{DETECTOR}/transformations/x'}),
+        (_retarget_soft_link, {f'{DETECTOR}/transformations/y'}),
     ],
     ids=['missing', 'dtype', 'root attribute', 'hard link', 'soft link'],
 )
 def test_layout_difference_is_an_error(
-    runs: list[Path], change: Callable[[h5py.File], object], path: str
+    runs: list[Path], change: Callable[[h5py.File], object], paths: set[str]
 ) -> None:
     modify(runs[0], change)
-    assert path in _error_paths(runs)
+    # Of an object with several paths, under the path read first
+    assert _error_paths(runs) & paths
+    # Root attributes raise when opening, the others when read
+    with pytest.raises(MergeError) as error:
+        with open_merged(runs, RULES) as merged:
+            _content(merged)
+    assert {issue.path for issue in error.value.errors} <= paths
 
 
 def test_run_without_template_information_is_an_error(runs: list[Path]) -> None:
@@ -500,13 +526,8 @@ def test_run_without_template_information_is_an_error(runs: list[Path]) -> None:
         open_merged(runs, RULES)
 
 
-def test_different_templates_are_an_error_unless_ignored(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], template='x'
-        ),
-    ]
+def test_different_templates_are_an_error_unless_ignored(two_runs: TwoRuns) -> None:
+    runs = two_runs(template='x')
     assert _error_paths(runs) == {f'{TEMPLATE}/commit_sha'}
     # Checked when opening, whether or not the workflow reads the template
     with pytest.raises(MergeError, match=f'{TEMPLATE}/commit_sha: values differ'):
@@ -682,13 +703,8 @@ def test_merge_error_is_not_caught_by_a_provider_that_falls_back_to_a_default(
 
 
 @pytest.fixture
-def different_titles(tmp_path: Path) -> list[Path]:
-    return [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], title='x'
-        ),
-    ]
+def different_titles(two_runs: TwoRuns) -> list[Path]:
+    return two_runs(title='x')
 
 
 def test_difference_raises_when_read_and_again_when_closed(
@@ -751,34 +767,6 @@ def test_difference_that_is_not_read_is_not_reported(
     assert merged.errors == ()
 
 
-@pytest.mark.parametrize(
-    ('change', 'paths'),
-    [
-        (_delete(f'{DETECTOR}/detector_number'), {f'{DETECTOR}/detector_number'}),
-        (_replace_dtype, {f'{DETECTOR}/detector_number'}),
-        (_replace_hard_link, {f'{TARGET}/value', f'{DETECTOR}/transformations/x'}),
-        (_retarget_soft_link, {f'{DETECTOR}/transformations/y'}),
-    ],
-    ids=['missing', 'dtype', 'hard link', 'soft link'],
-)
-def test_layout_difference_raises_when_read(
-    runs: list[Path], change: Callable[[h5py.File], object], paths: set[str]
-) -> None:
-    modify(runs[0], change)
-    merged = open_merged(runs, RULES)
-    with pytest.raises(MergeError) as error:
-        _content(merged)
-    assert {issue.path for issue in error.value.errors} <= paths
-    with pytest.raises(MergeError):
-        merged.close()
-
-
-def test_opening_runs_with_different_root_attributes_raises(runs: list[Path]) -> None:
-    modify(runs[0], lambda f: f['/'].attrs.create('x', 1))
-    with pytest.raises(MergeError, match="/: attribute 'x' differs"):
-        open_merged(runs, RULES)
-
-
 def test_padding_raises_when_the_log_is_read(runs: list[Path]) -> None:
     modify(runs[0], _pad_series(0, 1))
     merged = open_merged(runs, MergeRules())
@@ -786,33 +774,6 @@ def test_padding_raises_when_the_log_is_read(runs: list[Path]) -> None:
         merged[f'{TEMPERATURE}/value']
     with pytest.raises(MergeError, match='time 0'):
         merged.close()
-
-
-def test_rule_is_checked_when_opening_even_if_its_log_is_not_read(
-    tmp_path: Path,
-) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[11.0]),
-    ]
-    with pytest.raises(MergeError, match=f'{TEMPERATURE}: spread 1 K exceeds'):
-        open_merged(runs, RULES)
-
-
-def test_opening_warns_about_rule_that_matches_no_log(runs: list[Path]) -> None:
-    rules = MergeRules(rules=(Rule(paths=('/nothing',), error=sc.scalar(0.0)),))
-    with open_merged(runs, rules) as merged:
-        pass
-    assert merged.issues == (Issue('warning', '/nothing', 'rule matches no NXlog'),)
-
-
-def test_opening_overlapping_runs_raises(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(tmp_path / 'b.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-    ]
-    with pytest.raises(MergeError, match='starts before the end'):
-        open_merged(runs, RULES)
 
 
 def test_concurrent_reads_give_the_same_arrays(runs: list[Path]) -> None:
@@ -877,6 +838,13 @@ def test_merged_runs_list_the_runs(runs: list[Path]) -> None:
         assert '/entry/merged_runs' in merged
         assert merged['/entry/merged_runs/run_1/file_name'].asstr()[()] == 'b.nxs'
         assert merged['/entry/end_time'].asstr()[()] == '2026-10-26T01:00:19.000Z'
+
+
+def test_root_attributes_of_merged_runs_are_read_only(runs: list[Path]) -> None:
+    with open_merged(runs, RULES) as merged:
+        with pytest.raises(TypeError):
+            merged.attrs['x'] = 1
+        assert 'x' not in merged.attrs
 
 
 def test_listing_of_a_group_is_not_changed_by_the_caller(runs: list[Path]) -> None:
@@ -1035,32 +1003,18 @@ def test_hard_linked_dataset_may_differ_only_if_all_its_paths_are_ignored(
 
 
 def test_differing_fixed_size_dataset_is_an_error_unless_ignored(
-    tmp_path: Path,
+    two_runs: TwoRuns,
 ) -> None:
     # Of the same template: values written for each run are compared all the same
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs',
-            index=1,
-            pulses=[[0]],
-            temperature=[10.0],
-            title='heavy water',
-        ),
-    ]
+    runs = two_runs(title='heavy water')
     (error,) = plan_merge(runs, RULES).errors
     assert error.path == '/entry/title'
     rules = MergeRules(rules=RULES.rules, ignore=('/entry/title',))
     assert plan_merge(runs, rules).issues == ()
 
 
-def test_differing_shape_of_fixed_size_dataset_is_an_error(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], pixels=5
-        ),
-    ]
+def test_differing_shape_of_fixed_size_dataset_is_an_error(two_runs: TwoRuns) -> None:
+    runs = two_runs(pixels=5)
     (error,) = plan_merge(runs, RULES).errors
     assert error.path == f'{DETECTOR}/detector_number'
 
@@ -1088,11 +1042,14 @@ def test_per_run_field_may_differ_in_shape(runs: list[Path]) -> None:
     assert plan_merge(runs, RULES).issues == ()
 
 
-def test_padding_rows_with_time_zero_are_an_error(runs: list[Path]) -> None:
+def test_padding_rows_with_time_zero_are_an_error_unless_stripped(
+    runs: list[Path],
+) -> None:
     modify(runs[0], _pad_series(0, 1))
     (error,) = plan_merge(runs, RULES).errors
     assert error.path == TEMPERATURE
     assert 'time 0' in error.message
+    assert plan_merge(runs, STRIP).errors == ()
 
 
 STRIP = MergeRules(rules=RULES.rules, strip_padding=True)
@@ -1165,12 +1122,6 @@ def test_series_fields_of_different_length_are_an_error(
     (error,) = plan_merge(runs, rules).errors
     assert error.path == TEMPERATURE
     assert 'value in a.nxs has 1 rows, but time has 2' in error.message
-
-
-def test_padding_is_an_error_unless_stripped(runs: list[Path]) -> None:
-    modify(runs[0], _pad_series(0, 1))
-    assert _error_paths(runs, RULES) == {TEMPERATURE}
-    assert _error_paths(runs, STRIP) == set()
 
 
 def test_cue_index_of_padding_row_points_to_last_row_that_is_not(
@@ -1351,22 +1302,14 @@ def test_spread_within_a_single_run_counts(tmp_path: Path) -> None:
     assert (issue.severity, issue.path) == ('warning', TEMPERATURE)
 
 
-def test_zero_tolerance_requires_identical_values(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], target=1.6
-        ),
-    ]
+def test_zero_tolerance_requires_identical_values(two_runs: TwoRuns) -> None:
+    runs = two_runs(target=1.6)
     (issue,) = plan_merge(runs, RULES).issues
     assert (issue.severity, issue.path) == ('error', TARGET)
 
 
-def test_nan_in_checked_log_is_an_error(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[np.nan]),
-    ]
+def test_nan_in_checked_log_is_an_error(two_runs: TwoRuns) -> None:
+    runs = two_runs(temperature=[np.nan])
     (issue,) = plan_merge(runs, RULES).issues
     assert (issue.severity, issue.path) == ('error', TEMPERATURE)
     assert 'NaN' in issue.message
@@ -1408,8 +1351,11 @@ def test_changing_log_without_rule_is_reported(runs: list[Path]) -> None:
 
 def test_rule_that_matches_no_log_is_a_warning(runs: list[Path]) -> None:
     rules = MergeRules(rules=(*RULES.rules, Rule(paths=('/x',), error=sc.scalar(0.0))))
-    (issue,) = plan_merge(runs, rules).issues
-    assert (issue.severity, issue.path) == ('warning', '/x')
+    expected = (Issue('warning', '/x', 'rule matches no NXlog'),)
+    assert plan_merge(runs, rules).issues == expected
+    with open_merged(runs, rules) as merged:
+        pass
+    assert merged.issues == expected
 
 
 def test_rules_from_toml(tmp_path: Path) -> None:
