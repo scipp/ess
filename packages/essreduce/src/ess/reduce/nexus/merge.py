@@ -123,6 +123,8 @@ _LOG_SERIES = {
 """
 The time fields of the series in an NXlog, mapped to the fields with a row per time.
 """
+_SERIES_TIMES = {name: time for time, names in _LOG_SERIES.items() for name in names}
+"""The fields of the series in an NXlog, mapped to the time field of their series."""
 _INDEX_FIELDS = {
     ('NXevent_data', 'event_index'): 'event_time_offset',
     ('NXevent_data', 'cue_index'): 'event_time_offset',
@@ -954,18 +956,23 @@ def _check_stream(runs: list[_Run], path: str) -> Iterator[Issue]:
     nx_class = _parent_class(runs[0], path)
     if nx_class == 'NXlog' and name not in _LOG_STREAMS:
         yield Issue('error', path, 'unknown field of an NXlog')
-    elif (indexed := _INDEX_FIELDS.get((nx_class, name))) is not None:
+        return
+    if (needed := _INDEX_FIELDS.get((nx_class, name))) is not None:
         # Its offsets are the lengths of the field it indexes into.
-        for run in runs:
-            if not _is_extendable(_resolve(run, _join(parent, indexed))):
-                yield Issue(
-                    'error',
-                    path,
-                    f'indexes into {indexed}, which is missing or not extendable '
-                    f'in {run.path.name}',
-                )
+        relation = 'indexes into'
+    elif nx_class == 'NXlog' and (needed := _SERIES_TIMES.get(name)) is not None:
+        # Its rows to keep are those of the time field of its series.
+        relation = 'has a row per row of'
     elif name in _INDEX_NAMES and any(_length(run, path) for run in runs):
         yield Issue('error', path, f'cannot offset {name} in a {nx_class}')
+    for run in runs if needed is not None else ():
+        if not _is_extendable(_resolve(run, _join(parent, needed))):
+            yield Issue(
+                'error',
+                path,
+                f'{relation} {needed}, which is missing or not extendable '
+                f'in {run.path.name}',
+            )
 
 
 def _check_pulses(runs: list[_Run]) -> Iterator[Issue]:

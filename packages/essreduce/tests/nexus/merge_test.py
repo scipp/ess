@@ -1288,6 +1288,22 @@ def test_log_field_missing_in_a_later_run_is_an_error(runs: list[Path]) -> None:
         open_merged(runs, RULES)
 
 
+def test_log_field_without_the_time_field_of_its_series_is_an_error(
+    runs: list[Path],
+) -> None:
+    for run in runs:
+        modify(run, _delete(f'{TEMPERATURE}/time'))
+        modify(run, _delete(f'{TEMPERATURE}/cue_index'))  # which would index time
+    assert _error_paths(runs) == {f'{TEMPERATURE}/value'}
+    merged = open_merged(runs, RULES)
+    with pytest.raises(
+        MergeError, match=f'{TEMPERATURE}/value: has a row per row of time'
+    ):
+        merged[f'{TEMPERATURE}/value']
+    with pytest.raises(MergeError):
+        merged.close()
+
+
 def test_unknown_field_of_log_is_an_error(runs: list[Path]) -> None:
     for run in runs:
         modify(run, lambda f: _stream(f[TEMPERATURE], 'flux', [1], 'int64'))
