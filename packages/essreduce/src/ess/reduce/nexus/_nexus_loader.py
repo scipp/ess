@@ -15,6 +15,7 @@ import scipp as sc
 import scippnexus as snx
 
 from ..logging import get_logger
+from .merge import MergedRuns
 from .types import (
     Beamline,
     FilePath,
@@ -167,7 +168,7 @@ def compute_component_position(dg: sc.DataGroup) -> sc.DataGroup:
 
 
 def open_nexus_file(
-    file_path: FilePath | NeXusFile | NeXusGroup,
+    file_path: FilePath | NeXusFile | NeXusGroup | MergedRuns | h5py.File,
     definitions: Mapping | None | NoNewDefinitionsType = NoNewDefinitions,
     *,
     locking: bool | str | None | NoLockingIfNeededType = NoLockingIfNeeded,
@@ -177,9 +178,10 @@ def open_nexus_file(
     Parameters
     ----------
     file_path:
-        Path of the file to open, an open HDF5 file, or a NeXus file or group
-        handle. An open HDF5 file, such as the merged runs of
-        :meth:`ess.reduce.nexus.merge.MergePlan.open`, stays open.
+        Path of the file to open, an open HDF5 file, a NeXus file or group
+        handle, or the runs of :func:`ess.reduce.nexus.merge.open_merged`. An open
+        HDF5 file, such as the merged runs of
+        :meth:`ess.reduce.nexus.merge.MergePlan.open`, stays open, as do the runs.
     definitions:
         If set, application definitions to use for the file.
         If ``file_path`` is a NeXus file or group, this must be unset or match
@@ -203,6 +205,10 @@ def open_nexus_file(
             file_path,
             **({} if definitions is NoNewDefinitions else {'definitions': definitions}),
         )
+    if isinstance(file_path, MergedRuns):
+        if definitions is NoNewDefinitions:
+            definitions = snx.base_definitions()
+        return nullcontext(snx.Group(file_path, definitions=definitions))
     if isinstance(file_path, getattr(NeXusGroup, '__supertype__', type(None))):
         if (
             definitions is not NoNewDefinitions
