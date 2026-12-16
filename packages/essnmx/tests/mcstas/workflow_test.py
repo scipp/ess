@@ -2,7 +2,6 @@
 # Copyright (c) 2023 Scipp contributors (https://github.com/scipp)
 import pathlib
 
-import pandas as pd
 import pytest
 import sciline as sl
 import scipp as sc
@@ -34,14 +33,13 @@ def mcstas_workflow(mcstas_file_path: pathlib.Path) -> sl.Pipeline:
 
 
 @pytest.fixture
-def multi_bank_mcstas_workflow(mcstas_workflow: sl.Pipeline) -> sl.Pipeline:
-    pl = mcstas_workflow.copy()
-    pl[NMXReducedDataGroup] = (
-        pl[NMXReducedDataGroup]
-        .map(pd.DataFrame({DetectorIndex: range(3)}).rename_axis('panel'))
-        .reduce(index='panel', func=merge_panels)
-    )
-    return pl
+def multi_bank_reduced_data(mcstas_workflow: sl.Pipeline) -> NMXReducedDataGroup:
+    panels = []
+    for detector_index in range(3):
+        panel_wf = mcstas_workflow.copy()
+        panel_wf[DetectorIndex] = detector_index
+        panels.append(panel_wf.compute(NMXReducedDataGroup))
+    return merge_panels(*panels)
 
 
 def test_pipeline_builder(
@@ -58,13 +56,15 @@ def test_pipeline_mcstas_loader(mcstas_workflow: sl.Pipeline) -> None:
     assert nmx_data.sizes['id'] == 1280 * 1280
 
 
-def test_pipeline_mcstas_reduction(multi_bank_mcstas_workflow: sl.Pipeline) -> None:
+def test_pipeline_mcstas_reduction(
+    multi_bank_reduced_data: NMXReducedDataGroup,
+) -> None:
     """Test if the loader graph is complete."""
     from scipp.testing import assert_allclose, assert_identical
 
     from ess.nmx.mcstas import default_parameters
 
-    nmx_reduced_data = multi_bank_mcstas_workflow.compute(NMXReducedDataGroup)
+    nmx_reduced_data = multi_bank_reduced_data
     assert nmx_reduced_data.shape == (3, (1280, 1280)[0] * (1280, 1280)[1], 50)
     # Panel, Pixels, Time bins
     assert isinstance(nmx_reduced_data, sc.DataGroup)
