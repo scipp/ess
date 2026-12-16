@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 import os
 import pickle
+import shutil
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -40,6 +41,7 @@ EVENTS = f'{DETECTOR}/data'
 MONITOR = '/entry/instrument/monitor/data'
 TEMPERATURE = '/entry/sample/temperature'
 TARGET = '/entry/instrument/motor/target_value'
+TEMPLATE = '/entry/template_information'
 SECOND = 10**9
 TARGET_TIME = SECOND // 2
 """When the motor got its target, before all runs."""
@@ -91,6 +93,11 @@ def _log(
     return log
 
 
+def _add_template(entry: h5py.Group, commit: str = '346c70e7') -> None:
+    """The template information of the file writer, which merging requires."""
+    _group(entry, 'template_information', 'NXcollection')['commit_sha'] = commit
+
+
 def make_run(
     path: Path,
     *,
@@ -101,6 +108,7 @@ def make_run(
     pixels: int = 4,
     title: str = 'water',
     temperature_unit: str = 'K',
+    template: str = '346c70e7',
 ) -> Path:
     """
     A NeXus file of run ``index``, with one event per pixel id in ``pulses``, and
@@ -119,6 +127,7 @@ def make_run(
         entry['end_time'] = f'2026-10-26T01:00:{t0 + 8:02}.000Z'
         entry['entry_identifier'] = str(100 + index)
         entry['title'] = title
+        _add_template(entry, template)
         instrument = _group(entry, 'instrument', 'NXinstrument')
         detector = _group(instrument, 'detector', 'NXdetector')
         detector['detector_number'] = np.arange(pixels, dtype='int32')
@@ -463,18 +472,65 @@ def _retarget_soft_link(f: h5py.File) -> None:
     [
         (_delete(f'{DETECTOR}/detector_number'), f'{DETECTOR}/detector_number'),
         (_replace_dtype, f'{DETECTOR}/detector_number'),
-        (lambda f: f[TEMPERATURE].attrs.create('x', 1), TEMPERATURE),
         (lambda f: f['/'].attrs.create('x', 1), '/'),
         (_replace_hard_link, f'{TARGET}/value'),
         (_retarget_soft_link, f'{DETECTOR}/transformations/y'),
     ],
-    ids=['missing', 'dtype', 'attribute', 'root attribute', 'hard link', 'soft link'],
+    ids=['missing', 'dtype', 'root attribute', 'hard link', 'soft link'],
 )
 def test_layout_difference_is_an_error(
     runs: list[Path], change: Callable[[h5py.File], object], path: str
 ) -> None:
     modify(runs[0], change)
     assert path in _error_paths(runs)
+
+
+def test_run_without_template_information_is_an_error(runs: list[Path]) -> None:
+    modify(runs[0], _delete(TEMPLATE))
+    errors = plan_merge(runs, RULES).errors
+    assert [e.message for e in errors if e.path == 'b.nxs'] == [
+        f'has no {TEMPLATE}, which the merge needs: it compares the attributes of '
+        'the first run only, trusting that runs with the same template have the '
+        'same attributes'
+    ]
+    with pytest.raises(MergeError, match=f'b.nxs: has no {TEMPLATE}'):
+        open_merged(runs, RULES)
+
+
+def test_different_templates_are_an_error_unless_ignored(tmp_path: Path) -> None:
+    runs = [
+        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
+        make_run(
+            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], template='x'
+        ),
+    ]
+    assert _error_paths(runs) == {f'{TEMPLATE}/commit_sha'}
+    # Checked when opening, whether or not the workflow reads the template
+    with pytest.raises(MergeError, match=f'{TEMPLATE}/commit_sha: values differ'):
+        open_merged(runs, RULES)
+    rules = MergeRules(rules=RULES.rules, ignore=(TEMPLATE,))
+    assert plan_merge(runs, rules).issues == ()
+    with open_merged(runs, rules) as merged:
+        pass
+    assert merged.issues == ()
+
+
+def test_attributes_of_later_runs_are_trusted_to_be_those_of_the_first(
+    runs: list[Path], tmp_path: Path
+) -> None:
+    # Run b (runs[0]) has the template of run a, so its attributes are not read.
+    modify(runs[0], lambda f: f[TEMPERATURE].attrs.create('x', 1))
+    modify(runs[0], lambda f: f[f'{TEMPERATURE}/value'].attrs.create('units', 'mK'))
+    plan = plan_merge(runs, RULES)
+    assert plan.issues == ()
+    with (
+        h5py.File(plan.write(tmp_path / 'merged.nxs')) as written,
+        open_merged(runs, RULES) as merged,
+    ):
+        _assert_same_content(written, merged)
+        assert 'x' not in merged[TEMPERATURE].attrs
+        assert merged[f'{TEMPERATURE}/value'].attrs['units'] == 'K'
+    assert merged.issues == ()
 
 
 def _content(group: Any, prefix: str = '') -> dict[str, object]:
@@ -565,9 +621,19 @@ def test_merged_runs_load_like_written_file(merged: Path, runs: list[Path]) -> N
             )
 
 
+@pytest.fixture(scope='module')
+def loki_run(
+    loki_tutorial_sample_run_60250: Path, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """A copy of a LoKI run, with the template information that merging requires."""
+    path = tmp_path_factory.mktemp('loki') / loki_tutorial_sample_run_60250.name
+    shutil.copyfile(loki_tutorial_sample_run_60250, path)
+    return modify(path, lambda f: _add_template(f['entry']))
+
+
 @pytest.mark.parametrize('preopen', [True, False])
 def test_workflow_loads_merged_runs_like_the_file(
-    loki_tutorial_sample_run_60250: Path, preopen: bool
+    loki_run: Path, preopen: bool
 ) -> None:
     def load(filename: Path | MergedRuns) -> sc.DataGroup:
         wf = GenericNeXusWorkflow(
@@ -582,8 +648,8 @@ def test_workflow_loads_merged_runs_like_the_file(
             monitor=wf.compute(RawMonitor[SampleRun, IncidentMonitor]),
         )
 
-    with open_merged([loki_tutorial_sample_run_60250], MergeRules()) as merged:
-        assert sc.identical(load(merged), load(loki_tutorial_sample_run_60250))
+    with open_merged([loki_run], MergeRules()) as merged:
+        assert sc.identical(load(merged), load(loki_run))
 
 
 def test_merge_error_is_not_caught_as_a_missing_or_invalid_value() -> None:
@@ -624,12 +690,10 @@ def test_difference_that_is_not_read_is_not_reported(tmp_path: Path) -> None:
     [
         (_delete(f'{DETECTOR}/detector_number'), {f'{DETECTOR}/detector_number'}),
         (_replace_dtype, {f'{DETECTOR}/detector_number'}),
-        (lambda f: f[MONITOR].attrs.create('x', 1), {MONITOR}),
-        (lambda f: f['/'].attrs.create('x', 1), {'/'}),
         (_replace_hard_link, {f'{TARGET}/value', f'{DETECTOR}/transformations/x'}),
         (_retarget_soft_link, {f'{DETECTOR}/transformations/y'}),
     ],
-    ids=['missing', 'dtype', 'attribute', 'root attribute', 'hard link', 'soft link'],
+    ids=['missing', 'dtype', 'hard link', 'soft link'],
 )
 def test_layout_difference_raises_when_read(
     runs: list[Path], change: Callable[[h5py.File], object], paths: set[str]
@@ -641,6 +705,12 @@ def test_layout_difference_raises_when_read(
     assert {issue.path for issue in error.value.errors} <= paths
     with pytest.raises(MergeError):
         merged.close()
+
+
+def test_opening_runs_with_different_root_attributes_raises(runs: list[Path]) -> None:
+    modify(runs[0], lambda f: f['/'].attrs.create('x', 1))
+    with pytest.raises(MergeError, match="/: attribute 'x' differs"):
+        open_merged(runs, RULES)
 
 
 def test_padding_raises_when_the_log_is_read(runs: list[Path]) -> None:
@@ -746,6 +816,7 @@ def test_merged_runs_list_the_runs(runs: list[Path]) -> None:
 def test_differing_fixed_size_dataset_is_an_error_unless_ignored(
     tmp_path: Path,
 ) -> None:
+    # Of the same template: values written for each run are compared all the same
     runs = [
         make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
         make_run(
@@ -1087,20 +1158,6 @@ def test_tolerance_is_converted_to_unit_of_log(tmp_path: Path) -> None:
     ]
     (issue,) = plan_merge(runs, RULES).issues  # 200 mK, warn at 0.1 K
     assert (issue.severity, issue.path) == ('warning', TEMPERATURE)
-
-
-def test_unit_change_between_runs_is_an_error(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs',
-            index=1,
-            pulses=[[0]],
-            temperature=[10_000.0],
-            temperature_unit='mK',
-        ),
-    ]
-    assert TEMPERATURE in _error_paths(runs)
 
 
 def test_changing_log_without_rule_is_reported(runs: list[Path]) -> None:

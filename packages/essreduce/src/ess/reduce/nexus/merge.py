@@ -8,8 +8,10 @@ A merged file can be merged again, with more runs or with other merged files.
 A dataset whose first dimension is unlimited holds data streamed during the run,
 such as the fields of NXlog and NXevent_data groups, and of the NXdata groups of
 monitors in histogram mode, with a histogram per row. The merge concatenates it
-along that dimension, in the order of the runs' start times. Every other dataset
-and attribute must be identical in all runs, except
+along that dimension, in the order of the runs' start times. All runs must have
+the same groups, datasets, and links, of the same kind, link target, dtype, and
+shape, apart from the length of the streamed datasets. Every other dataset must
+have identical values in all runs, except
 
 - the per-run fields of NXentry (``start_time``, ``end_time``, ...), whose values
   for each run are kept in ``<entry>/merged_runs``, which lists the runs of a
@@ -17,6 +19,17 @@ and attribute must be identical in all runs, except
 - ``minimum_value``, ``maximum_value``, and ``average_value`` of an NXlog, which
   are recomputed from the merged values;
 - the paths that :attr:`MergeRules.ignore` matches.
+
+Of the attributes, only those of the root group are compared, apart from
+``file_name`` and ``file_time``. The others are read from the first run only,
+which saves reading those of thousands of objects in each run. The merge relies
+on ``<entry>/template_information`` instead, which the file writer takes from the
+template of the instrument. Every run must have it, and its datasets, as well
+as those of ``<entry>/ess_nexus_build_info``, must be identical in all runs,
+like other datasets. Runs written from the same template have the same
+attributes, such as ``units``, ``NX_class``, and ``depends_on``. The values that
+differ under the same template, such as the sample name or positions of motors,
+are written per run as datasets, which are compared.
 
 The file writer allocates more rows than it fills and leaves the rest with
 time 0. Those rows are an error, unless :attr:`MergeRules.strip_padding` is set,
@@ -54,9 +67,10 @@ The workflow reads the data from the files of the runs:
     for issue in runs.issues:
         print(issue)
 
-:func:`open_merged` checks the order of the runs and the NXlogs that the rules
-match. Everything else is checked when the workflow first reads it, with the
-checks of :func:`plan_merge`, so what the workflow does not read is not checked.
+:func:`open_merged` checks the order of the runs, their template information
+and root attributes, and the NXlogs that the rules match. Everything else is
+checked when the workflow first reads it, with the checks of :func:`plan_merge`,
+so what the workflow does not read is not checked.
 A failed check raises :class:`MergeError` in the workflow, and again when the
 runs are closed, in case the workflow caught it.
 """
@@ -91,6 +105,10 @@ _PER_RUN_ENTRY_FIELDS = (
     'scripts',
 )
 _PER_RUN_ROOT_ATTRS = ('file_name', 'file_time')
+_TEMPLATE = 'template_information'
+"""The group of NXentry that identifies the template of the file writer."""
+_BUILD_INFO = 'ess_nexus_build_info'
+"""The group of NXentry that describes the build of the template, if present."""
 _MERGED_RUNS = 'merged_runs'
 _LOG_SUMMARIES = {
     'minimum_value': np.min,
@@ -183,9 +201,13 @@ class MergeRules:
     """
     ignore: tuple[str, ...] = ()
     """
-    Glob patterns on absolute paths of groups and datasets whose values,
-    attributes, and contents may differ between runs. The merged file has those
-    of the first run. Extendable datasets in them are appended all the same.
+    Glob patterns on absolute paths of groups and datasets whose values and
+    contents may differ between runs. The merged file has those of the first run.
+    Extendable datasets in them are appended all the same.
+
+    A pattern that matches ``<entry>/template_information`` lets runs of
+    different templates merge. Their attributes are not compared, so a change
+    of only an attribute, such as ``units``, passes unnoticed.
     """
 
     strip_padding: bool = False
@@ -405,7 +427,8 @@ def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
     """
     Check whether the runs in ``files`` can be merged.
 
-    Reads metadata, NXlogs, and pulse times only, not events.
+    Reads the layout, values of datasets that are not streamed, NXlogs, and
+    pulse times, but not events, nor the attributes of runs after the first.
 
     Parameters
     ----------
@@ -425,7 +448,7 @@ def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
             _read_layout(run)
         rows: dict[tuple[str, str], list[_Rows]] = {}
         issues = [
-            *_check_order(runs),
+            *_check_runs(runs, rules),
             *_check_layout(runs, rules),
             *_check_streams(runs),
             *_check_pulses(runs),
@@ -467,10 +490,10 @@ def open_merged(files: Sequence[Path | str], rules: MergeRules) -> MergedRuns:
     """
     Open the runs in ``files`` as one merged run, without copying their data.
 
-    Checks the order of the runs and the NXlogs that ``rules`` match, as these
-    rules hold whether or not a workflow reads those logs. Everything else is
-    checked with the checks of :func:`plan_merge` when it is first read, so only
-    what is read is checked.
+    Checks the order of the runs, their template information and root
+    attributes, and the NXlogs that ``rules`` match, as these hold whether or not
+    a workflow reads them. Everything else is checked with the checks of
+    :func:`plan_merge` when it is first read, so only what is read is checked.
 
     Parameters
     ----------
@@ -489,7 +512,9 @@ def open_merged(files: Sequence[Path | str], rules: MergeRules) -> MergedRuns:
     Raises
     ------
     MergeError
-        If the runs overlap in time, or a log that a rule matches violates it.
+        If the runs overlap in time, a run has no template information, the
+        template information or root attributes differ, or a log that a rule
+        matches violates it.
     """
     with ExitStack() as stack:
         runs = _open_runs(files, stack)
@@ -531,15 +556,13 @@ def _entry_time(file: h5py.File, name: str) -> datetime:
 
 @dataclass(frozen=True, eq=False)
 class _Object:
-    """A group, dataset, or named datatype of a file, as the checks see it."""
+    """
+    A group, dataset, or named datatype of a file, as the checks see it: without
+    attributes, as only those of the first run are used.
+    """
 
     canonical: str
     """The first path of the object that was read; the others are hard links to it."""
-    attrs: dict[str, Any]
-
-    @property
-    def nx_class(self) -> str | None:
-        return _decode(self.attrs.get('NX_class'))
 
 
 @dataclass(frozen=True, eq=False)
@@ -573,6 +596,8 @@ class _Run:
     """
     objects: dict[int, _Object] = field(default_factory=dict)
     """Records by address in the file, which hard links share."""
+    classes: dict[str, str | None] = field(default_factory=dict)
+    """NX_class of groups by path, read on first use."""
 
 
 def _read_layout(run: _Run) -> None:
@@ -662,55 +687,18 @@ def _read_link(
 
 
 def _read_object(oid: h5py.h5o.ObjectID, path: str) -> _Object:
-    attrs = _read_attrs(oid)
     if isinstance(oid, h5py.h5d.DatasetID):
         space = oid.get_space()
         maxshape = space.get_simple_extent_dims(True)
         return _Dataset(
             canonical=path,
-            attrs=attrs,
             type=oid.get_type().encode(),
             shape=space.get_simple_extent_dims(),
             extendable=bool(maxshape) and maxshape[0] == h5py.h5s.UNLIMITED,
         )
     if isinstance(oid, h5py.h5g.GroupID):
-        return _Group(canonical=path, attrs=attrs)
-    return _Object(canonical=path, attrs=attrs)
-
-
-def _read_attrs(oid: h5py.h5o.ObjectID) -> dict[str, Any]:
-    """
-    The attributes of an object, with the values that ``obj.attrs`` gives.
-
-    Reads with the low-level API of h5py, which costs about half as much per
-    attribute, and the checks read every attribute of every file.
-    """
-    attrs = {}
-    for index in range(h5py.h5a.get_num_attrs(oid)):
-        attr = h5py.h5a.open(oid, index=index)
-        attrs[attr.name.decode()] = _attr_value(attr)
-    return attrs
-
-
-def _attr_value(attr: h5py.h5a.AttrID) -> Any:
-    """The value of an attribute, read as by ``h5py.AttributeManager``."""
-    dtype, shape = attr.dtype, attr.shape
-    if shape is None:
-        return h5py.Empty(dtype)
-    mtype = h5py.h5t.py_create(dtype)
-    if dtype.subdtype is not None:  # numpy has no array dtype at the top level
-        dtype, subshape = dtype.subdtype
-        shape += subshape
-    value = np.zeros(shape, dtype=dtype)
-    attr.read(value, mtype=mtype)
-    string = h5py.check_string_dtype(dtype)
-    if string is not None and string.length is None:
-        if value.ndim == 0:
-            return value[()].decode('utf-8', 'surrogateescape')
-        value = np.array(
-            [b.decode('utf-8', 'surrogateescape') for b in value.flat], dtype=dtype
-        ).reshape(value.shape)
-    return value[()] if value.ndim == 0 else value
+        return _Group(canonical=path)
+    return _Object(canonical=path)
 
 
 def _resolve(run: _Run, path: str) -> _Object | None:
@@ -728,12 +716,18 @@ def _read(file: h5py.File, path: str) -> Any:
     return h5py.Dataset(h5py.h5d.open(file.id, path.encode()))[()]
 
 
-def _nx_class(node: _Node | None) -> str | None:
-    return node.nx_class if isinstance(node, _Object) else None
+def _nx_class(run: _Run, path: str) -> str | None:
+    """The NX_class of the group at ``path`` in ``run``, None if there is no group."""
+    if path not in run.classes:
+        group = _open_group(run, path)
+        run.classes[path] = (
+            None if group is None else _decode(h5py.Group(group).attrs.get('NX_class'))
+        )
+    return run.classes[path]
 
 
 def _parent_class(run: _Run, path: str) -> str | None:
-    return _nx_class(_resolve(run, _parent(path)))
+    return _nx_class(run, _parent(path))
 
 
 def _parent(path: str) -> str:
@@ -756,6 +750,15 @@ def _length(run: _Run, path: str) -> int:
     return _resolve(run, path).shape[0]
 
 
+def _groups(run: _Run, *classes: str) -> list[str]:
+    """The paths in the layout of ``run`` of the groups of the NeXus ``classes``."""
+    return [
+        path
+        for path, node in run.layout.items()
+        if isinstance(node, _Group) and _nx_class(run, path) in classes
+    ]
+
+
 def _streams(layout: dict[str, _Node]) -> dict[_Dataset, list[str]]:
     """The extendable datasets of a layout, each with all its paths."""
     streams: dict[_Dataset, list[str]] = {}
@@ -765,28 +768,48 @@ def _streams(layout: dict[str, _Node]) -> dict[_Dataset, list[str]]:
     return streams
 
 
-def _check_order(runs: list[_Run]) -> Iterator[Issue]:
+def _check_runs(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
+    """
+    The checks of the runs as a whole: their order, their template information,
+    and their root attributes, the only attributes compared between runs.
+
+    The values in the template information are compared like those of other
+    datasets, by the callers.
+    """
     for a, b in pairwise(runs):
         if _entry_time(a.file, 'end_time') > _entry_time(b.file, 'start_time'):
             yield Issue('error', b.path.name, f'starts before the end of {a.path.name}')
+    template = _join(_entry(runs[0].file).name, _TEMPLATE)
+    for run in runs:
+        if template not in run.file:
+            yield Issue(
+                'error',
+                run.path.name,
+                f'has no {template}, which the merge needs: it compares the '
+                'attributes of the first run only, trusting that runs with the same '
+                'template have the same attributes',
+            )
+    if rules.ignores('/'):
+        return
+    first = dict(runs[0].file.attrs)
+    for run in runs[1:]:
+        other = dict(run.file.attrs)
+        for name in sorted((first.keys() | other.keys()) - {*_PER_RUN_ROOT_ATTRS}):
+            if not (
+                name in first and name in other and _equal(first[name], other[name])
+            ):
+                where = f'{runs[0].path.name} and {run.path.name}'
+                yield Issue('error', '/', f'attribute {name!r} differs between {where}')
 
 
 def _check_layout(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
-    first, *others = runs
-    entry = _entry(first.file).name
-    may_differ = cache(partial(_may_differ, first, entry, rules))
-    reference_value = cache(partial(_read, first.file))
-    for other in others:
-        names = (first.path.name, other.path.name)
-        for path in sorted(first.layout.keys() | other.layout.keys()):
-            yield from _compare_path(
-                path,
-                first.layout.get(path),
-                other.layout.get(path),
-                names=names,
-                may_differ=may_differ(path),
-                values=lambda: (reference_value(path), _read(other.file, path)),  # noqa: B023
-            )
+    entry = _entry(runs[0].file).name
+    for path in sorted(set().union(*(run.layout for run in runs))):
+        differs = _may_differ(runs[0], entry, rules, path)
+        issues = list(_compare_records(runs, path, differs))
+        yield from issues
+        if not issues and _compares_values(path, runs[0].layout.get(path), differs):
+            yield from _compare_values(runs, path)
 
 
 def _may_differ(first: _Run, entry: str, rules: MergeRules, path: str) -> bool:
@@ -806,6 +829,14 @@ def _is_per_run(first: _Run, entry: str, path: str) -> bool:
     return name in _LOG_SUMMARIES and _parent_class(first, path) == 'NXlog'
 
 
+def _compare_records(runs: list[_Run], path: str, may_differ: bool) -> Iterator[Issue]:
+    """The differences between the records of ``path`` in the layouts of ``runs``."""
+    first, *others = (run.layout.get(path) for run in runs)
+    for run, other in zip(runs[1:], others, strict=True):
+        names = (runs[0].path.name, run.path.name)
+        yield from _compare_path(path, first, other, names=names, may_differ=may_differ)
+
+
 def _compare_path(
     path: str,
     a: _Node | None,
@@ -813,16 +844,14 @@ def _compare_path(
     *,
     names: tuple[str, str],
     may_differ: bool,
-    values: Callable[[], tuple[Any, Any]] | None,
 ) -> Iterator[Issue]:
     """
     The differences between the records ``a`` and ``b`` of ``path`` in the first
-    run and another, named ``names``, that prevent merging.
+    run and another, named ``names``, that prevent merging. Values are compared
+    separately, see :func:`_compares_values`.
 
     An object reached by several hard links is compared under its canonical path;
     its other paths must be hard links to the same path in both runs.
-    ``values`` reads the values of fixed-size datasets ``a`` and ``b``. If it is
-    None, they are not compared.
     """
     where = ' and '.join(names)
     if a is None or b is None:
@@ -836,12 +865,7 @@ def _compare_path(
     elif _canonical(a, path) != _canonical(b, path):
         yield Issue('error', path, f'hard links differ between {where}')
     elif _canonical(a, path) == path:
-        issues = list(_compare_kind(path, a, b, where=where))
-        yield from issues
-        if not issues and values is not None and _compares_values(path, a, False):
-            yield from _compare_values(path, *values(), where=where)
-        if isinstance(a, _Object) and type(a) is type(b):
-            yield from _compare_attrs(path, a, b, where=where)
+        yield from _compare_kind(path, a, b, where=where)
 
 
 def _compares_values(path: str, node: _Node | None, may_differ: bool) -> bool:
@@ -886,25 +910,16 @@ def _same_type(a: bytes, b: bytes) -> bool:
     return a == b or h5py.h5t.decode(a) == h5py.h5t.decode(b)
 
 
-def _compare_values(path: str, a: Any, b: Any, *, where: str) -> Iterator[Issue]:
-    if not _equal(a, b):
-        yield Issue('error', path, f'values differ between {where}')
-
-
-def _compare_attrs(path: str, a: _Object, b: _Object, *, where: str) -> Iterator[Issue]:
-    per_run = _PER_RUN_ROOT_ATTRS if path == '/' else ()
-    names_a = a.attrs.keys() - per_run
-    names_b = b.attrs.keys() - per_run
-    if names_a != names_b:
-        yield Issue('error', path, f'attribute names differ between {where}')
-    for name in sorted(names_a & names_b):
-        if not _equal(a.attrs[name], b.attrs[name]):
-            yield Issue('error', path, f'attribute {name!r} differs between {where}')
+def _compare_values(runs: list[_Run], path: str) -> Iterator[Issue]:
+    """The runs whose values of the dataset at ``path`` differ from the first."""
+    reference = _read(runs[0].file, path)
+    for run in runs[1:]:
+        if not _equal(reference, _read(run.file, path)):
+            where = f'{runs[0].path.name} and {run.path.name}'
+            yield Issue('error', path, f'values differ between {where}')
 
 
 def _equal(a: Any, b: Any) -> bool:
-    if type(a) is str and type(b) is str:  # most attributes, compared faster
-        return a == b
     a, b = np.asarray(a), np.asarray(b)
     if a.shape != b.shape:
         return False
@@ -932,9 +947,8 @@ def _check_stream(runs: list[_Run], path: str) -> Iterator[Issue]:
 
 
 def _check_pulses(runs: list[_Run]) -> Iterator[Issue]:
-    for path, node in runs[0].layout.items():
-        if (time_name := _COUNT_TIMES.get(_nx_class(node))) is not None:
-            yield from _check_pulses_of(runs, path, time_name)
+    for path in _groups(runs[0], *_COUNT_TIMES):
+        yield from _check_pulses_of(runs, path, _COUNT_TIMES[_nx_class(runs[0], path)])
 
 
 def _check_pulses_of(runs: list[_Run], path: str, time_name: str) -> Iterator[Issue]:
@@ -974,9 +988,7 @@ def _check_logs(
     """
     used: set[int] = set()  # ids, a Rule is not hashable
     seen: set[h5py.Dataset] = set()  # logs whose fields are hard-linked are alike
-    for path, node in runs[0].layout.items():
-        if _nx_class(node) != 'NXlog':
-            continue
+    for path in _groups(runs[0], 'NXlog'):
         rule = rules.rule_for(path)
         if rule is not None:
             used.add(id(rule))
@@ -1033,8 +1045,8 @@ def _check_log(
     else:
         values = [run.file[f'{path}/value'] for run in runs]
         valid = [range(v.shape[0]) for v in values]
-    units = [_unit(_resolve(run, f'{path}/value')) for run in runs]
-    return [*issues, *_check_log_values(path, values, valid, units, rule)]
+    unit = _decode(log['value'].attrs.get('units'))
+    return [*issues, *_check_log_values(path, values, valid, unit, rule)]
 
 
 def _check_log_series(
@@ -1168,7 +1180,7 @@ def _check_log_values(
     path: str,
     values: Sequence[np.ndarray | h5py.Dataset],
     valid: list[range],
-    units: list[str | None],
+    unit: str | None,
     rule: Rule | None,
 ) -> Iterator[Issue]:
     if any(v.dtype.kind not in 'biuf' for v in values):
@@ -1177,10 +1189,6 @@ def _check_log_values(
                 'error', path, f'cannot check values of dtype {values[0].dtype}'
             )
         return
-    if len(set(units)) > 1:
-        yield Issue('error', path, f'units differ between runs: {units}')
-        return
-    unit = units[0]
     merged = np.concatenate(
         [v[rows.start : rows.stop] for v, rows in zip(values, valid, strict=True)]
     )
@@ -1214,10 +1222,6 @@ def _check_log_values(
                 f'{tolerance.value:g} {tolerance.unit}',
             )
             return
-
-
-def _unit(dataset: _Object) -> str | None:
-    return _decode(dataset.attrs.get('units'))
 
 
 def _decode(value: Any) -> Any:
@@ -1368,8 +1372,8 @@ def _update_logs(
     run = _Run(Path(merged.filename), merged)
     _read_layout(run)
     by_path = {path: stream for stream in streams for path in stream.paths}
-    for path, node in run.layout.items():
-        if _nx_class(node) != 'NXlog' or 'value' not in (log := merged[path]):
+    for path in _groups(run, 'NXlog'):
+        if 'value' not in (log := merged[path]):
             continue
         if (stream := by_path.get(f'{path}/value')) is None:
             _set_summaries(log, log['value'][()])
@@ -1721,12 +1725,12 @@ class _Merge:
         self._first = runs[0]
         self._lock = threading.RLock()
         self._done: dict[tuple[str, str], Any] = {}
-        self._may_differ: dict[str, bool] = {}
         self._rows: dict[tuple[str, str], list[_Rows]] = {}
         self._objects: dict[str, h5py.HLObject] = {}
-        self._report(_check_order(runs))
+        self._report(_check_runs(runs, rules))
         first = self._first.file
         self._entry = _entry(first).name
+        self._differs = cache(partial(_may_differ, self._first, self._entry, rules))
         # What differs from the first run, apart from the extendable datasets, is
         # written to ``scratch``, a file in memory, so it has the h5py objects of
         # a file, with string encodings and attribute ids.
@@ -1738,7 +1742,7 @@ class _Merge:
         if 'end_time' in first[self._entry]:
             first.copy(first[f'{self._entry}/end_time'], entry, name='end_time')
         _update_entry(scratch, [run.file for run in runs], [run.path for run in runs])
-        self._check_rules()
+        self._check_up_front()
 
     def close(self) -> None:
         self._scratch.close()
@@ -1770,49 +1774,44 @@ class _Merge:
             self._done[check, key] = result
             return result
 
-    def _check_rules(self) -> None:
-        """Check the NXlogs that the rules match, and warn about unused rules."""
-        if not self.rules.rules:
-            return
-        used: set[int] = set()
+    def _check_up_front(self) -> None:
+        """
+        Compare the template information, on which trusting the attributes of
+        the first run rests, and check the NXlogs that the rules match.
+        """
         errors: list[Issue] = []
-        for path, _ in self._links():
+        for name in (_TEMPLATE, _BUILD_INFO):
+            _collect(partial(self._compare_group, _join(self._entry, name)), errors)
+        used: set[int] = set()
+        for path, _ in self._links() if self.rules.rules else ():
             rule = self.rules.rule_for(path)
-            if rule is not None and _nx_class(_resolve(self._first, path)) == 'NXlog':
+            if rule is not None and _nx_class(self._first, path) == 'NXlog':
                 used.add(id(rule))
                 _collect(partial(self._log, path), errors)
         self._report(_unused_rules(self.rules, used))
         if errors:
             raise MergeError(errors)
 
+    def _compare_group(self, key: str) -> None:
+        """Compare the group at ``key``, if any run has one, and all it holds."""
+        if self._record(key) is None:
+            return
+        for name in self.children(key):
+            node = self._record(path := _join(key, name))
+            if isinstance(node, _Group) and node.canonical == path:
+                self._compare_group(path)
+            elif isinstance(node, _Dataset):
+                self.values(path)
+
     def _record(self, path: str) -> _Node | None:
         """The record of ``path`` in the first run, after comparing it in all runs."""
         return self._once('record', path, partial(self._compare, path))
 
     def _compare(self, path: str) -> _Node | None:
-        first, *others = (_read_node(run, path) for run in self.runs)
-        names = [run.path.name for run in self.runs]
-        may_differ = self._differs(path)
-        self._report(
-            issue
-            for k, other in enumerate(others, start=1)
-            for issue in _compare_path(
-                path,
-                first,
-                other,
-                names=(names[0], names[k]),
-                may_differ=may_differ,
-                values=None,
-            )
-        )
-        return first
-
-    def _differs(self, path: str) -> bool:
-        if (differs := self._may_differ.get(path)) is None:
-            differs = self._may_differ[path] = _may_differ(
-                self._first, self._entry, self.rules, path
-            )
-        return differs
+        for run in self.runs:
+            _read_node(run, path)
+        self._report(_compare_records(self.runs, path, self._differs(path)))
+        return self._first.layout.get(path)
 
     def _in_scratch(self, key: str) -> bool:
         """Whether the object at ``key`` is the one of the scratch file."""
@@ -1893,8 +1892,8 @@ class _Merge:
         )
 
     def attrs(self, key: str) -> h5py.AttributeManager:
+        """The attributes of the first run, as runs of a template have the same."""
         if key == '/':
-            self._record('/')
             return self._scratch.attrs
         with self._lock:
             return self._object(key).attrs
@@ -1930,18 +1929,7 @@ class _Merge:
         if name in _LOG_SUMMARIES and _parent_class(self._first, key) == 'NXlog':
             return self._once('summaries', log, partial(self._summarize, log))[name]
         if _compares_values(key, self._first.layout[key], self._differs(key)):
-            reference = _read(self._first.file, key)
-            names = [run.path.name for run in self.runs]
-            self._report(
-                issue
-                for k, run in enumerate(self.runs[1:], start=1)
-                for issue in _compare_values(
-                    key,
-                    reference,
-                    _read(run.file, key),
-                    where=f'{names[0]} and {names[k]}',
-                )
-            )
+            self._report(_compare_values(self.runs, key))
         return self._object(key)
 
     def _summarize(self, log: str) -> h5py.Group:
