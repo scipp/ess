@@ -30,4 +30,6 @@
 
    flat_data_viewer
    load_nexus
+   mask_editor
+   utils
 

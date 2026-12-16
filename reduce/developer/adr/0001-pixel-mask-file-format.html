@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=c537c905"></script>
+    <script src="../../_static/documentation_options.js?v=7ecb4b18"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,11 +55,11 @@
     <link rel="icon" href="../../_static/favicon.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="About" href="../../about/index.html" />
+    <link rel="next" title="ADR 0003: One detector bank per pipeline, banks merged outside the graph" href="0003-one-detector-bank-per-pipeline.html" />
     <link rel="prev" title="Architecture Decision Records" href="../architecture-decision-records.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="26.12.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -497,6 +497,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../gui.html">Graphic user interfaces for data reduction.</a></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../architecture-decision-records.html">Architecture Decision Records</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">ADR 0001: File format for pixel masks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="0003-one-detector-bank-per-pipeline.html">ADR 0003: One detector bank per pipeline, banks merged outside the graph</a></li>
 </ul>
 </details></li>
 </ul>
@@ -726,11 +727,11 @@ A later incompatible change needs a different location than <code class="docutil
       </div>
     </a>
     <a class="right-next"
-       href="../../about/index.html"
+       href="0003-one-detector-bank-per-pipeline.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">About</p>
+        <p class="prev-next-title">ADR 0003: One detector bank per pipeline, banks merged outside the graph</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -785,7 +786,7 @@ A later incompatible change needs a different location than <code class="docutil
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreduce version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+Current ESSreduce version: 26.12.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

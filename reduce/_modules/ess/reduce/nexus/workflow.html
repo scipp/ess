@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../../_static/documentation_options.js?v=c537c905"></script>
+    <script src="../../../../_static/documentation_options.js?v=7ecb4b18"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -492,7 +492,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="26.12.1" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1977,11 +1977,7 @@ window.runMermaid = runMermaid;</script>
             <span class="ow">and</span> <span class="p">(</span><span class="n">_size_or_0</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">&quot;rotation_speed&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
         <span class="p">)</span> <span class="ow">or</span> <span class="p">((</span><span class="n">_size_or_0</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">&quot;phase&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">_size_or_0</span><span class="p">(</span><span class="n">ch</span><span class="p">,</span> <span class="s2">&quot;delay&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)):</span>
             <span class="k">continue</span>
-
-        <span class="c1"># If there is no beam_position, we set it to 0 by default.</span>
-        <span class="n">disk_choppers</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">DiskChopper</span><span class="o">.</span><span class="n">from_nexus</span><span class="p">(</span>
-            <span class="p">{</span><span class="o">**</span><span class="p">{</span><span class="s1">&#39;beam_position&#39;</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s1">&#39;deg&#39;</span><span class="p">)},</span> <span class="o">**</span><span class="n">ch</span><span class="p">}</span>
-        <span class="p">)</span>
+        <span class="n">disk_choppers</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">DiskChopper</span><span class="o">.</span><span class="n">from_nexus</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">DiskChoppers</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">disk_choppers</span><span class="p">)</span></div>
 
@@ -2439,7 +2435,7 @@ window.runMermaid = runMermaid;</script>
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreduce version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+Current ESSreduce version: 26.12.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

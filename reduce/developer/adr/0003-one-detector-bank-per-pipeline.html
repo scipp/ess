@@ -1,0 +1,964 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>ADR 0003: One detector bank per pipeline, banks merged outside the graph &#8212; ESSreduce</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=a95f357e85573c9b56d5" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=a95f357e85573c9b56d5"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
+
+    <script src="../../_static/documentation_options.js?v=7ecb4b18"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer/adr/0003-one-detector-bank-per-pipeline';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script defer="defer" src="../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <link rel="icon" href="../../_static/favicon.svg"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="About" href="../../about/index.html" />
+    <link rel="prev" title="ADR 0001: File format for pixel masks" href="0001-pixel-mask-file-format.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="26.12.1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/logo.svg" class="logo__image only-light" alt="ESSreduce - Home"/>
+    <img src="../../_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="ESSreduce - Home"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user-guide/index.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api-reference/index.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Development
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/diffraction">
+    ESSdiffraction
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/imaging">
+    ESSimaging
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/nmx">
+    ESSnmx
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/reduce/user-guide/polarization/">
+    ESSpolarization
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/reflectometry">
+    ESSreflectometry
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/sans">
+    ESSsans
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://scipp.github.io/ess/spectroscopy">
+    ESSspectroscopy
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/scipp/ess/tree/main/packages/essreduce" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/essreduce/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/conda-forge/essreduce" title="Conda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-custom fa-lg" data-prefix="fa-custom" data-icon="anaconda" aria-hidden="true"></i><span class="visually-hidden">Conda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user-guide/index.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api-reference/index.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Development
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../about/index.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/diffraction">
+    ESSdiffraction
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/imaging">
+    ESSimaging
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/nmx">
+    ESSnmx
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/reduce/user-guide/polarization/">
+    ESSpolarization
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/reflectometry">
+    ESSreflectometry
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/sans">
+    ESSsans
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://scipp.github.io/ess/spectroscopy">
+    ESSspectroscopy
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/scipp/ess/tree/main/packages/essreduce" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/essreduce/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/conda-forge/essreduce" title="Conda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-custom fa-lg" data-prefix="fa-custom" data-icon="anaconda" aria-hidden="true"></i><span class="visually-hidden">Conda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../coding-conventions.html">Coding conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dependency-management.html">Dependency management</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../gui.html">Graphic user interfaces for data reduction.</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../architecture-decision-records.html">Architecture Decision Records</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="0001-pixel-mask-file-format.html">ADR 0001: File format for pixel masks</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">ADR 0003: One detector bank per pipeline, banks merged outside the graph</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#context">Context</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decision">Decision</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-pipeline-processes-one-bank">A pipeline processes one bank</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-class-in-essreduce-runs-the-loop">A class in essreduce runs the loop</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-technique-supplies-merge-keys-and-accumulators">The technique supplies merge keys and accumulators</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#not-decided-chunks-and-a-merge-in-esslivedata">Not decided: chunks and a merge in esslivedata</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#alternatives-considered">Alternatives considered</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#providers-return-a-datagroup-over-banks">Providers return a <code class="docutils literal notranslate"><span class="pre">DataGroup</span></code> over banks</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-designs">Other designs</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#consequences">Consequences</a></li>
+</ul>
+  </nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/developer/adr/0003-one-detector-bank-per-pipeline.md">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Development</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../architecture-decision-records.html" class="nav-link">Architecture Decision Records</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">ADR 0003: One detector bank per pipeline, banks merged outside the graph</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+<span data-pagefind-meta="image[data-url]" data-url="../../_static/essreduce-search-logo.png" hidden></span>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="adr-0003-one-detector-bank-per-pipeline-banks-merged-outside-the-graph">
+<h1>ADR 0003: One detector bank per pipeline, banks merged outside the graph<a class="headerlink" href="#adr-0003-one-detector-bank-per-pipeline-banks-merged-outside-the-graph" title="Link to this heading">#</a></h1>
+<ul class="simple">
+<li><p>Status: proposed</p></li>
+<li><p>Date: 2026-12</p></li>
+</ul>
+<p>Discussion, prototypes and measurements: <a class="reference external" href="https://github.com/scipp/ess/issues/920">#920</a>.</p>
+<section id="context">
+<h2>Context<a class="headerlink" href="#context" title="Link to this heading">#</a></h2>
+<p>LoKI needs one I(Q) over its nine detector banks, merged before normalization (<a class="reference external" href="https://github.com/scipp/ess/issues/763">#763</a>).
+A workflow processes one bank per pipeline today.
+<code class="docutils literal notranslate"><span class="pre">NeXusDetectorName</span></code> selects the bank, and every detector key holds the data of that bank:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">workflow</span><span class="p">[</span><span class="n">NeXusDetectorName</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;loki_detector_0&#39;</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">RawDetector</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>  <span class="c1"># scipp.DataArray of one bank</span>
+</pre></div>
+</div>
+<p>Scripts, notebooks and tests read these keys at every instrument, as do esslivedata and essapps.
+Part of this code belongs to users and is not visible to us.</p>
+<p>LoKI is not the only instrument with several banks:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Instrument</p></th>
+<th class="head"><p>Banks</p></th>
+<th class="head"><p>Handled today by</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>LoKI</p></td>
+<td><p>nine, of different shape</p></td>
+<td><p>one pipeline per bank</p></td>
+</tr>
+<tr class="row-odd"><td><p>DREAM</p></td>
+<td><p>mantle, two endcaps, high-resolution, SANS, of different shape</p></td>
+<td><p>one pipeline per bank</p></td>
+</tr>
+<tr class="row-even"><td><p>NMX</p></td>
+<td><p>three</p></td>
+<td><p>a loop over pipelines in <code class="docutils literal notranslate"><span class="pre">executables.py</span></code>, which returns a <code class="docutils literal notranslate"><span class="pre">DataGroup</span></code> over banks</p></td>
+</tr>
+<tr class="row-odd"><td><p>BEER</p></td>
+<td><p>north and south, of equal shape</p></td>
+<td><p>the McStas loader, which concatenates them into one detector</p></td>
+</tr>
+<tr class="row-even"><td><p>MAGIC</p></td>
+<td><p>two</p></td>
+<td><p>nothing yet, the workflow has no reduction providers</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bifrost</p></td>
+<td><p>45 triplets of equal shape</p></td>
+<td><p>the <code class="docutils literal notranslate"><span class="pre">NeXusMulti*</span></code> keys, concatenated into one detector at <code class="docutils literal notranslate"><span class="pre">EmptyDetector</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Two further needs may follow, and neither is decided: reducing large files in chunks of wallclock time, and an output merged over banks in esslivedata.</p>
+<p>Two designs were prototyped for LoKI.
+Both merge the banks at a <em>merge key</em>, an intermediate result such as the counts binned in Q, and compute the rest of the workflow once from the merged value:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Loop outside the graph: the pipeline is unchanged and runs once per bank.</span>
+<span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">bank</span> <span class="ow">in</span> <span class="n">banks</span><span class="p">:</span>
+    <span class="n">workflow</span><span class="p">[</span><span class="n">NeXusDetectorName</span><span class="p">]</span> <span class="o">=</span> <span class="n">bank</span>
+    <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">merge_key</span><span class="p">))</span>
+<span class="n">workflow</span><span class="p">[</span><span class="n">merge_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">merge</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">IntensityQ</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>
+
+<span class="c1"># Group inside the graph: every provider up to the merge key handles all banks.</span>
+<span class="n">workflow</span><span class="p">[</span><span class="n">NeXusDetectorNames</span><span class="p">]</span> <span class="o">=</span> <span class="n">banks</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">RawDetector</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>  <span class="c1"># scipp.DataGroup with one entry per bank</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">IntensityQ</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>
+</pre></div>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>Loop</p></th>
+<th class="head"><p>Group</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Providers that change</p></td>
+<td><p>none</p></td>
+<td><p>all between the detector name and the merge key, including the providers of ess.reduce for loading, positions and wavelength, which every instrument workflow uses</p></td>
+</tr>
+<tr class="row-odd"><td><p>Run time</p></td>
+<td><p>equal</p></td>
+<td><p>equal</p></td>
+</tr>
+<tr class="row-even"><td><p>Pixel × wavelength arrays in memory</p></td>
+<td><p>one bank at a time</p></td>
+<td><p>all banks</p></td>
+</tr>
+<tr class="row-odd"><td><p>Chunks and a merge in esslivedata</p></td>
+<td><p>need more than is decided here</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> as it is</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="decision">
+<h2>Decision<a class="headerlink" href="#decision" title="Link to this heading">#</a></h2>
+<p>The loop is chosen.
+It adds code and changes no key and no provider, so existing code keeps working at every instrument and the decision can be revisited without a breaking change.
+The group has neither property, see <a class="reference internal" href="#alternatives-considered"><span class="std std-ref">Alternatives considered</span></a>.</p>
+<section id="a-pipeline-processes-one-bank">
+<h3>A pipeline processes one bank<a class="headerlink" href="#a-pipeline-processes-one-bank" title="Link to this heading">#</a></h3>
+<p>Providers take and return the data of one bank, at every instrument.
+<code class="docutils literal notranslate"><span class="pre">RawDetector[SampleRun]</span></code> stays a <code class="docutils literal notranslate"><span class="pre">DataArray</span></code> everywhere.</p>
+<p>Banks of equal shape may still be concatenated into one detector, as Bifrost does with the <code class="docutils literal notranslate"><span class="pre">NeXusMulti*</span></code> keys.
+The pipeline then sees one bank.</p>
+</section>
+<section id="a-class-in-essreduce-runs-the-loop">
+<h3>A class in essreduce runs the loop<a class="headerlink" href="#a-class-in-essreduce-runs-the-loop" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">workflow</span> <span class="o">=</span> <span class="n">loki</span><span class="o">.</span><span class="n">LokiWorkflow</span><span class="p">()</span>
+<span class="n">workflow</span><span class="p">[</span><span class="n">QBins</span><span class="p">]</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># configured as for one bank, without a bank name</span>
+
+<span class="n">merged</span> <span class="o">=</span> <span class="n">BankMerge</span><span class="p">(</span>
+    <span class="n">workflow</span><span class="p">,</span>
+    <span class="n">banks</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;loki_detector_0&#39;</span><span class="p">,</span> <span class="s1">&#39;loki_detector_1&#39;</span><span class="p">),</span>
+    <span class="n">inputs</span><span class="o">=</span><span class="p">(</span><span class="n">Filename</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">],),</span>      <span class="c1"># keys whose values are given per call</span>
+    <span class="n">outputs</span><span class="o">=</span><span class="p">(</span><span class="n">IntensityQ</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">],),</span>
+    <span class="n">accumulators</span><span class="o">=...</span><span class="p">,</span>                   <span class="c1"># from the technique, see below</span>
+<span class="p">)</span>
+<span class="n">merged</span><span class="o">.</span><span class="n">run</span><span class="p">({</span><span class="n">Filename</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">]:</span> <span class="s1">&#39;run.nxs&#39;</span><span class="p">})[</span><span class="n">IntensityQ</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">]]</span>
+<span class="n">merged</span><span class="o">.</span><span class="n">compute_per_bank</span><span class="p">(</span><span class="n">RawDetector</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>  <span class="c1"># DataGroup with one entry per bank</span>
+</pre></div>
+</div>
+<p>The names of the class and its methods are not part of this decision.
+What is decided:</p>
+<ul class="simple">
+<li><p><strong>It is built from a configured <code class="docutils literal notranslate"><span class="pre">sciline.Pipeline</span></code>.</strong>
+It does not create or configure a workflow, and the caller chooses <code class="docutils literal notranslate"><span class="pre">inputs</span></code> and <code class="docutils literal notranslate"><span class="pre">outputs</span></code>.
+Code that sets values by sciline key, such as a binding in essapps, therefore works with one bank and with several in the same way.</p></li>
+<li><p><strong>It has the interface of <code class="docutils literal notranslate"><span class="pre">sciline.Stage</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">inputs</span></code>, <code class="docutils literal notranslate"><span class="pre">outputs</span></code> and <code class="docutils literal notranslate"><span class="pre">visualize</span></code>.
+Code that takes a stage can take it.</p></li>
+<li><p><strong>It is immutable.</strong>
+<code class="docutils literal notranslate"><span class="pre">run</span></code> modifies nothing and may be called from several threads at once.
+To change a parameter, set it on the pipeline and build a new object.</p></li>
+<li><p><strong>Further features are read-only methods</strong>, such as <code class="docutils literal notranslate"><span class="pre">compute_per_bank</span></code> above.</p></li>
+</ul>
+<p>Inside, the loop is a <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> with the bank name as its dynamic key:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">processor</span> <span class="o">=</span> <span class="n">StreamProcessor</span><span class="p">(</span><span class="n">workflow</span><span class="p">,</span> <span class="n">dynamic_keys</span><span class="o">=</span><span class="p">(</span><span class="n">NeXusDetectorName</span><span class="p">,),</span> <span class="n">context_keys</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span>
+                            <span class="n">accumulators</span><span class="o">=</span><span class="n">accumulators</span><span class="p">,</span> <span class="n">target_keys</span><span class="o">=</span><span class="n">outputs</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>  <span class="c1"># accumulators and context of its own</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">bank</span> <span class="ow">in</span> <span class="n">banks</span><span class="p">:</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">accumulate</span><span class="p">({</span><span class="n">NeXusDetectorName</span><span class="p">:</span> <span class="n">bank</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">finalize</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The processor runs the unchanged workflow of one bank up to the merge keys, accumulates there, and computes the outputs from the accumulated values.
+What depends on neither the bank nor the inputs is computed once, when the object is built.
+This is a loop outside the graph as in <a class="reference external" href="https://github.com/scipp/sciline/blob/main/docs/developer/adr/0003-replace-map-reduce-with-stages-outside-the-graph.md">sciline ADR 0003</a>, and <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> is built from the stages described there.</p>
+</section>
+<section id="the-technique-supplies-merge-keys-and-accumulators">
+<h3>The technique supplies merge keys and accumulators<a class="headerlink" href="#the-technique-supplies-merge-keys-and-accumulators" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># ess.sans</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">iofq_over_banks</span><span class="p">(</span><span class="n">workflow</span><span class="p">,</span> <span class="n">banks</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">(),</span> <span class="n">outputs</span><span class="o">=</span><span class="p">(</span><span class="n">BackgroundSubtractedIofQ</span><span class="p">,))</span> <span class="o">-&gt;</span> <span class="n">BankMerge</span><span class="p">:</span>
+    <span class="n">accumulators</span> <span class="o">=</span> <span class="p">{</span><span class="n">BinnedQ</span><span class="p">[</span><span class="n">run</span><span class="p">,</span> <span class="n">part</span><span class="p">]:</span> <span class="o">...</span> <span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">runs</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">BankMerge</span><span class="p">(</span><span class="n">workflow</span><span class="p">,</span> <span class="n">banks</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="n">inputs</span><span class="p">,</span> <span class="n">outputs</span><span class="o">=</span><span class="n">outputs</span><span class="p">,</span> <span class="n">accumulators</span><span class="o">=</span><span class="n">accumulators</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A technique provides a function that returns the object, not a subclass.
+What differs between techniques is data: the merge keys, their accumulators, and checks of the workflow.
+The factories of <code class="docutils literal notranslate"><span class="pre">StreamProcessorWorkflow</span></code> in esslivedata follow the same pattern.</p>
+<p>For SANS the banks are summed at <code class="docutils literal notranslate"><span class="pre">BinnedQ[RunType,</span> <span class="pre">IofQPart]</span></code>, before the monitor term, so that the variance of the monitor enters once.
+<code class="docutils literal notranslate"><span class="pre">iofq_over_banks</span></code> in esssans replaces the function of the same name in <a class="reference external" href="https://github.com/scipp/essapps/pull/298">scipp/essapps#298</a>, which builds a stage per bank.</p>
+</section>
+<section id="not-decided-chunks-and-a-merge-in-esslivedata">
+<h3>Not decided: chunks and a merge in esslivedata<a class="headerlink" href="#not-decided-chunks-and-a-merge-in-esslivedata" title="Link to this heading">#</a></h3>
+<p>Both need the geometry and the denominator of a bank held across chunks.
+The processor above does not hold them, since its one stage serves all banks.
+The prototypes in <a class="reference external" href="https://github.com/scipp/ess/issues/920">#920</a> used a <code class="docutils literal notranslate"><span class="pre">sciline.Stage</span></code> per bank in front of an unchanged <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code>.
+One bank per pipeline, and merge keys from the technique, hold for them as well.</p>
+</section>
+</section>
+<section id="alternatives-considered">
+<h2>Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Link to this heading">#</a></h2>
+<section id="providers-return-a-datagroup-over-banks">
+<h3>Providers return a <code class="docutils literal notranslate"><span class="pre">DataGroup</span></code> over banks<a class="headerlink" href="#providers-return-a-datagroup-over-banks" title="Link to this heading">#</a></h3>
+<p>This is the group above.
+For it: one pipeline, any key holds all banks, and <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> handles chunks and a merge in esslivedata without change.</p>
+<p>Against it: it changes what existing keys hold, in code that all instruments share.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">RawDetector</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])</span>                         <span class="c1"># today, a DataArray</span>
+<span class="n">workflow</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">RawDetector</span><span class="p">[</span><span class="n">SampleRun</span><span class="p">])[</span><span class="s1">&#39;multiblade_detector&#39;</span><span class="p">]</span>  <span class="c1"># with a group, also at ESTIA</span>
+</pre></div>
+</div>
+<p>Instruments with one bank are affected in one of three ways:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>A detector key holds</p></th>
+<th class="head"><p>Existing code</p></th>
+<th class="head"><p>Cost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>a group, always</p></td>
+<td><p>breaks at every instrument</p></td>
+<td><p>groups with one entry at instruments with one bank</p></td>
+</tr>
+<tr class="row-odd"><td><p>a <code class="docutils literal notranslate"><span class="pre">DataArray</span></code> for one bank, a group for several</p></td>
+<td><p>keeps working</p></td>
+<td><p>every shared provider and every generic reader (esslivedata, widgets) handles both types</p></td>
+</tr>
+<tr class="row-even"><td><p>a <code class="docutils literal notranslate"><span class="pre">DataArray</span></code>, and a second key holds the group, as <code class="docutils literal notranslate"><span class="pre">NeXusMultiComponent</span></code> is to <code class="docutils literal notranslate"><span class="pre">NeXusComponent</span></code></p></td>
+<td><p>keeps working</p></td>
+<td><p>every key and provider up to the merge key exists twice</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Only the first form keeps one type per key and one implementation per provider, and it is the form that breaks existing code.</p>
+<p>It also cannot be taken back.
+Once released, user code indexes results by bank name or reads the group keys.
+Returning to one bank per pipeline is then a second breaking change of the same extent.
+The loop is not bound in this way: removing or replacing a class affects its callers only.</p>
+<p>Further points against it:</p>
+<ul class="simple">
+<li><p>The conversion cannot rely on errors to find what is left to do.
+Most providers on the LoKI path raise when called with a group, but some return something else without an error.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">NeXusComponent</span></code> is a <code class="docutils literal notranslate"><span class="pre">DataGroup</span></code> already, so a group over banks needs a type of its own.</p></li>
+<li><p>Each key holds all banks, which costs peak memory.</p></li>
+</ul>
+</section>
+<section id="other-designs">
+<h3>Other designs<a class="headerlink" href="#other-designs" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>A <code class="docutils literal notranslate"><span class="pre">sciline.Stage</span></code> per bank</strong>, as <code class="docutils literal notranslate"><span class="pre">iofq_over_banks</span></code> in scipp/essapps#298.
+Each stage holds what depends on its bank only, so a call where only an input such as <code class="docutils literal notranslate"><span class="pre">QBins</span></code> changes recomputes less.
+The results are the same, so this is an optimization.
+It is not needed now: essapps calls with the run file as input, and everything per bank depends on that file, since the geometry is read from it.
+It costs code for building the stages, sharing values between them and summing, all of which <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> has.</p></li>
+<li><p><strong>A class per instrument that builds its own workflow.</strong>
+Code that configures a <code class="docutils literal notranslate"><span class="pre">sciline.Pipeline</span></code> by key, such as essapps, could not use it.</p></li>
+<li><p><strong>Concatenate the banks at <code class="docutils literal notranslate"><span class="pre">RawDetector</span></code></strong>, as Bifrost does.
+The banks of LoKI and DREAM differ in shape, so they concatenate only when flattened to one pixel dimension.
+This removes the logical dimensions that masks refer to (<a class="reference internal" href="0001-pixel-mask-file-format.html"><span class="std std-doc">ADR 0001</span></a>), and what is per bank then needs a bank index inside the providers.</p></li>
+<li><p><strong>A type parameter for the bank</strong>, as <code class="docutils literal notranslate"><span class="pre">MonitorType</span></code> for monitors.
+Every detector key gains a parameter, <code class="docutils literal notranslate"><span class="pre">RawDetector[SampleRun,</span> <span class="pre">BankType]</span></code>, which breaks existing code at every instrument.
+A subset of banks needs another summing provider, since that provider has one argument per bank.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Pipeline.map</span></code> and <code class="docutils literal notranslate"><span class="pre">reduce</span></code>.</strong>
+These also change no provider.
+sciline ADR 0003 replaces them with stages and removes them in the next major release of sciline, so new code should not depend on them.</p></li>
+</ul>
+</section>
+</section>
+<section id="consequences">
+<h2>Consequences<a class="headerlink" href="#consequences" title="Link to this heading">#</a></h2>
+<p>Positive:</p>
+<ul class="simple">
+<li><p>Existing scripts, notebooks and tests keep working, at every instrument.</p></li>
+<li><p>The decision can be revisited.
+Since no key and no provider changes, each alternative remains possible later.</p></li>
+<li><p>One bank’s pixel × wavelength arrays exist at a time.</p></li>
+<li><p>A subset of banks is a shorter tuple.</p></li>
+<li><p>A technique adds a function of a few lines.
+Building the stages, sharing values between them and accumulating are done by <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code>.</p></li>
+<li><p>Scripts and essapps use the same object.</p></li>
+</ul>
+<p>Negative:</p>
+<ul class="simple">
+<li><p>The result over several banks comes from an object next to the pipeline, not from a <code class="docutils literal notranslate"><span class="pre">sciline.Pipeline</span></code>.
+It can be drawn and asked for keys of all banks, but its <code class="docutils literal notranslate"><span class="pre">inputs</span></code> and <code class="docutils literal notranslate"><span class="pre">outputs</span></code> are fixed when it is built.</p></li>
+<li><p>Every call of <code class="docutils literal notranslate"><span class="pre">run</span></code> computes each bank in full, also when only an input changes that the banks do not depend on.</p></li>
+<li><p>Chunks and a merge in esslivedata need a stage per bank in addition.</p></li>
+<li><p>essreduce gains public API: the class, and on <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> a <code class="docutils literal notranslate"><span class="pre">copy</span></code> method and a <code class="docutils literal notranslate"><span class="pre">scheduler</span></code> argument.
+The latter is needed because sciline’s default, the threaded dask scheduler, is slower for the NeXus loaders.</p></li>
+<li><p>Only SANS uses the class so far.
+It assumes that banks merge by accumulating at keys.</p></li>
+<li><p>Providers must not modify their inputs, since a <code class="docutils literal notranslate"><span class="pre">StreamProcessor</span></code> holds values between calls.
+<code class="docutils literal notranslate"><span class="pre">_normalize</span></code> in esssans divides its numerator in place and has to change.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="0001-pixel-mask-file-format.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">ADR 0001: File format for pixel masks</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../about/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">About</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026 Scipp contributors.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item"><!-- This will display the version of the docs -->
+Current ESSreduce version: 26.12.1 (<a href="https://github.com/scipp/ess/releases?q=essreduce">older versions</a>).</div>
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.19.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
