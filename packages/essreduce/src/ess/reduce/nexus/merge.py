@@ -950,15 +950,21 @@ def _check_streams(runs: list[_Run]) -> Iterator[Issue]:
 
 def _check_stream(runs: list[_Run], path: str) -> Iterator[Issue]:
     """Refuse an extendable dataset that the merge does not know how to append."""
-    name = path.rsplit('/', 1)[1]
+    parent, name = path.rsplit('/', 1)
     nx_class = _parent_class(runs[0], path)
     if nx_class == 'NXlog' and name not in _LOG_STREAMS:
         yield Issue('error', path, 'unknown field of an NXlog')
-    elif (
-        name in _INDEX_NAMES
-        and (nx_class, name) not in _INDEX_FIELDS
-        and any(_length(run, path) for run in runs)
-    ):
+    elif (indexed := _INDEX_FIELDS.get((nx_class, name))) is not None:
+        # Its offsets are the lengths of the field it indexes into.
+        for run in runs:
+            if not _is_extendable(_resolve(run, _join(parent, indexed))):
+                yield Issue(
+                    'error',
+                    path,
+                    f'indexes into {indexed}, which is missing or not extendable '
+                    f'in {run.path.name}',
+                )
+    elif name in _INDEX_NAMES and any(_length(run, path) for run in runs):
         yield Issue('error', path, f'cannot offset {name} in a {nx_class}')
 
 

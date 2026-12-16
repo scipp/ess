@@ -938,6 +938,37 @@ def test_selections_of_stream_read_like_written_file(
                 np.testing.assert_array_equal(dest, expected[index], err_msg=f'{index}')
 
 
+@pytest.mark.parametrize(
+    'change',
+    [
+        _delete(f'{EVENTS}/event_time_offset'),
+        lambda f: _replace_with_fixed_size(f, f'{EVENTS}/event_time_offset'),
+    ],
+    ids=['missing', 'fixed size'],
+)
+def test_index_into_field_missing_in_a_later_run_raises_when_read(
+    runs: list[Path], change: Callable[[h5py.File], object]
+) -> None:
+    modify(runs[0], change)  # run b, the later run
+    merged = open_merged(runs, RULES)
+    with pytest.raises(MergeError, match='event_time_offset'):
+        merged[f'{EVENTS}/event_index']
+    with pytest.raises(MergeError):
+        merged.close()
+
+
+def _replace_with_fixed_size(f: h5py.File, path: str) -> None:
+    data = f[path][()]
+    del f[path]
+    f[path] = data
+
+
+def test_index_into_field_missing_in_all_runs_is_an_error(runs: list[Path]) -> None:
+    for run in runs:
+        modify(run, _delete(f'{EVENTS}/event_time_offset'))
+    assert _error_paths(runs) == {f'{EVENTS}/event_index', f'{EVENTS}/cue_index'}
+
+
 FIXED = '/entry/instrument/motor/fixed'
 ALIAS = f'{DETECTOR}/fixed'
 """A hard link to :data:`FIXED`, before it in the order of a walk of the file."""
