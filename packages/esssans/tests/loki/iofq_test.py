@@ -38,7 +38,7 @@ from ess.sans.types import (
 )
 from scipp.testing import assert_identical
 
-from ess.reduce.nexus.merge import MergeRules, plan_merge
+from ess.reduce.nexus.merge import MergedRuns, MergeRules
 
 
 def test_can_create_pipeline(larmor_workflow):
@@ -184,12 +184,13 @@ def _compute_beam_center(wf: sciline.Pipeline) -> sc.Variable:
     return sans.beam_center_from_center_of_mass(wf)
 
 
-def _with_run_times_from_pulses(path: Path) -> None:
-    """Set start/end time to a range bracketing the pulse times of the file.
+def _prepare_for_merge(path: Path) -> None:
+    """Add what merging requires, and the registry files do not have.
 
-    The registry files carry the same placeholder start and end time. Merging
-    requires non-overlapping runs, so the times are replaced in place. The
-    replacement has the same (fixed) length as the placeholder.
+    The files carry the same placeholder start and end time. Merging requires
+    non-overlapping runs, so the times are replaced in place, by a range bracketing
+    the pulse times of the file. The replacement has the same (fixed) length as the
+    placeholder. The files also lack the build info that identifies their template.
     """
     fmt = '%Y-%m-%dT%H:%M:%S.000Z'
     with h5py.File(path, 'r+') as f:
@@ -200,6 +201,9 @@ def _with_run_times_from_pulses(path: Path) -> None:
             shift = -1 if key == 'start_time' else 1
             t = datetime.fromtimestamp(int(ns) // 10**9 + shift, tz=timezone.utc)
             f[f'entry/{key}'][()] = t.strftime(fmt).encode()
+        build_info = f['entry'].create_group('ess_nexus_build_info')
+        build_info.attrs['NX_class'] = 'NXcollection'
+        build_info['config_commit'] = 'same for all runs'
 
 
 def test_pipeline_IofQ_of_merged_run_files_is_sum_over_runs(larmor_workflow, tmp_path):
@@ -209,17 +213,15 @@ def test_pipeline_IofQ_of_merged_run_files_is_sum_over_runs(larmor_workflow, tmp
     ]
     copies = [Path(shutil.copy(run, tmp_path / Path(run).name)) for run in runs]
     for copy in copies:
-        _with_run_times_from_pulses(copy)
-    plan = plan_merge(copies, MergeRules())
-    assert not plan.issues
-    merged = tmp_path / 'merged.nxs'
-    plan.write(merged)
+        _prepare_for_merge(copy)
+    merged = MergedRuns(copies, MergeRules())
+    assert not merged.check()
 
     pipeline = larmor_workflow()
     pipeline[BeamCenter] = _compute_beam_center(pipeline)
 
-    def compute(filename: Path) -> tuple[sc.Variable, sc.Variable]:
-        pipeline[Filename[SampleRun]] = os.fspath(filename)
+    def compute(filename: Path | MergedRuns) -> tuple[sc.Variable, sc.Variable]:
+        pipeline[Filename[SampleRun]] = filename
         numerator = pipeline.compute(NormalizedQ[SampleRun, Numerator]).hist().data
         denominator = pipeline.compute(NormalizedQ[SampleRun, Denominator]).data
         return sc.values(numerator), sc.values(denominator)
