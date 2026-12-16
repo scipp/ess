@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
+import contextlib
 import os
 import pickle
 import shutil
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -33,8 +35,9 @@ from ess.reduce.nexus.types import (
     RawDetector,
     RawMonitor,
     SampleRun,
+    SourcePulsePattern,
 )
-from ess.reduce.nexus.workflow import GenericNeXusWorkflow
+from ess.reduce.nexus.workflow import SOURCE_PULSE_LOG, GenericNeXusWorkflow
 
 DETECTOR = '/entry/instrument/detector'
 EVENTS = f'{DETECTOR}/data'
@@ -652,35 +655,98 @@ def test_workflow_loads_merged_runs_like_the_file(
         assert sc.identical(load(merged), load(loki_run))
 
 
-def test_merge_error_is_not_caught_as_a_missing_or_invalid_value() -> None:
-    assert not issubclass(MergeError, KeyError | ValueError)
+def test_merge_error_is_not_caught_by_a_provider_that_falls_back_to_a_default(
+    runs: list[Path],
+) -> None:
+    # load_source_pulse_pattern returns a default if reading the log of the
+    # source raises KeyError or ValueError. Run b (runs[0]) has a reading before
+    # the last of run a.
+    for run, times in zip(runs, ([SECOND], [SECOND, 2 * SECOND]), strict=True):
+        modify(
+            run,
+            lambda f, times=times: _log(
+                _group(f['entry/instrument'], 'source', 'NXsource'),
+                SOURCE_PULSE_LOG,
+                times,
+                [0.0] * len(times),
+                'counts',
+            ),
+        )
+    wf = GenericNeXusWorkflow(run_types=[SampleRun], monitor_types=[])
+    merged = open_merged(runs, MergeRules())
+    wf[Filename[SampleRun]] = merged
+    with pytest.raises(MergeError, match=f'{SOURCE_PULSE_LOG}: time of b.nxs overlaps'):
+        wf.compute(SourcePulsePattern[SampleRun])
+    with pytest.raises(MergeError):
+        merged.close()
 
 
-def test_difference_raises_when_read_and_again_when_closed(tmp_path: Path) -> None:
-    runs = [
+@pytest.fixture
+def different_titles(tmp_path: Path) -> list[Path]:
+    return [
         make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
         make_run(
             tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], title='x'
         ),
     ]
-    merged = open_merged(runs, RULES)
+
+
+def test_difference_raises_when_read_and_again_when_closed(
+    different_titles: list[Path],
+) -> None:
+    merged = open_merged(different_titles, RULES)
     title = merged['entry/title']  # the values are compared when read
     for _ in range(2):  # a failed check fails again
         with pytest.raises(MergeError, match='/entry/title: values differ'):
             title[()]
+    for _ in range(2):
+        with pytest.raises(MergeError, match='/entry/title'):
+            merged.close()
+    assert [error.path for error in merged.errors] == ['/entry/title']
+
+
+def test_closing_twice_without_errors_does_not_raise(runs: list[Path]) -> None:
+    merged = open_merged(runs, RULES)
+    merged.close()
+    merged.close()
+
+
+def test_difference_raises_in_each_thread_that_reads_it_first(
+    different_titles: list[Path],
+) -> None:
+    merged = open_merged(different_titles, RULES)
+    threads = 8
+    barrier = threading.Barrier(threads)
+
+    def read() -> None:
+        barrier.wait()
+        merged['entry/title'][()]
+
+    with ThreadPoolExecutor(threads) as pool:
+        futures = [pool.submit(read) for _ in range(threads)]
+    for future in futures:
+        with pytest.raises(MergeError, match='/entry/title: values differ'):
+            future.result()
     with pytest.raises(MergeError, match='/entry/title'):
         merged.close()
     assert [error.path for error in merged.errors] == ['/entry/title']
 
 
-def test_difference_that_is_not_read_is_not_reported(tmp_path: Path) -> None:
-    runs = [
-        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
-        make_run(
-            tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[10.0], title='x'
-        ),
-    ]
-    with open_merged(runs, RULES) as merged:
+def test_closing_after_the_workflow_raised_reports_the_caught_difference(
+    different_titles: list[Path],
+) -> None:
+    with pytest.raises(MergeError, match='/entry/title') as error:  # noqa: PT012
+        with open_merged(different_titles, RULES) as merged:
+            with contextlib.suppress(MergeError):
+                merged['entry/title'][()]
+            raise RuntimeError('workflow failed')
+    assert isinstance(error.value.__context__, RuntimeError)
+
+
+def test_difference_that_is_not_read_is_not_reported(
+    different_titles: list[Path],
+) -> None:
+    with open_merged(different_titles, RULES) as merged:
         load_data(merged, component_name='detector')
     assert merged.errors == ()
 
@@ -811,6 +877,65 @@ def test_merged_runs_list_the_runs(runs: list[Path]) -> None:
         assert '/entry/merged_runs' in merged
         assert merged['/entry/merged_runs/run_1/file_name'].asstr()[()] == 'b.nxs'
         assert merged['/entry/end_time'].asstr()[()] == '2026-10-26T01:00:19.000Z'
+
+
+STREAMS = [
+    f'{EVENTS}/event_id',
+    f'{EVENTS}/event_index',
+    f'{EVENTS}/cue_index',
+    f'{MONITOR}/signal',
+    f'{TEMPERATURE}/time',
+    f'{TEMPERATURE}/value',
+    f'{TEMPERATURE}/cue_index',
+    f'{TEMPERATURE}/alarm_message',
+    f'{TARGET}/value',
+    f'{TARGET}/cue_index',
+]
+SLICES = [
+    np.s_[()],
+    np.s_[...],
+    np.s_[:],
+    np.s_[1:],
+    np.s_[:-1],
+    np.s_[1:4],
+    np.s_[-2:],
+    np.s_[::2],
+    np.s_[1::3],
+    np.s_[2:2],
+    np.s_[4:1],
+    np.s_[10:],
+]
+
+
+@pytest.mark.parametrize('path', STREAMS)
+def test_selections_of_stream_read_like_written_file(
+    runs: list[Path], later: Path, tmp_path: Path, path: str
+) -> None:
+    # Of the temperature, run a has padding at both ends, all rows of run b
+    # repeat run a and are dropped, and run c has one row.
+    _repeat_rows(runs)
+    rules = _pad_with_cue_into_padding(runs)
+    files = [*runs, later]
+    with (
+        h5py.File(plan_merge(files, rules).write(tmp_path / 'merged.nxs')) as written,
+        open_merged(files, rules) as merged,
+    ):
+        expected, actual = written[path], merged[path]
+        two_d = (
+            [np.s_[1:, 1], np.s_[:, :1], np.s_[..., 0]] if expected.ndim == 2 else []
+        )
+        for index in [*SLICES, *two_d, *range(-len(expected), len(expected))]:
+            np.testing.assert_array_equal(
+                actual[index], expected[index], err_msg=f'{index}'
+            )
+            if expected.dtype.kind == 'S':
+                np.testing.assert_array_equal(
+                    actual.asstr()[index], expected.asstr()[index], err_msg=f'{index}'
+                )
+            if not isinstance(index, int):
+                dest = np.zeros_like(expected[index])
+                actual.read_direct(dest, source_sel=index)
+                np.testing.assert_array_equal(dest, expected[index], err_msg=f'{index}')
 
 
 def test_differing_fixed_size_dataset_is_an_error_unless_ignored(
