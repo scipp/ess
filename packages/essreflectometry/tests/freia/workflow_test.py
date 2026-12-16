@@ -129,7 +129,7 @@ def test_workflow_folds_detector_correctly():
     assert sc.isclose(
         wire_pos.fields.y.max(), all_pos.fields.y.max(), rtol=sc.scalar(1e-3)
     )
-    # The wires are inclined, so the inter-wire distance `dz`
+    # The wires are curved, so the inter-wire distance `dz`
     # should be slightly smaller than the depth spanned by a wire
     dz = (all_pos.fields.z.max() - all_pos.fields.z.min()) / detector.sizes['wire']
     wire_z_span = (wire_pos.fields.z.max() - wire_pos.fields.z.min()).value
