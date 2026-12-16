@@ -879,6 +879,14 @@ def test_merged_runs_list_the_runs(runs: list[Path]) -> None:
         assert merged['/entry/end_time'].asstr()[()] == '2026-10-26T01:00:19.000Z'
 
 
+def test_listing_of_a_group_is_not_changed_by_the_caller(runs: list[Path]) -> None:
+    with open_merged(runs, RULES) as merged:
+        names = list(merged['entry'])
+        with contextlib.suppress(AttributeError):  # if immutable
+            merged['entry'].keys().clear()
+        assert list(merged['entry']) == names
+
+
 STREAMS = [
     f'{EVENTS}/event_id',
     f'{EVENTS}/event_index',

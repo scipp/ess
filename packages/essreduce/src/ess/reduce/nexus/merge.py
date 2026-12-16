@@ -1502,7 +1502,7 @@ class _MergedGroup(_MergedNode):
     def attrs(self) -> h5py.AttributeManager:
         return self._merge.attrs(self._key)
 
-    def keys(self) -> list[str]:
+    def keys(self) -> tuple[str, ...]:
         return self._merge.children(self._key)
 
     def __iter__(self) -> Iterator[str]:
@@ -1933,13 +1933,13 @@ class _Merge:
         with self._lock:
             return self._object(key).attrs
 
-    def children(self, key: str) -> list[str]:
+    def children(self, key: str) -> tuple[str, ...]:
         """The names in the group at ``key``, after comparing them in all runs."""
         if self._in_scratch(key):
-            return list(self._scratch[key])
+            return tuple(self._scratch[key])
         return self._once('children', key, partial(self._list, key))
 
-    def _list(self, key: str) -> list[str]:
+    def _list(self, key: str) -> tuple[str, ...]:
         names = [_read_children(run, key) for run in self.runs]
         errors: list[Issue] = []
         for name in dict.fromkeys(n for run_names in names for n in run_names or ()):
@@ -1947,8 +1947,8 @@ class _Merge:
         if errors:
             raise MergeError(errors)
         if key == self._entry and _MERGED_RUNS not in names[0]:
-            return [*names[0], _MERGED_RUNS]
-        return names[0]
+            return (*names[0], _MERGED_RUNS)
+        return tuple(names[0])
 
     def values(self, key: str) -> h5py.Dataset:
         """
