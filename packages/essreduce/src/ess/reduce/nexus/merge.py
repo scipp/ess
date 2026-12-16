@@ -63,11 +63,9 @@ runs are closed, in case the workflow caught it.
 
 from __future__ import annotations
 
-import os
 import posixpath
 import re
 import shutil
-import tempfile
 import threading
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Sequence
@@ -393,63 +391,6 @@ class MergePlan:
             raise
         return output
 
-    def open(self) -> h5py.File:
-        """
-        Open the merged runs without copying their data.
-
-        The extendable datasets of the merged file are HDF5 virtual datasets that
-        read the kept rows from the files of the runs. Only the metadata and the
-        fields that index into a sibling, such as ``event_index``, are copied, to
-        a temporary file that is removed when the merged file is closed.
-        Everything that reads HDF5 files through h5py, such as ScippNexus and the
-        workflows, sees the same content as in the file of :meth:`write`, except
-        for ``file_name`` in the root attributes, which is removed. The workflows
-        take the file in place of a file name.
-
-        The files of the runs must stay in place and unchanged while the merged
-        file is open: HDF5 reads a missing part of a virtual dataset as its fill
-        value, without an error.
-
-        A file opened here cannot be merged again, as its virtual datasets cannot
-        be resized. Merge the runs it holds instead.
-
-        Returns
-        -------
-        :
-            The merged file, open read-only. Close it, or use it as a context
-            manager, to remove its temporary file.
-
-        Raises
-        ------
-        ValueError
-            If the plan has errors.
-        RuntimeError
-            If a file changed since the plan was made.
-        """
-        self._check_mergeable()
-        # HDF5 opens the sources of a virtual dataset with the driver of its file.
-        # A file in memory would read the whole file of each run into memory on
-        # every read (core driver), or read fill values (BytesIO), so the merged
-        # file is a temporary file on disk.
-        fd, name = tempfile.mkstemp(suffix='.nxs', prefix='merged-')
-        os.close(fd)
-        try:
-            with ExitStack() as stack:
-                merged = stack.enter_context(h5py.File(name, 'w'))
-                sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
-                first = _Run(self.files[0], sources[0])
-                _read_layout(first)
-                _write_virtual(merged, sources, first.layout, self._streams)
-                _update_logs(merged, sources, self._streams)
-                _update_entry(merged, sources, self.files)
-                _update_root(merged, None)
-            # HDF5 opens the sources in the mode of the file, so reopening it
-            # read-only keeps the files of the runs read-only.
-            return _TemporaryFile(name)
-        except BaseException:
-            Path(name).unlink(missing_ok=True)
-            raise
-
     def _check_mergeable(self) -> None:
         if self.errors:
             raise ValueError(
@@ -458,18 +399,6 @@ class MergePlan:
             )
         if _stamps(self.files) != self.stamps:
             raise RuntimeError('input files changed since the plan was made')
-
-
-class _TemporaryFile(h5py.File):
-    """A file open read-only that is removed when closed."""
-
-    def __init__(self, name: str) -> None:
-        super().__init__(name, 'r')
-        self._temporary = Path(name)
-
-    def close(self) -> None:
-        super().close()
-        self._temporary.unlink(missing_ok=True)
 
 
 def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
@@ -1421,65 +1350,6 @@ def _write(target: h5py.Dataset, stream: _Stream, sources: list[h5py.File]) -> N
             start += len(block)
 
 
-def _write_virtual(
-    merged: h5py.File,
-    sources: list[h5py.File],
-    layout: dict[str, _Node],
-    streams: Sequence[_Stream],
-) -> None:
-    """
-    Make the empty ``merged`` look like the merged file of ``sources``.
-
-    Copies the first source, whose layout is ``layout``, except its extendable
-    datasets, which become virtual datasets of the kept rows of all sources.
-    Datasets whose values the merge shifts, the fields that index into a sibling,
-    are copied and appended to.
-    """
-    first = sources[0]
-    by_path = {stream.paths[0]: stream for stream in streams}
-    for path, node in layout.items():
-        if path == '/':
-            _copy_attrs(first, merged)
-        elif _canonical(node, path) != path:
-            merged[path] = merged[node.canonical]  # hard link
-        elif isinstance(node, h5py.SoftLink):
-            merged[path] = node
-        elif isinstance(node, h5py.ExternalLink):
-            # HDF5 resolves a relative link from the directory of the file, which
-            # is not that of the run for a merged file from MergePlan.open.
-            directory = Path(first.filename).parent
-            merged[path] = h5py.ExternalLink(str(directory / node.filename), node.path)
-        elif isinstance(node, _Group):
-            _copy_attrs(first[path], merged.create_group(path))
-        elif (stream := by_path.get(path)) is None:
-            first.copy(path, merged[_parent(path)], name=path.rsplit('/', 1)[1])
-        elif any(map(stream.shifts, range(len(stream.rows)))):
-            first.copy(path, merged[_parent(path)], name=path.rsplit('/', 1)[1])
-            _write(merged[path], stream, sources)
-        else:
-            _copy_attrs(first[path], _create_virtual(merged, path, stream, sources))
-
-
-def _create_virtual(
-    merged: h5py.File, path: str, stream: _Stream, sources: list[h5py.File]
-) -> h5py.Dataset:
-    parts = stream.parts(sources)
-    first = parts[0]
-    layout = h5py.VirtualLayout(
-        shape=(sum(len(run) for run in stream.rows), *first.shape[1:]),
-        dtype=first.dtype,
-        maxshape=first.maxshape,
-    )
-    start = 0
-    for part, keep in zip(parts, stream.rows, strict=True):
-        if not keep:
-            continue
-        source = h5py.VirtualSource(part)  # by the absolute path of its file
-        layout[start : start + len(keep)] = source[keep.start : keep.stop]
-        start += len(keep)
-    return merged.create_virtual_dataset(path, layout)
-
-
 def _copy_attrs(source: h5py.HLObject, target: h5py.HLObject) -> None:
     for name, value in source.attrs.items():
         # The dtype of the attribute, with its string encoding and length
@@ -1559,8 +1429,7 @@ def _update_root(merged: h5py.File, output: Path | None) -> None:
     """
     Describe the merged file in the attributes the file writer sets.
 
-    The merged runs of :func:`open_merged` and the merged file of
-    :meth:`MergePlan.open`, with ``output`` None, have no file name.
+    The merged runs of :func:`open_merged`, with ``output`` None, have no file name.
     """
     if 'file_name' in merged.attrs:
         if output is None:
