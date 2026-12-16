@@ -2,15 +2,11 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 """Merge the NeXus files of consecutive runs into one run.
 
-There are two ways to merge runs, which run the same checks:
+A workflow reads :class:`MergedRuns` in place of a file, from the files of the
+runs, without copying data. :meth:`MergedRuns.write` writes the merged file, if one
+is needed.
 
-- :func:`plan_merge` checks the runs and plans the merge, and
-  :meth:`MergePlan.write` writes the merged file.
-- :func:`open_merged` opens the runs as one merged run, :class:`MergedRuns`,
-  which a workflow reads in place of a file, without copying data. It reads
-  like the merged file that :meth:`MergePlan.write` writes.
-
-A single file is accepted as well, which gives a copy with the padding stripped.
+A single file is accepted as well, which strips its padding.
 A merged file can be merged again, with more runs or with other merged files.
 
 A dataset whose first dimension is unlimited holds data streamed during the run,
@@ -52,40 +48,26 @@ keeps a single value, as in a single run.
 :class:`MergeRules` also says how much the values of an NXlog may vary over all
 runs: the merge is meant for runs whose device settings are the same.
 
-To write a merged file, make a plan, which checks everything, look at its
-issues, then write the file:
+Merge the runs, look at the issues, then use them in a workflow, or write the
+merged file:
 
 .. code-block:: python
 
-    plan = plan_merge(files, MergeRules.from_toml(rules_file))
-    for issue in plan.issues:
+    runs = MergedRuns(files, MergeRules.from_toml(rules_file))
+    for issue in runs.check():
         print(issue)
-    plan.write(output)  # raises MergeError if the plan has errors
+
+    wf[Filename[SampleRun]] = runs
+    runs.write(output)
+
+Both raise :class:`MergeError` if there are errors among the issues. The call of
+:meth:`MergedRuns.check` is optional. Without it, a workflow checks what it reads,
+when it first reads it, and does not check anything else, apart from the order of the
+runs, the identity of their template, their root attributes, and the NXlogs that the
+rules match. That is faster, as it skips the many objects that no workflow reads.
 
 The merged file is the first file with the data of the other runs appended, so
 it keeps the attributes, links, chunking, and compression of the first file.
-
-To feed the merged runs into a workflow without copying their data, open them.
-The workflow reads the data from the files of the runs:
-
-.. code-block:: python
-
-    try:
-        with open_merged(files, MergeRules.from_toml(rules_file)) as runs:
-            wf[Filename[SampleRun]] = runs
-            result = wf.compute(...)
-    except MergeError as err:
-        for issue in err.errors:
-            print(issue)
-        raise
-    for issue in runs.issues:  # the warnings and infos
-        print(issue)
-
-:func:`open_merged` checks the order of the runs, their template information
-and root attributes, and the NXlogs that the rules match. Everything else is
-checked when the workflow first reads it, so what the workflow does not read
-is not checked. A failed check raises :class:`MergeError` in the workflow, and
-again when the runs are closed, in case the workflow caught it.
 """
 
 from __future__ import annotations
@@ -97,14 +79,15 @@ import shutil
 import threading
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from fnmatch import fnmatchcase
 from functools import cache, cached_property, partial, wraps
 from itertools import count, pairwise
 from pathlib import Path
-from typing import Any, Literal, Self, TypeVar
+from types import MappingProxyType
+from typing import Any, Literal, TypeVar
 
 import h5py
 import numpy as np
@@ -367,10 +350,9 @@ class MergeError(Exception):
     """
     The runs differ in a way that prevents merging them.
 
-    Raised by :meth:`MergePlan.write` if the plan has errors, by
-    :func:`open_merged`, while a workflow reads :class:`MergedRuns`, and when
-    they are closed. Not a ``ValueError`` or ``KeyError``, as code that reads
-    NeXus files catches those to carry on without the object it tried to read:
+    Raised while a workflow reads :class:`MergedRuns`, and by
+    :meth:`MergedRuns.write`. Not a ``ValueError`` or ``KeyError``, as code that
+    reads NeXus files catches those to carry on without the object it tried to read:
     ScippNexus while following ``depends_on`` chains, and workflow providers that
     fall back to defaults, such as for the pulse period of the source. That would
     hide the error.
@@ -382,31 +364,116 @@ class MergeError(Exception):
         """The errors found."""
 
 
-@dataclass(frozen=True)
-class MergePlan:
+class MergedRuns:
     """
-    Runs to merge, what the checks found, and which rows of each run go into the
-    merged file. Holds no data of the runs.
+    Runs to merge, which read like one run.
 
-    Make one with :func:`plan_merge`.
+    Workflows take it in place of a file name:
+
+    .. code-block:: python
+
+        wf[Filename[SampleRun]] = MergedRuns(files, rules)
+
+    This holds for workflows that open files with
+    :func:`ess.reduce.nexus.open_nexus_file`, as the providers of
+    :class:`ess.reduce.nexus.GenericNeXusWorkflow` do. Providers that open the file
+    name themselves, such as with :class:`h5py.File`, cannot read it, and fail with
+    errors that do not say why.
+
+    The files are opened on first use. This checks the order of the runs, their
+    ``ess_nexus_build_info`` and root attributes, and the NXlogs that the rules
+    match, as these hold whether or not a workflow reads them. Everything else is
+    checked when it is first read, or by :meth:`check`: listing a group compares
+    the names in it in all runs, getting a streamed dataset compares the pulse
+    times or the NXlog it is in, and reading any other dataset compares its values.
+
+    A failed check raises :class:`MergeError` in the workflow. From then on, opening
+    the merged runs raises it as well, in case the workflow caught it.
     """
 
-    files: tuple[Path, ...]
-    """The files of the runs, absolute, in the order of their start times."""
-    issues: tuple[Issue, ...]
-    stamps: tuple[tuple[int, int], ...] = field(repr=False)
-    """Size and modification time of each file, to detect a changed file."""
-    _streams: tuple[_Stream, ...] = field(repr=False)
-    """The extendable datasets and the rows of each run they get, empty if the plan
-    has errors."""
+    def __init__(self, files: Sequence[Path | str], rules: MergeRules) -> None:
+        """
+        Parameters
+        ----------
+        files:
+            The NeXus files of the runs, in any order. They must stay unchanged
+            while the merged runs are in use.
+        rules:
+            Which differences between the runs prevent merging them.
+        """
+        if not files:
+            raise ValueError('merging needs at least one file')
+        self._paths = tuple(Path(p).resolve() for p in files)
+        self._rules = rules
+        self._lock = threading.Lock()
+        self._opened: _View | None = None
+
+    def __repr__(self) -> str:
+        return f'MergedRuns({[path.name for path in self._paths]})'
+
+    @property
+    def _view(self) -> _View:
+        with self._lock:  # the threads of a workflow start to read at the same time
+            if self._opened is None:
+                with ExitStack() as stack:
+                    checks = _Checks(_open_runs(self._paths, stack), self._rules)
+                    checks.check_up_front()
+                    self._opened = _View(checks)
+                    stack.pop_all()
+            return self._opened
+
+    @property
+    def files(self) -> tuple[Path, ...]:
+        """The files of the runs, absolute, in the order of their start times."""
+        return tuple(run.path for run in self._view.checks.runs)
+
+    @property
+    def issues(self) -> tuple[Issue, ...]:
+        """What the checks found so far."""
+        return tuple(self._view.checks.issues)
 
     @property
     def errors(self) -> tuple[Issue, ...]:
+        """The issues that prevent merging the runs."""
         return tuple(issue for issue in self.issues if issue.severity == 'error')
+
+    @property
+    def root(self) -> Any:
+        """
+        The root group of the merged run, read-only, which a
+        :class:`scippnexus.Group` can wrap.
+
+        It has the part of the interface of :class:`h5py.Group` that ScippNexus uses.
+        It reads like the file that :meth:`write` writes, but has neither
+        ``file_name`` nor ``file_time`` in its attributes.
+
+        Raises
+        ------
+        MergeError
+            If the checks found errors so far.
+        """
+        if errors := self.errors:
+            raise MergeError(errors)
+        return self._view.node('/')
+
+    def check(self) -> tuple[Issue, ...]:
+        """
+        Run all checks, also of what no workflow reads.
+
+        Reads the layout, values of datasets that are not streamed, NXlogs, and
+        pulse times, but not events, nor the attributes of runs after the first.
+
+        Returns
+        -------
+        :
+            The issues found. Does not raise if there are errors among them.
+        """
+        self._view.checks.check_tree('/')
+        return self.issues
 
     def write(self, output: Path | str) -> Path:
         """
-        Write the merged file.
+        Write the merged file, after running all checks.
 
         The file is written under a temporary name next to ``output`` and renamed
         when complete, so ``output`` never holds a partial file. A partial file
@@ -426,30 +493,30 @@ class MergePlan:
         Raises
         ------
         MergeError
-            If the plan has errors.
+            If the checks find errors.
         RuntimeError
-            If a file changed since the plan was made.
+            If a file changed since it was opened.
         FileExistsError
             If ``output`` exists.
         """
         output = Path(output).resolve()
-        if self.errors:
-            raise MergeError(self.errors)
-        if _stamps(self.files) != self.stamps:
-            raise RuntimeError('input files changed since the plan was made')
+        self.check()
+        if errors := self.errors:
+            raise MergeError(errors)
+        checks = self._view.checks
+        if any(_stamp(run.path) != run.stamp for run in checks.runs):
+            raise RuntimeError('input files changed since they were opened')
         if output.exists():
             raise FileExistsError(output)
         incomplete = output.with_name(f'{output.name}.partial')
         try:
-            shutil.copyfile(self.files[0], incomplete)
-            with ExitStack() as stack:
-                sources = [stack.enter_context(_open_run(p)) for p in self.files]
-                merged = stack.enter_context(h5py.File(incomplete, 'r+'))
-                for stream in self._streams:
-                    path = stream.paths[0]
-                    _write(merged[path], stream, [source[path] for source in sources])
+            shutil.copyfile(checks.first.path, incomplete)
+            with h5py.File(incomplete, 'r+') as merged:
+                for path in checks.extendable():
+                    parts = [run.file[path] for run in checks.runs]
+                    _write(merged[path], checks.stream(path), parts)
                 _update_logs(merged)
-                _update_entry(merged, sources, self.files)
+                _update_entry(merged[checks.entry], checks.runs)
                 _update_root(merged, output)
             incomplete.replace(output)
         except BaseException:
@@ -457,271 +524,96 @@ class MergePlan:
             raise
         return output
 
-
-def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
-    """
-    Check whether the runs in ``files`` can be merged, and plan the merge.
-
-    Runs every check that :class:`MergedRuns` runs when a workflow reads all of
-    the merged runs. Reads the layout, values of datasets that are not streamed,
-    NXlogs, and pulse times, but not events, nor the attributes of runs after
-    the first.
-
-    Parameters
-    ----------
-    files:
-        The NeXus files of the runs, in any order.
-    rules:
-        Which differences between the runs prevent merging them.
-
-    Returns
-    -------
-    :
-        The runs in the order of their start times, and the issues found.
-    """
-    with ExitStack() as stack:
-        checks = _Checks(_open_runs(files, stack), rules)
-        checks.check_up_front()
-        checks.check_tree('/')
-        issues = tuple(checks.issues)
-        datasets = dict.fromkeys(filter(_is_extendable, checks.first.layout.values()))
-        streams = (
-            ()
-            if any(issue.severity == 'error' for issue in issues)
-            else tuple(checks.stream(dataset.canonical) for dataset in datasets)
-        )
-    paths = tuple(run.path for run in checks.runs)
-    return MergePlan(
-        files=paths, issues=issues, stamps=_stamps(paths), _streams=streams
-    )
-
-
-def open_merged(files: Sequence[Path | str], rules: MergeRules) -> MergedRuns:
-    """
-    Open the runs in ``files`` as one merged run, without copying their data.
-
-    Checks the order of the runs, their template information and root
-    attributes, and the NXlogs that ``rules`` match, as these hold whether or not
-    a workflow reads them. Everything else is checked with the checks of
-    :func:`plan_merge` when it is first read, so only what is read is checked.
-
-    Parameters
-    ----------
-    files:
-        The NeXus files of the runs, in any order. They must stay unchanged while
-        the merged runs are open.
-    rules:
-        Which differences between the runs prevent merging them.
-
-    Returns
-    -------
-    :
-        The merged runs, read-only. Workflows that read files with
-        :func:`ess.reduce.nexus.open_nexus_file` take them in place of a file
-        name, see :class:`MergedRuns`. Close them, or use them as a context
-        manager.
-
-    Raises
-    ------
-    MergeError
-        If the runs overlap in time, a run has no ``ess_nexus_build_info``, the
-        template information or root attributes differ, or a log that a rule
-        matches violates it.
-    """
-    with ExitStack() as stack:
-        checks = _Checks(_open_runs(files, stack), rules)
-        if errors := checks.check_up_front():
-            raise MergeError(errors)
-        merged = MergedRuns(_View(checks))
-        stack.pop_all()
-    return merged
-
-
-class _MergedNode:
-    """An object of :class:`MergedRuns`, with the interface of h5py that ScippNexus
-    uses."""
-
-    def __init__(self, view: _View, name: str) -> None:
-        self._view = view
-        self._name = name
-
-    @property
-    def name(self) -> str:
-        """The path by which the object was reached, as in h5py."""
-        return self._name
-
-    @property
-    def file(self) -> MergedRuns:
-        return self._view.root
-
-    @property
-    def parent(self) -> _MergedGroup:
-        return self._view.node(posixpath.dirname(self._name))
-
-    def __repr__(self) -> str:
-        return f'<{type(self).__name__} "{self._name}">'
-
-
-class _MergedGroup(_MergedNode):
-    def __init__(self, view: _View, name: str, key: str) -> None:
-        super().__init__(view, name)
-        self._key = key
-
-    @property
-    def attrs(self) -> Mapping[str, Any]:
-        return self._view.attrs(self._key)
-
-    def keys(self) -> tuple[str, ...]:
-        return self._view.children(self._key)
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self.keys())
-
-    def __len__(self) -> int:
-        return len(self.keys())
-
-    def __contains__(self, name: str) -> bool:
-        return self.get(name) is not None
-
-    def items(self) -> list[tuple[str, Any]]:
-        return [(name, self.get(name)) for name in self.keys()]
-
-    def values(self) -> list[Any]:
-        return [self.get(name) for name in self.keys()]
-
-    def __getitem__(self, name: str) -> Any:
-        return self._view.node(self._path(name))
-
-    def get(self, name: str, default: Any = None, *, getlink: bool = False) -> Any:
-        try:
-            if getlink:
-                return self._view.link(self._path(name))
-            return self[name]
-        except KeyError:
-            return default
-
-    def _path(self, name: str) -> str:
-        return posixpath.normpath(posixpath.join(self._name, name))
-
-
-class MergedRuns(_MergedGroup):
-    """
-    Runs opened by :func:`open_merged`, read-only, as one merged run.
-
-    Reads like the merged file of :meth:`MergePlan.write`, except for
-    ``file_name`` in the root attributes, which it does not have, and
-    ``file_time``. It is the root group of the merged run, with the part of the
-    interface of :class:`h5py.Group` that ScippNexus uses, so a
-    :class:`scippnexus.Group` can wrap it.
-
-    Workflows take it in place of a file name, if they open files with
-    :func:`ess.reduce.nexus.open_nexus_file`, as the providers of
-    :class:`ess.reduce.nexus.GenericNeXusWorkflow` do:
-
-    .. code-block:: python
-
-        wf[Filename[SampleRun]] = runs
-
-    Providers that open the file name themselves, such as with
-    :class:`h5py.File`, cannot read it, and fail with errors that do not say why.
-
-    Reading an object for the first time checks it against the other runs, and
-    so does listing a group: ``keys()``, ``len()``, and iterating compare the
-    names in the group, and ``in``, ``get``, ``items()``, and ``values()`` check
-    the objects they get. Getting a streamed dataset plans which rows of each
-    run it holds, which reads the pulse times or the NXlog it is in. A failed
-    check raises :class:`MergeError`. The issues found are kept in
-    :attr:`issues`, and closing raises if there are errors among them.
-    """
-
-    def __init__(self, view: _View) -> None:
-        super().__init__(view, '/', '/')
-        view.root = self
-
-    @property
-    def files(self) -> tuple[Path, ...]:
-        """The files of the runs, absolute, in the order of their start times."""
-        return tuple(run.path for run in self._view.checks.runs)
-
-    @property
-    def issues(self) -> tuple[Issue, ...]:
-        """What the checks found so far."""
-        return tuple(self._view.checks.issues)
-
-    @property
-    def errors(self) -> tuple[Issue, ...]:
-        return tuple(issue for issue in self.issues if issue.severity == 'error')
-
     def close(self) -> None:
         """
         Close the files of the runs.
 
-        Raises
-        ------
-        MergeError
-            If a check failed while the runs were open, even if the failure was
-            caught by the reader.
+        Using the merged runs again opens them again, without the issues found before.
         """
-        self._view.close()
-        if errors := self.errors:
-            raise MergeError(errors)
+        with self._lock:
+            if self._opened is not None:
+                self._opened.close()
+                self._opened = None
 
-    def __enter__(self) -> Self:
-        return self
 
-    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
-        if isinstance(exc, MergeError):
-            self._view.close()  # raised already
-        else:
-            self.close()
+class _MergedNode:
+    """
+    An object of :attr:`MergedRuns.root`: one of the first run, whose contents are
+    compared in all runs, or merged, when read.
+    """
+
+    def __init__(self, view: _View, name: str, path: str, obj: h5py.HLObject) -> None:
+        self._view = view
+        self._path = path
+        self._obj = obj
+        self.name = name
+        """The path by which the object was reached, as in h5py."""
+        self.attrs = obj.attrs
+
+    @property
+    def file(self) -> _MergedGroup:
+        return self._view.node('/')
+
+    @property
+    def parent(self) -> _MergedGroup:
+        return self._view.node(posixpath.dirname(self.name))
+
+    def __repr__(self) -> str:
+        return f'<{type(self).__name__} "{self.name}">'
+
+
+class _MergedGroup(_MergedNode, Mapping[str, Any]):
+    def __getitem__(self, name: str) -> Any:
+        return self._view.node(posixpath.normpath(posixpath.join(self.name, name)))
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._view.names(self._path))
+
+    def __len__(self) -> int:
+        return len(self._view.names(self._path))
+
+    def items(self) -> list[tuple[str, Any]]:
+        """The objects by name, None for a broken link, as in h5py."""
+        return [(name, self.get(name)) for name in self]
 
 
 class _MergedDataset(_MergedNode):
-    """A dataset that is not extendable: of the first run, or computed by the merge."""
+    """A dataset that is not extendable."""
 
-    def __init__(self, view: _View, name: str, key: str, dataset: h5py.Dataset):
-        super().__init__(view, name)
-        self._key = key
-        self.shape = dataset.shape
-        self.dtype = dataset.dtype
-        self.ndim = dataset.ndim
-        self.maxshape = dataset.maxshape
-
-    @property
-    def attrs(self) -> Mapping[str, Any]:
-        return self._view.attrs(self._key)
+    def __init__(self, view: _View, name: str, path: str, obj: h5py.Dataset) -> None:
+        super().__init__(view, name, path, obj)
+        self.shape, self.dtype = obj.shape, obj.dtype
+        self.ndim, self.maxshape = obj.ndim, obj.maxshape
 
     def __len__(self) -> int:
         return self.shape[0]
 
     def __getitem__(self, index: Any) -> Any:
-        return self._view.values(self._key)[index]
+        return self._view.values(self._path, self._obj)[index]
 
     def read_direct(
         self, dest: np.ndarray, source_sel: Any = None, dest_sel: Any = None
     ) -> None:
-        self._view.values(self._key).read_direct(dest, source_sel, dest_sel)
+        values = self._view.values(self._path, self._obj)
+        if isinstance(values, h5py.Dataset):
+            values.read_direct(dest, source_sel, dest_sel)
+        else:  # a summary, the same in all elements if there are several
+            dest[() if dest_sel is None else dest_sel] = values.flat[0]
 
     def asstr(self, *args: Any, **kwargs: Any) -> Any:
-        return self._view.values(self._key).asstr(*args, **kwargs)
+        return self._view.values(self._path, self._obj).asstr(*args, **kwargs)
 
 
 class _MergedStream(_MergedNode):
     """An extendable dataset: the merged rows of all runs, read from their files."""
 
-    def __init__(
-        self, view: _View, name: str, stream: _Stream, parts: list[h5py.Dataset]
-    ) -> None:
-        super().__init__(view, name)
-        self._stream = stream
-        self._parts = parts
+    def __init__(self, view: _View, name: str, path: str, obj: h5py.Dataset) -> None:
+        super().__init__(view, name, path, obj)
+        self._stream = view.checks.stream(path)
+        self._parts = [run.file[path] for run in view.checks.runs]
         """The dataset in each run, or what ``asstr`` of it gives."""
-        first = parts[0]
-        self.attrs = first.attrs
-        self.shape = (stream.length, *first.shape[1:])
-        self.dtype = first.dtype
-        self.ndim = first.ndim
-        self.maxshape = first.maxshape
+        self.shape = (self._stream.length, *obj.shape[1:])
+        self.dtype, self.ndim, self.maxshape = obj.dtype, obj.ndim, obj.maxshape
 
     def __len__(self) -> int:
         return self.shape[0]
@@ -770,34 +662,14 @@ class _MergedStream(_MergedNode):
         if isinstance(first, int | np.integer):
             i = int(first) + (self.shape[0] if first < 0 else 0)
             if not 0 <= i < self.shape[0]:
-                raise IndexError(f'index {first} is out of range for {self._name}')
+                raise IndexError(f'index {first} is out of range for {self.name}')
             return i, i + 1, None, rest
         if isinstance(first, slice):
             start, stop, step = first.indices(self.shape[0])
             if step < 1:
                 raise ValueError(f'Step must be >= 1 (got {step})')  # as h5py
             return start, max(start, stop), step, rest
-        raise TypeError(f'{self._name} cannot be indexed with {index!r}')
-
-
-class _ReadOnlyAttrs(Mapping[str, Any]):
-    """The attributes of an h5py object, without the means to change them."""
-
-    def __init__(self, attrs: h5py.AttributeManager) -> None:
-        self._attrs = attrs
-
-    def __getitem__(self, name: str) -> Any:
-        return self._attrs[name]
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._attrs)
-
-    def __len__(self) -> int:
-        return len(self._attrs)
-
-    def get_id(self, name: str | bytes) -> h5py.h5a.AttrID:
-        """The low-level attribute, from which ScippNexus reads string encodings."""
-        return self._attrs.get_id(name)
+        raise TypeError(f'{self.name} cannot be indexed with {index!r}')
 
 
 _T = TypeVar('_T')
@@ -830,169 +702,105 @@ def _once(method: Callable[[Any, str], _T]) -> Callable[[Any, str], _T]:
 
 class _View:
     """
-    The state of :class:`MergedRuns`: the checks of the runs, and the objects the
-    merge computes.
+    The open runs of :class:`MergedRuns`, as the objects of one run.
 
-    Objects are identified by their path in the first run, called key here: the
-    path with soft links resolved and with each group under its canonical path.
-    What the merge computes, apart from the extendable datasets, is written to
-    ``scratch``, a file in memory, so it has the h5py objects of a file, with
-    string encodings and attribute ids: the root attributes, the end time and
-    merged runs of the entry, and the summaries of NXlogs.
+    These wrap the h5py objects of the first run. The list of merged runs, which the
+    first run does not have, is in ``extra``, a file in memory.
     """
 
     def __init__(self, checks: _Checks) -> None:
         self.checks = checks
-        self.lock = checks.lock
-        self.root: MergedRuns
-        self._done: dict[tuple[str, str], Any] = {}
-        self._objects: dict[str, h5py.HLObject] = {}
-        self._entry = checks.entry
-        first = checks.first.file
-        scratch = self._scratch = h5py.File(
+        self._nodes: dict[str, Any] = {}
+        self._extra = h5py.File(
             uuid.uuid4().hex, 'w', driver='core', backing_store=False
         )
-        _copy_attrs(first, scratch)
-        _update_root(scratch, None)
-        entry = scratch.create_group(self._entry)
-        _copy_attrs(first[self._entry], entry)
-        if 'end_time' in first[self._entry]:
-            first.copy(first[f'{self._entry}/end_time'], entry, name='end_time')
-        runs = checks.runs
-        _update_entry(scratch, [run.file for run in runs], [run.path for run in runs])
+        _add_merged_runs(self._extra.create_group(checks.entry), checks.runs)
+        self._merged_runs = posixpath.join(checks.entry, _MERGED_RUNS)
 
     def close(self) -> None:
-        self._scratch.close()
+        self._extra.close()
         for run in self.checks.runs:
             run.file.close()
 
     def node(self, name: str) -> Any:
-        """The object at the absolute path ``name``."""
-        key = self._locate(name)
-        if not isinstance(key, str):  # behind an external link
-            return key
-        if key == '/':
-            return self.root
-        with self.lock:
-            obj = self._object(key)
-            if isinstance(obj, h5py.Group):
-                return _MergedGroup(self, name, key)
-            if not isinstance(obj, h5py.Dataset):
-                return obj  # a named datatype
-            if not self._in_scratch(key) and _is_extendable(
-                self.checks.first.layout[key]
-            ):
-                return _MergedStream(
-                    self, name, self.checks.stream(key), self._parts(key)
-                )
-            return _MergedDataset(self, name, key, obj)
-
-    @_once
-    def _locate(self, name: str) -> str | h5py.HLObject:
         """
-        The key of the object at the absolute path ``name``, after comparing each
-        path on the way in all runs, or the object of the first run if it is
-        behind an external link.
+        The object at the absolute path ``name``, the same one every time, after
+        comparing each link on the way in all runs.
         """
-        key = '/'
-        parts = [part for part in name.split('/') if part]
-        for i, part in enumerate(parts):
-            path = posixpath.join(key, part)
-            if self._in_scratch(path):
-                key = path
-                continue
-            node = self.checks.record(path)
-            if isinstance(node, h5py.SoftLink):
-                target = self._locate(posixpath.join(key, node.path))
-            elif isinstance(node, h5py.ExternalLink):
-                target = self.checks.first.file[path]
-            elif node is None:
-                raise KeyError(f"no object '{name}' in the merged runs")
-            else:
-                target = node.canonical
-            if not isinstance(target, str):
-                rest = '/'.join(parts[i + 1 :])
-                return target[rest] if rest else target
-            key = target
-        return key
+        with self.checks.lock:
+            if name not in self._nodes:
+                self._nodes[name] = self._make_node(name)
+            return self._nodes[name]
 
-    def link(self, name: str) -> h5py.HardLink | h5py.SoftLink | h5py.ExternalLink:
-        """The link at the absolute path ``name``, as h5py gives it."""
-        parent = self._locate(posixpath.dirname(name))
+    def _make_node(self, name: str) -> Any:
+        checks, first = self.checks, self.checks.first.file
+        if name == '/':
+            root = _MergedGroup(self, '/', '/', first['/'])
+            root.attrs = MappingProxyType(
+                {k: v for k, v in root.attrs.items() if k not in _PER_RUN_ROOT_ATTRS}
+            )
+            return root
+        parent = self.node(posixpath.dirname(name))
         base = posixpath.basename(name)
-        if not isinstance(parent, str):  # behind an external link
-            return parent.get(base, getlink=True)
-        if self._in_scratch(path := posixpath.join(parent, base)):
-            return h5py.HardLink()
-        if (node := self.checks.record(path)) is None:
+        if isinstance(parent, h5py.Group):  # in extra, or behind an external link
+            return parent[base]
+        path = (
+            posixpath.join(parent._path, base)
+            if isinstance(parent, _MergedGroup)
+            else None
+        )
+        if path == self._merged_runs:
+            return self._extra[path]
+        node = None if path is None else checks.record(path)
+        if node is None:
             raise KeyError(f"no object '{name}' in the merged runs")
-        if isinstance(node, h5py.SoftLink | h5py.ExternalLink):
-            return node
-        return h5py.HardLink()
+        if isinstance(node, h5py.ExternalLink):
+            return first[path]
+        if isinstance(node, h5py.SoftLink):
+            target = self.node(
+                posixpath.normpath(posixpath.join(parent._path, node.path))
+            )
+            if isinstance(target, _MergedNode):
+                target = copy.copy(target)
+                target.name = name
+            return target
+        path = node.canonical
+        if path == posixpath.join(checks.entry, 'end_time'):
+            return checks.runs[-1].file[path]
+        obj = first[path]
+        if isinstance(node, _Group):
+            return _MergedGroup(self, name, path, obj)
+        if isinstance(node, _Dataset):
+            kind = _MergedStream if node.extendable else _MergedDataset
+            return kind(self, name, path, obj)
+        return obj  # a named datatype
 
-    def attrs(self, key: str) -> _ReadOnlyAttrs:
-        """The attributes of the first run, as runs of a template have the same."""
-        with self.lock:
-            obj = self._scratch if key == '/' else self._object(key)
-            return _ReadOnlyAttrs(obj.attrs)
-
-    def children(self, key: str) -> tuple[str, ...]:
-        """The names in the group at ``key``, after comparing them in all runs."""
-        if self._in_scratch(key):
-            return tuple(self._scratch[key])
-        names = self.checks.children(key)
-        if key == self._entry and _MERGED_RUNS not in names:
+    def names(self, path: str) -> tuple[str, ...]:
+        """The names in the group at ``path``, after comparing them in all runs."""
+        names = self.checks.children(path)
+        if path == self.checks.entry and _MERGED_RUNS not in names:
             return (*names, _MERGED_RUNS)
         return names
 
-    def values(self, key: str) -> h5py.Dataset:
+    def values(self, path: str, first: h5py.Dataset) -> h5py.Dataset | np.ndarray:
         """
-        The dataset at ``key`` to read the values from, after comparing them in all
-        runs: the dataset of the first run, or of the scratch file.
+        What to read the values of a dataset that is not extendable from: for a
+        summary of an NXlog, that of the merged values, otherwise the dataset
+        ``first`` of the first run, after comparing its values in all runs.
         """
-        if not self._in_scratch(key):
-            log, name = key.rsplit('/', 1)
-            if name in _LOG_SUMMARIES and _nx_class(self.checks.first, log) == 'NXlog':
-                return self._summaries(log)[name]
-            self.checks.check_values(key)
-        with self.lock:
-            return self._object(key)
-
-    @_once
-    def _summaries(self, log: str) -> h5py.Group:
-        """The summaries of the NXlog at ``log``, of the merged values, in scratch."""
-        first = self.checks.first.file
-        source = first[log]
-        target = self._scratch.require_group(log)
-        for name in _LOG_SUMMARIES:
-            if name in source:
-                first.copy(source[name], target, name=name)
-        if 'value' in source:
-            _set_summaries(target, self.node(f'{log}/value')[()])
-        return target
-
-    @_once
-    def _parts(self, key: str) -> list[h5py.Dataset]:
-        """The extendable dataset at ``key`` in each run."""
-        return [run.file[key] for run in self.checks.runs]
-
-    def _in_scratch(self, key: str) -> bool:
-        """Whether the object at ``key`` is the one of the scratch file."""
-        merged_runs = f'{self._entry}/{_MERGED_RUNS}'
-        return (
-            key in (f'{self._entry}/end_time', merged_runs)
-            or key.startswith(f'{merged_runs}/')
-        ) and key in self._scratch
-
-    def _object(self, key: str) -> h5py.HLObject:
-        """The h5py object at ``key`` of the scratch file or the first run."""
-        if (obj := self._objects.get(key)) is None:
-            file = self._scratch if self._in_scratch(key) else self.checks.first.file
-            obj = self._objects[key] = file[key]
-        return obj
+        log, name = path.rsplit('/', 1)
+        if (
+            name in _LOG_SUMMARIES
+            and _nx_class(self.checks.first, log) == 'NXlog'
+            and (values := self.node(log).get('value')) is not None
+            and (summary := _summarize(name, values[()])) is not None
+        ):
+            return np.full(first.shape, summary, first.dtype)
+        self.checks.check_values(path)
+        return first
 
 
-def _open_run(path: Path | str) -> h5py.File:
+def _open_run(path: Path) -> h5py.File:
     # Without a chunk cache, HDF5 reads chunks straight into the array of the
     # caller. The default cache (8 MiB per dataset in HDF5 2.0) copies each chunk
     # once more, and the merged runs keep the datasets of every run open.
@@ -1001,17 +809,19 @@ def _open_run(path: Path | str) -> h5py.File:
     )
 
 
-def _open_runs(files: Sequence[Path | str], stack: ExitStack) -> list[_Run]:
+def _open_runs(files: Sequence[Path], stack: ExitStack) -> list[_Run]:
     """Open the files of the runs, read-only, in the order of their start times."""
-    if not files:
-        raise ValueError('merging needs at least one file')
-    opened = [(Path(p).resolve(), stack.enter_context(_open_run(p))) for p in files]
-    opened.sort(key=lambda run: _entry_time(run[1], 'start_time'))
-    return [_Run(path, file) for path, file in opened]
+    runs = [
+        _Run(path=path, stamp=_stamp(path), file=stack.enter_context(_open_run(path)))
+        for path in files
+    ]
+    return sorted(runs, key=lambda run: _entry_time(run.file, 'start_time'))
 
 
-def _stamps(files: Sequence[Path]) -> tuple[tuple[int, int], ...]:
-    return tuple((p.stat().st_size, p.stat().st_mtime_ns) for p in files)
+def _stamp(path: Path) -> tuple[int, int]:
+    """Size and modification time of a file, to detect a changed file."""
+    stat = path.stat()
+    return stat.st_size, stat.st_mtime_ns
 
 
 def _entry(file: h5py.File) -> h5py.Group:
@@ -1060,6 +870,7 @@ class _Run:
     """The file of a run, open, and the records of its objects read so far."""
 
     path: Path
+    stamp: tuple[int, int]
     file: h5py.File
     layout: dict[str, _Node] = field(default_factory=dict)
     """
@@ -1191,10 +1002,10 @@ class _Checks:
     The checks of the runs to merge, each run once per object, and the plans of
     the extendable datasets, which the checks make possible.
 
-    :func:`plan_merge` runs all checks, :class:`MergedRuns` those of the objects
-    a workflow reads. A check that finds errors raises :class:`MergeError`, after
-    adding its issues to :attr:`issues`. Each check runs once, under a lock, as
-    several threads of a workflow may read at the same time.
+    :meth:`MergedRuns.check` runs all checks, and reading the merged runs those of
+    the objects it reads. A check that finds errors raises :class:`MergeError`, after
+    adding its issues to :attr:`issues`. The checks run under a lock, as several
+    threads of a workflow may read at the same time.
     """
 
     def __init__(self, runs: list[_Run], rules: MergeRules) -> None:
@@ -1211,55 +1022,49 @@ class _Checks:
             partial(_may_differ, self.first, self.entry, rules)
         )
 
-    def check_up_front(self) -> list[Issue]:
+    def check_up_front(self) -> None:
         """
         Check what holds whether or not a workflow reads it: the order of the runs,
-        their root attributes and template information, on which trusting the
-        attributes of the first run rests, and the NXlogs that the rules match.
+        their root attributes and the identity of their template, on which trusting
+        the attributes of the first run rests, and the NXlogs that the rules match.
 
-        Returns
-        -------
-        :
-            The errors found.
+        Does not raise if a check fails.
         """
-        errors: list[Issue] = []
-        _collect(partial(self._report, _check_runs(self.runs, self.rules)), errors)
+        with suppress(MergeError):
+            self._report(_check_runs(self.runs, self.rules))
         for name in (_BUILD_INFO, _TEMPLATE):
-            errors += self.check_tree(posixpath.join(self.entry, name))
+            self.check_tree(posixpath.join(self.entry, name))
         used: set[int] = set()  # ids, a Rule is not hashable
         for paths in self._links.values() if self.rules.rules else ():
             for path in paths:
                 rule = self.rules.rule_for(path)
                 if rule is not None and _nx_class(self.first, path) == 'NXlog':
                     used.add(id(rule))
-                    if (
-                        node := _collect(partial(self.record, path), errors)
-                    ) is not None:
-                        _collect(partial(self.check_log, node.canonical), errors)
+                    with suppress(MergeError):
+                        if (node := self.record(path)) is not None:
+                            self.check_log(node.canonical)
         self._report(_unused_rules(self.rules, used))
-        return list(dict.fromkeys(errors))
 
-    def check_tree(self, path: str) -> list[Issue]:
+    def check_tree(self, path: str) -> None:
         """
         Check the object at ``path`` and all it holds, as reading all of it from
-        :class:`MergedRuns` would, but without stopping at the first error.
+        :attr:`MergedRuns.root` would.
 
-        Returns
-        -------
-        :
-            The errors found, with repeats.
+        Does not raise if a check fails.
         """
-        errors: list[Issue] = []
-        node = _collect(partial(self.record, path), errors)
+        node = None
+        with suppress(MergeError):
+            node = self.record(path)
         if isinstance(node, _Group) and node.canonical == path:
             if _nx_class(self.first, path) == 'NXlog':
-                _collect(partial(self.check_log, path), errors)
+                with suppress(MergeError):
+                    self.check_log(path)
             for name in self._names(path):
-                errors += self.check_tree(posixpath.join(path, name))
+                self.check_tree(posixpath.join(path, name))
         elif isinstance(node, _Dataset) and node.canonical == path:
             check = self.stream if node.extendable else self.check_values
-            _collect(partial(check, path), errors)
-        return errors
+            with suppress(MergeError):
+                check(path)
 
     @_once
     def record(self, path: str) -> _Node | None:
@@ -1275,16 +1080,11 @@ class _Checks:
         The names in the group at ``path`` in the first run, after comparing the
         records of the names in the group in all runs.
         """
-        errors: list[Issue] = []
-        names = [
+        return tuple(
             name
             for name in self._names(path)
-            if _collect(partial(self.record, posixpath.join(path, name)), errors)
-            is not None
-        ]
-        if errors:
-            raise MergeError(errors)
-        return tuple(names)
+            if self.record(posixpath.join(path, name)) is not None
+        )
 
     @_once
     def check_values(self, path: str) -> None:
@@ -1294,6 +1094,11 @@ class _Checks:
         """
         if not self.may_differ(path):
             self._report(_compare_values(self.runs, path))
+
+    def extendable(self) -> list[str]:
+        """The canonical paths of the extendable datasets read so far."""
+        datasets = filter(_is_extendable, self.first.layout.values())
+        return list(dict.fromkeys(dataset.canonical for dataset in datasets))
 
     @_once
     def stream(self, path: str) -> _Stream:
@@ -1377,18 +1182,6 @@ class _Checks:
         self.issues.extend(issues)
         if errors := [issue for issue in issues if issue.severity == 'error']:
             raise MergeError(errors)
-
-
-def _collect(check: Callable[[], _T], errors: list[Issue]) -> _T | None:
-    """
-    The result of ``check``, or None if it raises :class:`MergeError`, whose errors
-    are added to ``errors``.
-    """
-    try:
-        return check()
-    except MergeError as err:
-        errors.extend(err.errors)
-        return None
 
 
 def _check_runs(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
@@ -1806,7 +1599,7 @@ def _in_unit(tolerance: sc.Variable, unit: str | None) -> float:
 class _Stream:
     """
     An extendable dataset and the rows of each run that make up its merged rows.
-    Holds no data, so a :class:`MergePlan` can go to another process.
+    Holds no data.
     """
 
     paths: tuple[str, ...]
@@ -1976,54 +1769,54 @@ def _update_logs(merged: h5py.File) -> None:
 
 def _set_summaries(log: h5py.Group, values: np.ndarray) -> None:
     """Set the summaries of the NXlog ``log`` to those of ``values``."""
+    for name in _LOG_SUMMARIES:
+        if name in log and (summary := _summarize(name, values)) is not None:
+            log[name][()] = summary
+
+
+def _summarize(name: str, values: np.ndarray) -> Any:
+    """The summary ``name`` of the values of an NXlog, None if they have none."""
     if values.size == 0 or values.dtype.kind not in 'biuf':
-        return
-    for name, summarize in _LOG_SUMMARIES.items():
-        if name in log:
-            log[name][()] = summarize(values)
+        return None
+    return _LOG_SUMMARIES[name](values)
 
 
-def _update_entry(
-    merged: h5py.File, sources: list[h5py.File], files: Sequence[Path]
-) -> None:
-    """
-    Set the end time of the last run, and keep the per-run fields of all runs.
-
-    A merged source contributes the runs it lists, not a run of its own.
-    """
-    entry = _entry(merged)
+def _update_entry(entry: h5py.Group, runs: list[_Run]) -> None:
+    """Set the end time to that of the last run, and list the merged runs."""
     if 'end_time' in entry:
-        entry['end_time'][()] = _entry(sources[-1])['end_time'][()]
-    if _MERGED_RUNS in entry:  # the first source is a merged file
+        entry['end_time'][()] = _entry(runs[-1].file)['end_time'][()]
+    if _MERGED_RUNS in entry:  # the first run is a merged file
         del entry[_MERGED_RUNS]
+    _add_merged_runs(entry, runs)
+
+
+def _add_merged_runs(entry: h5py.Group, runs: list[_Run]) -> None:
+    """
+    Add the list of merged runs to ``entry``, with the per-run fields of each.
+
+    A merged file contributes the runs it lists, not a run of its own.
+    """
     merged_runs = entry.create_group(_MERGED_RUNS)
     merged_runs.attrs['NX_class'] = 'NXcollection'
     names = (f'run_{i}' for i in count())
-    for source, path in zip(sources, files, strict=True):
-        source_entry = _entry(source)
-        if (runs := source_entry.get(_MERGED_RUNS)) is not None:
-            for i in range(len(runs)):
-                source.copy(runs[f'run_{i}'], merged_runs, name=next(names))
+    for run in runs:
+        source = _entry(run.file)
+        if (listed := source.get(_MERGED_RUNS)) is not None:
+            for i in range(len(listed)):
+                run.file.copy(listed[f'run_{i}'], merged_runs, name=next(names))
             continue
         group = merged_runs.create_group(next(names))
         group.attrs['NX_class'] = 'NXcollection'
-        group.create_dataset('file_name', data=path.name, dtype=h5py.string_dtype())
+        group.create_dataset('file_name', data=run.path.name, dtype=h5py.string_dtype())
         for name in _PER_RUN_ENTRY_FIELDS:
-            if name in source_entry:
-                source.copy(source_entry[name], group, name=name)
+            if name in source:
+                run.file.copy(source[name], group, name=name)
 
 
-def _update_root(merged: h5py.File, output: Path | None) -> None:
-    """
-    Describe the merged file in the attributes the file writer sets.
-
-    The merged runs of :func:`open_merged`, with ``output`` None, have no file name.
-    """
+def _update_root(merged: h5py.File, output: Path) -> None:
+    """Describe the merged file in the attributes the file writer sets."""
     if 'file_name' in merged.attrs:
-        if output is None:
-            del merged.attrs['file_name']
-        else:
-            merged.attrs['file_name'] = str(output)
+        merged.attrs['file_name'] = str(output)
     if 'file_time' in merged.attrs:
         now = datetime.now(UTC).isoformat(timespec='milliseconds')
         merged.attrs['file_time'] = now.replace('+00:00', 'Z')

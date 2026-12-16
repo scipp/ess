@@ -177,8 +177,8 @@ def open_nexus_file(
     Parameters
     ----------
     file_path:
-        Path of the file to open, a NeXus file or group handle, or the runs of
-        :func:`ess.reduce.nexus.merge.open_merged`, which stay open.
+        Path of the file to open, a NeXus file or group handle, or
+        :class:`ess.reduce.nexus.merge.MergedRuns`, which stay open.
     definitions:
         If set, application definitions to use for the file.
         If ``file_path`` is a NeXus file or group, this must be unset or match
@@ -199,7 +199,7 @@ def open_nexus_file(
     if isinstance(file_path, MergedRuns):
         if definitions is NoNewDefinitions:
             definitions = snx.base_definitions()
-        return nullcontext(snx.Group(file_path, definitions=definitions))
+        return nullcontext(snx.Group(file_path.root, definitions=definitions))
     if isinstance(file_path, getattr(NeXusGroup, '__supertype__', type(None))):
         if (
             definitions is not NoNewDefinitions
