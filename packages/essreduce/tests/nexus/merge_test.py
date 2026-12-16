@@ -938,6 +938,32 @@ def test_selections_of_stream_read_like_written_file(
                 np.testing.assert_array_equal(dest, expected[index], err_msg=f'{index}')
 
 
+@pytest.mark.parametrize('index', [np.s_[::-1], np.s_[3:0:-1]])
+def test_negative_step_on_stream_raises_like_h5py(
+    runs: list[Path], merged: Path, index: slice
+) -> None:
+    path = f'{EVENTS}/event_id'
+    with h5py.File(merged) as written, open_merged(runs, RULES) as opened:
+        for dataset in (written[path], opened[path]):
+            with pytest.raises(ValueError, match='Step must be >= 1'):
+                dataset[index]
+            with pytest.raises(ValueError, match='Step must be >= 1'):
+                dataset.read_direct(np.zeros(3, dtype='int32'), source_sel=index)
+
+
+@pytest.mark.parametrize(
+    'index',
+    [np.array([0, 2]), np.array([True, False, True, False, False, False]), [0, 2]],
+    ids=['integers', 'booleans', 'list'],
+)
+def test_array_index_on_stream_raises_type_error(
+    runs: list[Path], index: object
+) -> None:
+    with open_merged(runs, RULES) as merged:
+        with pytest.raises(TypeError, match='cannot be indexed'):
+            merged[f'{EVENTS}/event_id'][index]
+
+
 @pytest.mark.parametrize(
     'change',
     [

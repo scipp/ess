@@ -1686,7 +1686,11 @@ class _MergedStream(_MergedNode):
         The start, stop, and step of the selection along the first axis, with step
         None for an integer, and the selection along the other axes.
         """
-        if index is None or index is Ellipsis or index == ():
+        if (
+            index is None
+            or index is Ellipsis
+            or (isinstance(index, tuple) and not index)
+        ):
             index = (slice(None),)
         elif not isinstance(index, tuple):
             index = (index,)
@@ -1700,6 +1704,8 @@ class _MergedStream(_MergedNode):
             return i, i + 1, None, rest
         if isinstance(first, slice):
             start, stop, step = first.indices(self.shape[0])
+            if step < 1:
+                raise ValueError(f'Step must be >= 1 (got {step})')  # as h5py
             return start, max(start, stop), step, rest
         raise TypeError(f'{self._name} cannot be indexed with {index!r}')
 
