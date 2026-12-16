@@ -365,7 +365,7 @@ def test_write_refuses_plan_with_errors(tmp_path: Path) -> None:
         make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
         make_run(tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[11.0]),
     ]
-    with pytest.raises(ValueError, match='errors'):
+    with pytest.raises(MergeError, match='cannot merge'):
         plan_merge(runs, RULES).write(tmp_path / 'merged.nxs')
     assert not (tmp_path / 'merged.nxs').exists()
 
@@ -476,7 +476,7 @@ def _retarget_soft_link(f: h5py.File) -> None:
         (_delete(f'{DETECTOR}/detector_number'), f'{DETECTOR}/detector_number'),
         (_replace_dtype, f'{DETECTOR}/detector_number'),
         (lambda f: f['/'].attrs.create('x', 1), '/'),
-        (_replace_hard_link, f'{TARGET}/value'),
+        (_replace_hard_link, f'{DETECTOR}/transformations/x'),
         (_retarget_soft_link, f'{DETECTOR}/transformations/y'),
     ],
     ids=['missing', 'dtype', 'root attribute', 'hard link', 'soft link'],
@@ -1066,15 +1066,19 @@ def test_differing_shape_of_fixed_size_dataset_is_an_error(tmp_path: Path) -> No
 
 
 def test_ignore_covers_the_contents_of_a_group(runs: list[Path]) -> None:
-    modify(runs[0], lambda f: _group(f['entry'], 'user_ada', 'NXuser'))
-    modify(runs[1], lambda f: _group(f['entry'], 'user_bob', 'NXuser'))
-    modify(runs[1], lambda f: f['entry/user_bob'].create_dataset('name', data='Bob'))
-    assert _error_paths(runs) == {
-        '/entry/user_ada',
-        '/entry/user_bob',
-        '/entry/user_bob/name',
-    }
-    rules = MergeRules(rules=RULES.rules, ignore=('/entry/user_*',))
+    def add_user(name: str, extra: bool) -> Callable[[h5py.File], None]:
+        def add(f: h5py.File) -> None:
+            user = _group(f['entry'], 'user', 'NXuser')
+            user['name'] = name
+            if extra:
+                user['email'] = f'{name}@ess.eu'
+
+        return add
+
+    modify(runs[0], add_user('Bob', extra=True))
+    modify(runs[1], add_user('Ada', extra=False))
+    assert _error_paths(runs) == {'/entry/user/name', '/entry/user/email'}
+    rules = MergeRules(rules=RULES.rules, ignore=('/entry/user',))
     assert plan_merge(runs, rules).issues == ()
 
 
