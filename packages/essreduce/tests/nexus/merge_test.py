@@ -10,7 +10,19 @@ import pytest
 import scipp as sc
 import scippnexus as snx
 
+from ess.reduce.nexus import load_data
 from ess.reduce.nexus.merge import MergeRules, Rule, plan_merge
+from ess.reduce.nexus.types import (
+    Filename,
+    IncidentMonitor,
+    NeXusDetectorName,
+    NeXusName,
+    PreopenNeXusFile,
+    RawDetector,
+    RawMonitor,
+    SampleRun,
+)
+from ess.reduce.nexus.workflow import GenericNeXusWorkflow
 
 DETECTOR = '/entry/instrument/detector'
 EVENTS = f'{DETECTOR}/data'
@@ -394,6 +406,152 @@ def test_merged_file_merged_with_an_earlier_run_is_like_merging_all_runs(
     merged = plan_merge([b, later], RULES).write(tmp_path / 'bc.nxs')
     again = plan_merge([merged, a], RULES).write(tmp_path / 'again.nxs')
     _assert_same_datasets(all_at_once, again)
+
+
+def _content(group: h5py.Group, prefix: str = '') -> dict[str, object]:
+    """The values and attributes under ``group`` by path, and soft link targets."""
+    content: dict[str, object] = {f'{prefix}@{k}': v for k, v in group.attrs.items()}
+    for name in group:
+        path = f'{prefix}/{name}'
+        if isinstance(link := group.get(name, getlink=True), h5py.SoftLink):
+            content[path] = link.path
+        elif isinstance(node := group[name], h5py.Group):
+            content |= _content(node, path)
+        else:
+            content[path] = node[()]
+            content |= {f'{path}@{k}': v for k, v in node.attrs.items()}
+    return content
+
+
+def _assert_same_content(written: h5py.File, opened: h5py.File) -> None:
+    expected = _content(written)
+    actual = _content(opened)
+    # The merged file in memory has no file name.
+    assert actual.keys() == expected.keys() - {'@file_name'}
+    for path, value in actual.items():
+        if path != '@file_time':
+            assert np.array_equal(value, expected[path]), path
+
+
+def _repeat_rows(runs: list[Path]) -> MergeRules:
+    """Run b starts with the last reading of run a."""
+
+    def repeat(f: h5py.File) -> None:
+        f[f'{TEMPERATURE}/time'][0] = 2 * SECOND
+        f[f'{TEMPERATURE}/value'][0] = 10.02
+
+    modify(runs[0], repeat)
+    return RULES
+
+
+def _pad_with_cue_into_padding(runs: list[Path]) -> MergeRules:
+    modify(runs[1], _pad_series(1, 1))
+    modify(runs[1], lambda f: f[f'{TEMPERATURE}/cue_index'].__setitem__(0, 3))
+    modify(runs[0], _pad_series(0, 2))
+    modify(runs[0], _pad_alarms)
+    return STRIP
+
+
+@pytest.mark.parametrize(
+    'prepare',
+    [lambda runs: RULES, _repeat_rows, _pad_with_cue_into_padding],
+    ids=['plain', 'repeated rows', 'padding'],
+)
+def test_open_reads_like_written_file(
+    runs: list[Path],
+    tmp_path: Path,
+    prepare: Callable[[list[Path]], MergeRules],
+) -> None:
+    plan = plan_merge(runs, prepare(runs))
+    assert not plan.errors
+    with h5py.File(plan.write(tmp_path / 'merged.nxs')) as written, plan.open() as f:
+        _assert_same_content(written, f)
+
+
+def test_open_merges_three_runs_like_write(
+    runs: list[Path], later: Path, tmp_path: Path
+) -> None:
+    plan = plan_merge([*runs, later], RULES)
+    with h5py.File(plan.write(tmp_path / 'merged.nxs')) as written, plan.open() as f:
+        _assert_same_content(written, f)
+
+
+def test_open_reads_streams_from_the_runs(runs: list[Path]) -> None:
+    with plan_merge(runs, RULES).open() as f:
+        assert f[f'{EVENTS}/event_id'].is_virtual
+        assert f[f'{TEMPERATURE}/value'].is_virtual
+        # Indices are shifted by the merge, so they are held in memory.
+        assert not f[f'{EVENTS}/event_index'].is_virtual
+        assert f['/entry/sample/temperature_value'] == f[f'{TEMPERATURE}/value']
+        assert f[f'{DETECTOR}/transformations/x'] == f[f'{TARGET}/value']
+        assert f[f'{EVENTS}/event_id'].maxshape == (None,)
+        assert f[f'{TEMPERATURE}/value'].attrs['units'] == 'K'
+
+
+def test_open_loads_like_written_file(runs: list[Path], tmp_path: Path) -> None:
+    plan = plan_merge(runs, RULES)
+    written = plan.write(tmp_path / 'merged.nxs')
+    with plan.open() as f:
+        for component in ('detector', 'monitor'):
+            assert sc.identical(
+                load_data(f, component_name=component),
+                load_data(written, component_name=component),
+            )
+
+
+@pytest.mark.parametrize('preopen', [True, False])
+def test_workflow_loads_merged_runs_in_memory_like_the_file(
+    loki_tutorial_sample_run_60250: Path, preopen: bool
+) -> None:
+    def load(filename: Path | h5py.File) -> sc.DataGroup:
+        wf = GenericNeXusWorkflow(
+            run_types=[SampleRun], monitor_types=[IncidentMonitor]
+        )
+        wf[Filename[SampleRun]] = filename
+        wf[PreopenNeXusFile] = preopen
+        wf[NeXusDetectorName] = 'larmor_detector'
+        wf[NeXusName[IncidentMonitor]] = 'monitor_1'
+        return sc.DataGroup(
+            detector=wf.compute(RawDetector[SampleRun]),
+            monitor=wf.compute(RawMonitor[SampleRun, IncidentMonitor]),
+        )
+
+    plan = plan_merge([loki_tutorial_sample_run_60250], MergeRules())
+    with plan.open() as merged:
+        assert sc.identical(load(merged), load(loki_tutorial_sample_run_60250))
+
+
+def test_open_resolves_relative_external_link(
+    runs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with h5py.File(tmp_path / 'extra.h5', 'w') as extra:
+        extra['x'] = 7
+    for run in runs:
+        modify(
+            run,
+            lambda f: f.__setitem__('/entry/x', h5py.ExternalLink('extra.h5', '/x')),
+        )
+    elsewhere = tmp_path / 'elsewhere'
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    with plan_merge(runs, RULES).open() as f:
+        assert f['/entry/x'][()] == 7
+
+
+def test_open_refuses_plan_with_errors(tmp_path: Path) -> None:
+    runs = [
+        make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),
+        make_run(tmp_path / 'b.nxs', index=1, pulses=[[0]], temperature=[11.0]),
+    ]
+    with pytest.raises(ValueError, match='errors'):
+        plan_merge(runs, RULES).open()
+
+
+def test_open_refuses_if_a_file_changed(runs: list[Path]) -> None:
+    plan = plan_merge(runs, RULES)
+    make_run(runs[0], index=1, pulses=[[0, 1, 1, 2]], temperature=[10.05])
+    with pytest.raises(RuntimeError, match='changed'):
+        plan.open()
 
 
 def test_overlapping_runs_are_an_error(tmp_path: Path) -> None:

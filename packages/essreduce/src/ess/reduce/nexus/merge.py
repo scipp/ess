@@ -40,12 +40,22 @@ Make a plan, look at its issues, then write the merged file:
 
 The merged file is the first file with the data of the other runs appended, so
 it keeps the attributes, links, chunking, and compression of the first file.
+
+To feed the merged runs into a workflow without writing a file, open them in
+memory instead. The data stays in the files of the runs:
+
+.. code-block:: python
+
+    with plan.open() as merged:
+        wf[Filename[SampleRun]] = merged
+        result = wf.compute(...)
 """
 
 from __future__ import annotations
 
 import re
 import shutil
+import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
@@ -347,13 +357,7 @@ class MergePlan:
             If ``output`` exists.
         """
         output = Path(output).resolve()
-        if self.errors:
-            raise ValueError(
-                'cannot merge, the plan has errors:\n'
-                + '\n'.join(map(str, self.errors))
-            )
-        if _stamps(self.files) != self.stamps:
-            raise RuntimeError('input files changed since the plan was made')
+        self._check_mergeable()
         if output.exists():
             raise FileExistsError(output)
         partial = output.with_name(f'{output.name}.partial')
@@ -362,8 +366,10 @@ class MergePlan:
             with ExitStack() as stack:
                 sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
                 merged = stack.enter_context(h5py.File(partial, 'r+'))
-                _append_runs(merged, sources, self.strip_padding)
-                _update_logs(merged)
+                streams = list(_merged_streams(sources, self.strip_padding))
+                for stream in streams:
+                    _write(merged[stream.paths[0]], stream)
+                _update_logs(merged, streams)
                 _update_entry(merged, sources, self.files)
                 _update_root(merged, output)
             partial.replace(output)
@@ -371,6 +377,69 @@ class MergePlan:
             partial.unlink(missing_ok=True)
             raise
         return output
+
+    def open(self) -> h5py.File:
+        """
+        Open the merged runs as an in-memory file, without copying their data.
+
+        The extendable datasets of the merged file are HDF5 virtual datasets that
+        read the kept rows from the files of the runs. Only the metadata and the
+        fields that index into a sibling, such as ``event_index``, are held in
+        memory. Everything that reads HDF5 files through h5py, such as ScippNexus
+        and the workflows, sees the same content as in the file of :meth:`write`,
+        except for ``file_name`` in the root attributes, which is removed.
+        The workflows take the file in place of a file name.
+
+        The files of the runs must stay in place and unchanged while the merged
+        file is open: HDF5 reads a missing part of a virtual dataset as its fill
+        value, without an error.
+
+        A file opened here cannot be merged again, as its virtual datasets cannot
+        be resized. Merge the runs it holds instead.
+
+        Returns
+        -------
+        :
+            The merged file, open read-only. Close it, or use it as a context
+            manager, to free its memory and close the files of the runs.
+
+        Raises
+        ------
+        ValueError
+            If the plan has errors.
+        RuntimeError
+            If a file changed since the plan was made.
+        """
+        self._check_mergeable()
+        # A file in memory with the core driver. HDF5 resolves the sources of
+        # virtual datasets of a file object, such as BytesIO, to nothing, and
+        # reads them as fill values.
+        with ExitStack() as stack:
+            merged = stack.enter_context(h5py.File.in_memory())
+            sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
+            streams = list(_merged_streams(sources, self.strip_padding))
+            _write_virtual(merged, sources, streams)
+            _update_logs(merged, streams)
+            _update_entry(merged, sources, self.files)
+            _update_root(merged, None)
+            merged.flush()
+            image = merged.id.get_file_image()
+        # HDF5 opens the sources of a virtual dataset in the mode of its file.
+        # Reopening read-only keeps the files of the runs read-only.
+        fapl = h5py.h5p.create(h5py.h5p.FILE_ACCESS)
+        fapl.set_fapl_core(backing_store=False)
+        fapl.set_file_image(image)
+        name = f'merged-{uuid.uuid4()}.nxs'.encode()  # must not name an open file
+        return h5py.File(h5py.h5f.open(name, h5py.h5f.ACC_RDONLY, fapl=fapl))
+
+    def _check_mergeable(self) -> None:
+        if self.errors:
+            raise ValueError(
+                'cannot merge, the plan has errors:\n'
+                + '\n'.join(map(str, self.errors))
+            )
+        if _stamps(self.files) != self.stamps:
+            raise RuntimeError('input files changed since the plan was made')
 
 
 def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
@@ -853,19 +922,36 @@ def _in_unit(tolerance: sc.Variable, unit: str | None) -> float:
     return tolerance.to(unit=unit, dtype='float64').value
 
 
-def _append_runs(
-    merged: h5py.File, sources: list[h5py.File], strip_padding: bool
-) -> None:
-    """Write the kept rows of the extendable datasets of ``sources`` to ``merged``."""
-    for target, paths in _streams(merged).items():
+@dataclass(frozen=True)
+class _Stream:
+    """An extendable dataset and the parts of the runs that make up its merged rows."""
+
+    paths: list[str]
+    """All paths of the dataset; hard links share it."""
+    parts: list[h5py.Dataset]
+    rows: list[range]
+    """The rows of each part that go into the merged dataset."""
+    offsets: list[int]
+    """Added to the values of each part, for fields that index into a sibling."""
+    clips: list[range | None]
+    """Values of each part are clipped to this range before adding the offset."""
+
+    @property
+    def shifts_values(self) -> bool:
+        return any(self.offsets) or any(clip is not None for clip in self.clips)
+
+
+def _merged_streams(sources: list[h5py.File], strip_padding: bool) -> Iterator[_Stream]:
+    """The extendable datasets of the runs, with the rows each run contributes."""
+    for paths in _streams(sources[0]).values():
         # Of the paths of a hard-linked dataset, one in an NXlog says which rows
         # to keep.
         path = next(
-            (p for p in paths if _nx_class(_parent(merged, p)) == 'NXlog'), paths[0]
+            (p for p in paths if _nx_class(_parent(sources[0], p)) == 'NXlog'),
+            paths[0],
         )
         parent, name = path.rsplit('/', 1)
-        nx_class = _nx_class(_parent(merged, path))
-        parts = [source[path] for source in sources]
+        nx_class = _nx_class(_parent(sources[0], path))
         rows = _rows(sources, parent, nx_class, name, strip_padding)
         offsets = [0] * len(sources)
         clips: list[range | None] = [None] * len(sources)
@@ -887,9 +973,9 @@ def _append_runs(
                 else None
                 for source, run in zip(sources, indexed_rows, strict=True)
             ]
-        _write(
-            target,
-            parts,
+        yield _Stream(
+            paths=paths,
+            parts=[source[path] for source in sources],
             rows=[run.keep for run in rows],
             offsets=offsets,
             clips=clips,
@@ -918,27 +1004,20 @@ def _rows(
     ]
 
 
-def _write(
-    target: h5py.Dataset,
-    parts: list[h5py.Dataset],
-    *,
-    rows: list[range],
-    offsets: list[int],
-    clips: list[range | None],
-) -> None:
+def _write(target: h5py.Dataset, stream: _Stream) -> None:
     """
-    Make ``target`` hold ``rows`` of ``parts``, one after the other.
+    Make ``target`` hold the kept rows of the parts of ``stream``, one after the other.
 
-    Indices in a part are moved by its offset after clipping them to its clip.
     The first part is the same as the content of ``target``, which is left alone
     if all of it is kept.
     """
+    rows = stream.rows
     target.resize(sum(len(run) for run in rows), axis=0)
     row_bytes = target.dtype.itemsize * int(np.prod(target.shape[1:]))
     step = max(1, _BLOCK_BYTES // max(1, row_bytes))
     start = 0
     for k, (part, keep, offset, clip) in enumerate(
-        zip(parts, rows, offsets, clips, strict=True)
+        zip(stream.parts, rows, stream.offsets, stream.clips, strict=True)
     ):
         if k == 0 and keep == range(part.shape[0]) and not offset and clip is None:
             start = len(keep)  # already in place
@@ -953,11 +1032,86 @@ def _write(
             start += len(block)
 
 
-def _update_logs(merged: h5py.File) -> None:
-    for node in _layout(merged).values():
+def _write_virtual(
+    merged: h5py.File, sources: list[h5py.File], streams: list[_Stream]
+) -> None:
+    """
+    Make the empty ``merged`` look like the merged file of ``sources``.
+
+    Copies the first source except its extendable datasets, which become virtual
+    datasets of the kept rows of all sources. Datasets whose values the merge
+    shifts, the fields that index into a sibling, are copied and appended to.
+    """
+    by_path = {stream.paths[0]: stream for stream in streams}
+    layout = _layout(sources[0])
+    canonical = _canonical_paths(layout)
+    for path, node in layout.items():
+        if path == '/':
+            _copy_attrs(node, merged)
+        elif canonical[path] != path:
+            merged[path] = merged[canonical[path]]  # hard link
+        elif isinstance(node, h5py.SoftLink):
+            merged[path] = node
+        elif isinstance(node, h5py.ExternalLink):
+            # HDF5 resolves a relative link from the directory of the file, which
+            # the merged file in memory does not have.
+            directory = Path(sources[0].filename).parent
+            merged[path] = h5py.ExternalLink(str(directory / node.filename), node.path)
+        elif isinstance(node, h5py.Group):
+            _copy_attrs(node, merged.create_group(path))
+        elif (stream := by_path.get(path)) is None:
+            sources[0].copy(node, _parent(merged, path), name=path.rsplit('/', 1)[1])
+        elif stream.shifts_values:
+            sources[0].copy(node, _parent(merged, path), name=path.rsplit('/', 1)[1])
+            _write(merged[path], stream)
+        else:
+            _copy_attrs(node, _create_virtual(merged, path, stream))
+
+
+def _create_virtual(merged: h5py.File, path: str, stream: _Stream) -> h5py.Dataset:
+    first = stream.parts[0]
+    layout = h5py.VirtualLayout(
+        shape=(sum(len(run) for run in stream.rows), *first.shape[1:]),
+        dtype=first.dtype,
+        maxshape=first.maxshape,
+    )
+    start = 0
+    for part, keep in zip(stream.parts, stream.rows, strict=True):
+        if not keep:
+            continue
+        source = h5py.VirtualSource(part)  # by the absolute path of its file
+        layout[start : start + len(keep)] = source[keep.start : keep.stop]
+        start += len(keep)
+    return merged.create_virtual_dataset(path, layout)
+
+
+def _copy_attrs(source: h5py.HLObject, target: h5py.HLObject) -> None:
+    for name, value in source.attrs.items():
+        # The dtype of the attribute, with its string encoding and length
+        target.attrs.create(name, value, dtype=source.attrs.get_id(name).dtype)
+
+
+def _update_logs(merged: h5py.File, streams: list[_Stream]) -> None:
+    """
+    Set the summaries of the NXlogs to those of the merged values.
+
+    Reads the values of a stream from the files of the runs, as reading a virtual
+    dataset of a merged file that is open for writing would open the runs for
+    writing.
+    """
+    by_path = {path: stream for stream in streams for path in stream.paths}
+    for path, node in _layout(merged).items():
         if _nx_class(node) != 'NXlog' or 'value' not in node:
             continue
-        values = node['value'][()]
+        if (stream := by_path.get(f'{path}/value')) is None:
+            values = node['value'][()]
+        else:
+            values = np.concatenate(
+                [
+                    part[keep.start : keep.stop]
+                    for part, keep in zip(stream.parts, stream.rows, strict=True)
+                ]
+            )
         if values.size == 0 or values.dtype.kind not in 'biuf':
             continue
         for name, summarize in _LOG_SUMMARIES.items():
@@ -995,10 +1149,17 @@ def _update_entry(
                 source.copy(source_entry[name], group, name=name)
 
 
-def _update_root(merged: h5py.File, output: Path) -> None:
-    """Describe the merged file in the attributes the file writer sets."""
+def _update_root(merged: h5py.File, output: Path | None) -> None:
+    """
+    Describe the merged file in the attributes the file writer sets.
+
+    A merged file in memory, with ``output`` None, has no file name.
+    """
     if 'file_name' in merged.attrs:
-        merged.attrs['file_name'] = str(output)
+        if output is None:
+            del merged.attrs['file_name']
+        else:
+            merged.attrs['file_name'] = str(output)
     if 'file_time' in merged.attrs:
         now = datetime.now(UTC).isoformat(timespec='milliseconds')
         merged.attrs['file_time'] = now.replace('+00:00', 'Z')

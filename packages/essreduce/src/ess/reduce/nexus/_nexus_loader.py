@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from math import prod
 from typing import Any, TypeVar, cast
 
+import h5py
 import scipp as sc
 import scippnexus as snx
 
@@ -176,7 +177,9 @@ def open_nexus_file(
     Parameters
     ----------
     file_path:
-        Path of the file to open or a NeXus file or group handle.
+        Path of the file to open, an open HDF5 file, or a NeXus file or group
+        handle. An open HDF5 file, such as the merged runs of
+        :meth:`ess.reduce.nexus.merge.MergePlan.open`, stays open.
     definitions:
         If set, application definitions to use for the file.
         If ``file_path`` is a NeXus file or group, this must be unset or match
@@ -194,6 +197,12 @@ def open_nexus_file(
     :
         A context manager for the opened file.
     """
+    if isinstance(file_path, h5py.File):
+        # snx.File does not close a file it wraps.
+        return snx.File(
+            file_path,
+            **({} if definitions is NoNewDefinitions else {'definitions': definitions}),
+        )
     if isinstance(file_path, getattr(NeXusGroup, '__supertype__', type(None))):
         if (
             definitions is not NoNewDefinitions
