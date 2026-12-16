@@ -938,6 +938,37 @@ def test_selections_of_stream_read_like_written_file(
                 np.testing.assert_array_equal(dest, expected[index], err_msg=f'{index}')
 
 
+FIXED = '/entry/instrument/motor/fixed'
+ALIAS = f'{DETECTOR}/fixed'
+"""A hard link to :data:`FIXED`, before it in the order of a walk of the file."""
+
+
+@pytest.mark.parametrize(
+    'ignore', [(FIXED,), (ALIAS,), (FIXED, ALIAS)], ids=['fixed', 'alias', 'both']
+)
+@pytest.mark.parametrize('first', [FIXED, ALIAS], ids=['fixed first', 'alias first'])
+def test_hard_linked_dataset_may_differ_only_if_all_its_paths_are_ignored(
+    runs: list[Path], ignore: tuple[str, ...], first: str
+) -> None:
+    for value, run in enumerate(runs):
+
+        def add(f: h5py.File, value: int = value) -> None:
+            f[FIXED] = np.array([value])
+            f[ALIAS] = f[FIXED]
+
+        modify(run, add)
+    rules = MergeRules(rules=RULES.rules, ignore=ignore)
+    expected = [] if len(ignore) == 2 else ['values differ between a.nxs and b.nxs']
+    assert [error.message for error in plan_merge(runs, rules).errors] == expected
+    merged = open_merged(runs, rules)
+    for path in (first, ({FIXED, ALIAS} - {first}).pop()):
+        with contextlib.suppress(MergeError):
+            merged[path][()]
+    with contextlib.suppress(MergeError):
+        merged.close()
+    assert [error.message for error in merged.errors] == expected
+
+
 def test_differing_fixed_size_dataset_is_an_error_unless_ignored(
     tmp_path: Path,
 ) -> None:

@@ -203,7 +203,8 @@ class MergeRules:
     """
     Glob patterns on absolute paths of groups and datasets whose values and
     contents may differ between runs. The merged file has those of the first run.
-    Extendable datasets in them are appended all the same.
+    Extendable datasets in them are appended all the same. An object reached by
+    several hard links may differ only if all its paths are ignored.
 
     A pattern that matches ``<entry>/template_information`` lets runs of
     different templates merge. Their attributes are not compared, so a change
@@ -759,13 +760,20 @@ def _groups(run: _Run, *classes: str) -> list[str]:
     ]
 
 
+def _paths(layout: dict[str, _Node]) -> dict[_Object, list[str]]:
+    """The objects of a layout, each with all its paths."""
+    paths: dict[_Object, list[str]] = {}
+    for path, node in layout.items():
+        if isinstance(node, _Object):
+            paths.setdefault(node, []).append(path)
+    return paths
+
+
 def _streams(layout: dict[str, _Node]) -> dict[_Dataset, list[str]]:
     """The extendable datasets of a layout, each with all its paths."""
-    streams: dict[_Dataset, list[str]] = {}
-    for path, node in layout.items():
-        if _is_extendable(node):
-            streams.setdefault(node, []).append(path)
-    return streams
+    return {
+        node: paths for node, paths in _paths(layout).items() if _is_extendable(node)
+    }
 
 
 def _check_runs(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
@@ -803,12 +811,17 @@ def _check_runs(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
 
 
 def _check_layout(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
-    entry = _entry(runs[0].file).name
+    first = runs[0]
+    entry = _entry(first.file).name
+    aliases = _paths(first.layout)
     for path in sorted(set().union(*(run.layout for run in runs))):
-        differs = _may_differ(runs[0], entry, rules, path)
+        node = first.layout.get(path)
+        differs = all(
+            _may_differ(first, entry, rules, p) for p in aliases.get(node, [path])
+        )
         issues = list(_compare_records(runs, path, differs))
         yield from issues
-        if not issues and _compares_values(path, runs[0].layout.get(path), differs):
+        if not issues and _compares_values(path, node, differs):
             yield from _compare_values(runs, path)
 
 
@@ -816,6 +829,9 @@ def _may_differ(first: _Run, entry: str, rules: MergeRules, path: str) -> bool:
     """
     Whether ``path`` may differ between runs: the per-run fields of ``entry``,
     the summaries of NXlogs, and ignored paths, each with its contents.
+
+    An object reached by several hard links may differ only if all its paths
+    may, so the outcome does not depend on the path it was first read by.
     """
     return rules.ignores(path) or any(
         _is_per_run(first, entry, group) for group in _self_and_ancestors(path)
@@ -1801,7 +1817,7 @@ class _Merge:
             if isinstance(node, _Group) and node.canonical == path:
                 self._compare_group(path)
             elif isinstance(node, _Dataset):
-                self.values(path)
+                self.values(node.canonical)
 
     def _record(self, path: str) -> _Node | None:
         """The record of ``path`` in the first run, after comparing it in all runs."""
@@ -1810,8 +1826,15 @@ class _Merge:
     def _compare(self, path: str) -> _Node | None:
         for run in self.runs:
             _read_node(run, path)
-        self._report(_compare_records(self.runs, path, self._differs(path)))
+        self._report(_compare_records(self.runs, path, self._object_differs(path)))
         return self._first.layout.get(path)
+
+    def _object_differs(self, path: str) -> bool:
+        """Whether the object at ``path`` may differ, see :func:`_may_differ`."""
+        return self._differs(path) and (
+            not isinstance(self._first.layout.get(path), _Object)
+            or all(map(self._differs, self._hard_links(path)))
+        )
 
     def _in_scratch(self, key: str) -> bool:
         """Whether the object at ``key`` is the one of the scratch file."""
@@ -1928,7 +1951,7 @@ class _Merge:
         log, name = key.rsplit('/', 1)
         if name in _LOG_SUMMARIES and _parent_class(self._first, key) == 'NXlog':
             return self._once('summaries', log, partial(self._summarize, log))[name]
-        if _compares_values(key, self._first.layout[key], self._differs(key)):
+        if _compares_values(key, self._first.layout[key], self._object_differs(key)):
             self._report(_compare_values(self.runs, key))
         return self._object(key)
 
@@ -1967,7 +1990,7 @@ class _Merge:
 
     def _hard_links(self, key: str) -> list[str]:
         """All paths of the object at ``key`` in the first run."""
-        info = h5py.h5o.get_info(self._object(key).id)
+        info = h5py.h5o.get_info(h5py.h5o.open(self._first.file.id, key.encode()))
         if info.rc == 1:
             return [key]
         paths = [path for path, address in self._links() if address == info.addr]
