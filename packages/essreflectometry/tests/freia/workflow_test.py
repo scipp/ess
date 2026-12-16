@@ -103,9 +103,11 @@ def test_workflow_folds_detector_correctly():
         blade_pos.fields.z.max(), all_pos.fields.z.max(), rtol=sc.scalar(1e-2)
     )
     assert sc.identical(blade_pos.fields.y.max(), all_pos.fields.y.max())
+    # The blades are inclined, so the inter-blade distance `dy`
+    # should be slightly smaller than the height spanned by a blade
     dy = (all_pos.fields.y.max() - all_pos.fields.y.min()) / detector.sizes['blade']
-    # Add a fudge factor (2) because the blades have an inclination angle
-    assert blade_pos.fields.y.min().value > (all_pos.fields.y.max() - 2 * dy).value
+    blade_y_span = (blade_pos.fields.y.max() - blade_pos.fields.y.min()).value
+    assert 1 < blade_y_span / dy.value < 2
 
     # First strip: the left surface of the 3D detector
     strip_pos = detector['strip', 0].coords['position']
@@ -127,8 +129,11 @@ def test_workflow_folds_detector_correctly():
     assert sc.isclose(
         wire_pos.fields.y.max(), all_pos.fields.y.max(), rtol=sc.scalar(1e-3)
     )
+    # The wires are inclined, so the inter-wire distance `dz`
+    # should be slightly smaller than the depth spanned by a wire
     dz = (all_pos.fields.z.max() - all_pos.fields.z.min()) / detector.sizes['wire']
-    assert wire_pos.fields.z.min().value > (all_pos.fields.z.min() + 1.5 * dz).value
+    wire_z_span = (wire_pos.fields.z.max() - wire_pos.fields.z.min()).value
+    assert 1 < wire_z_span / dz.value < 1.5
     assert sc.identical(wire_pos.fields.z.max(), all_pos.fields.z.max())
 
 
