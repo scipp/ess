@@ -1009,9 +1009,10 @@ def _check_log(
     Records the rows of each valid series in ``rows``, by ``path`` and the name
     of the time field of the series.
     """
-    if any(_resolve(run, path) is None for run in runs):
-        return []  # reported by the checks of the layout
     log = runs[0].file[path]
+    paths = [path, *(_join(path, name) for name in log)]
+    if any(_resolve(run, p) is None for run in runs for p in paths):
+        return []  # reported by the checks of the layout
     series = {
         time_name: _read_series(runs, path, time_name)
         for time_name in _LOG_SERIES

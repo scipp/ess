@@ -988,6 +988,14 @@ def test_overlapping_pulses_are_an_error(runs: list[Path], times: str) -> None:
     assert 'overlap' in error.message
 
 
+def test_log_field_missing_in_a_later_run_is_an_error(runs: list[Path]) -> None:
+    # Run b (runs[0]) is the later run.
+    modify(runs[0], _delete(f'{TEMPERATURE}/alarm_severity'))
+    assert _error_paths(runs) == {f'{TEMPERATURE}/alarm_severity'}
+    with pytest.raises(MergeError, match=r'alarm_severity: missing in b\.nxs'):
+        open_merged(runs, RULES)
+
+
 def test_unknown_field_of_log_is_an_error(runs: list[Path]) -> None:
     for run in runs:
         modify(run, lambda f: _stream(f[TEMPERATURE], 'flux', [1], 'int64'))
