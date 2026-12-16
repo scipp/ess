@@ -10,7 +10,6 @@
    .. autosummary::
       :toctree:
    
-      mcstas_providers
       providers
    
    
@@ -22,18 +21,12 @@
    .. autosummary::
       :toctree:
    
-      EstiaMcStasMonitorHistogramWorkflow
-      EstiaMcStasMonitorIntegratedWorkflow
-      EstiaMcStasProtonChargeWorkflow
-      EstiaMcStasUnnormalizedWorkflow
-      EstiaMcStasWorkflow
       EstiaMonitorHistogramWorkflow
       EstiaMonitorIntegratedWorkflow
       EstiaProtonChargeWorkflow
       EstiaUnnormalizedWorkflow
       EstiaWorkflow
       default_parameters
-      mcstas_default_parameters
    
    
 

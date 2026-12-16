@@ -14,9 +14,15 @@
    .. autosummary::
       :toctree:
    
+      FreiaMcStasMonitorHistogramWorkflow
+      FreiaMcStasMonitorIntegratedWorkflow
+      FreiaMcStasProtonChargeWorkflow
+      FreiaMcStasUnnormalizedWorkflow
+      FreiaMcStasWorkflow
       load_mcstas
       load_mcstas_monitor
       load_mcstas_provider
+      mcstas_default_parameters
       mcstas_detector_geometry
       mcstas_sample_position
       mcstas_sample_surface_normal

@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../_static/documentation_options.js?v=c537c905"></script>
+    <script src="../../../_static/documentation_options.js?v=7ecb4b18"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.12.0" />
+  <meta name="docsearch:version" content="26.12.1" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -516,6 +516,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">mcstastox</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sciline</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scippnexus</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">snx</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ess.reduce.nexus.types</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -528,11 +529,16 @@
     <span class="n">Position</span><span class="p">,</span>
     <span class="n">RawDetector</span><span class="p">,</span>
     <span class="n">RunType</span><span class="p">,</span>
+    <span class="n">SourcePulsePattern</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">ess.reduce.unwrap</span><span class="w"> </span><span class="kn">import</span> <span class="n">PulsePeriod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ess.reduce.unwrap</span><span class="w"> </span><span class="kn">import</span> <span class="n">PulsePeriod</span><span class="p">,</span> <span class="n">WavelengthLutMode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ess.reduce.workflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_workflow</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scippneutron.chopper</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiskChopper</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">..reflectometry.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">LookupTableRelativeErrorThreshold</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.corrections</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunNormalization</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">NormalizationMonitor</span><span class="p">,</span> <span class="n">SampleSurfaceNormal</span><span class="p">,</span> <span class="n">WavelengthMonitor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.workflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">FreiaWorkflow</span><span class="p">,</span> <span class="n">default_parameters</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_ChopperParameters</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
@@ -973,6 +979,12 @@
 
 <span class="sd">    Works with Mantid pixel maps or banana histogram axes without reading events</span>
 <span class="sd">    or intensities. The selected component&#39;s name and axes are read from metadata.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Unlike :func:`ess.reduce.nexus.workflow.get_calibrated_detector`,</span>
+<span class="sd">    this provider does not incorporate instrument pixel-mask info</span>
+<span class="sd">    because it merely loads simulated data.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">with</span> <span class="n">_open_mcstas</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">data</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">EmptyDetector</span><span class="p">[</span><span class="n">RunType</span><span class="p">](</span><span class="n">_detector_geometry</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">detector_name</span><span class="p">))</span></div>
@@ -988,6 +1000,100 @@
     <span class="n">mcstas_wavelength_monitor</span><span class="p">,</span>
     <span class="n">mcstas_detector_geometry</span><span class="p">,</span>
 <span class="p">)</span>
+
+
+<div class="viewcode-block" id="mcstas_default_parameters">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.mcstas_default_parameters.html#ess.freia.mcstas.mcstas_default_parameters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mcstas_default_parameters</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return default parameters for the McStas Freia workflow.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">default_parameters</span><span class="p">()</span> <span class="o">|</span> <span class="p">{</span>
+        <span class="n">NeXusDetectorName</span><span class="p">:</span> <span class="s2">&quot;Multiblade&quot;</span><span class="p">,</span>
+        <span class="n">LookupTableRelativeErrorThreshold</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;Multiblade&quot;</span><span class="p">:</span> <span class="mf">0.035</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="c1"># McStas simulates a 14 Hz source and writes no timing log.</span>
+        <span class="n">SourcePulsePattern</span><span class="p">[</span><span class="n">RunType</span><span class="p">]:</span> <span class="n">SourcePulsePattern</span><span class="p">(),</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="FreiaMcStasWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.FreiaMcStasWorkflow.html#ess.freia.mcstas.FreiaMcStasWorkflow">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">FreiaMcStasWorkflow</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">run_norm</span><span class="p">:</span> <span class="n">RunNormalization</span> <span class="o">=</span> <span class="n">RunNormalization</span><span class="o">.</span><span class="n">none</span><span class="p">,</span>
+    <span class="n">wavelength_from</span><span class="p">:</span> <span class="n">WavelengthLutMode</span> <span class="o">=</span> <span class="s2">&quot;analytical&quot;</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Workflow for reducing FREIA McStas events with a no-sample direct beam.</span>
+
+<span class="sd">    Loads geometry and uses the default WFM chopper settings. Reduction inputs</span>
+<span class="sd">    and outputs are described in :func:`FreiaWorkflow`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    run_norm:</span>
+<span class="sd">        Normalization procedure to be used. See :class:`RunNormalization`.</span>
+<span class="sd">    wavelength_from:</span>
+<span class="sd">        Mode for creating the wavelength lookup table. Possible values are</span>
+<span class="sd">        &#39;analytical&#39;, &#39;simulation&#39;, and &#39;file&#39;. See</span>
+<span class="sd">        https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">workflow</span> <span class="o">=</span> <span class="n">FreiaWorkflow</span><span class="p">(</span>
+        <span class="n">run_norm</span><span class="o">=</span><span class="n">run_norm</span><span class="p">,</span> <span class="n">wavelength_from</span><span class="o">=</span><span class="n">wavelength_from</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">provider</span> <span class="ow">in</span> <span class="n">providers</span><span class="p">:</span>
+        <span class="n">workflow</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">mcstas_default_parameters</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">workflow</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">param</span>
+    <span class="k">return</span> <span class="n">workflow</span></div>
+
+
+
+<div class="viewcode-block" id="FreiaMcStasUnnormalizedWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.FreiaMcStasUnnormalizedWorkflow.html#ess.freia.mcstas.FreiaMcStasUnnormalizedWorkflow">[docs]</a>
+<span class="nd">@register_workflow</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">FreiaMcStasUnnormalizedWorkflow</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Workflow for Freia McStas data without run normalization.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">FreiaMcStasWorkflow</span><span class="p">(</span><span class="n">run_norm</span><span class="o">=</span><span class="n">RunNormalization</span><span class="o">.</span><span class="n">none</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="FreiaMcStasMonitorHistogramWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.FreiaMcStasMonitorHistogramWorkflow.html#ess.freia.mcstas.FreiaMcStasMonitorHistogramWorkflow">[docs]</a>
+<span class="nd">@register_workflow</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">FreiaMcStasMonitorHistogramWorkflow</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Workflow for Freia McStas data using histogrammed monitor normalization.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">FreiaMcStasWorkflow</span><span class="p">(</span><span class="n">run_norm</span><span class="o">=</span><span class="n">RunNormalization</span><span class="o">.</span><span class="n">monitor_histogram</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="FreiaMcStasMonitorIntegratedWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.FreiaMcStasMonitorIntegratedWorkflow.html#ess.freia.mcstas.FreiaMcStasMonitorIntegratedWorkflow">[docs]</a>
+<span class="nd">@register_workflow</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">FreiaMcStasMonitorIntegratedWorkflow</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Workflow for Freia McStas data using integrated monitor normalization.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">FreiaMcStasWorkflow</span><span class="p">(</span><span class="n">run_norm</span><span class="o">=</span><span class="n">RunNormalization</span><span class="o">.</span><span class="n">monitor_integrated</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="FreiaMcStasProtonChargeWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.freia.mcstas.FreiaMcStasProtonChargeWorkflow.html#ess.freia.mcstas.FreiaMcStasProtonChargeWorkflow">[docs]</a>
+<span class="nd">@register_workflow</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">FreiaMcStasProtonChargeWorkflow</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Workflow for Freia McStas data using proton charge normalization.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">FreiaMcStasWorkflow</span><span class="p">(</span><span class="n">run_norm</span><span class="o">=</span><span class="n">RunNormalization</span><span class="o">.</span><span class="n">proton_charge</span><span class="p">)</span></div>
+
+
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s1">&#39;FreiaMcStasMonitorHistogramWorkflow&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;FreiaMcStasMonitorIntegratedWorkflow&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;FreiaMcStasProtonChargeWorkflow&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;FreiaMcStasUnnormalizedWorkflow&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;FreiaMcStasWorkflow&#39;</span><span class="p">,</span>
+    <span class="s1">&#39;mcstas_default_parameters&#39;</span><span class="p">,</span>
+<span class="p">]</span>
 </pre></div>
 
                 </article>
@@ -1051,7 +1157,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSreflectometry version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essreflectometry">older versions</a>).</div>
+Current ESSreflectometry version: 26.12.1 (<a href="https://github.com/scipp/ess/releases?q=essreflectometry">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

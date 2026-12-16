@@ -1,4 +1,4 @@
-Results of doctest builder run on 2026-12-03 15:08:17
+Results of doctest builder run on 2026-12-16 17:33:30
 =====================================================
 
 Document: generated/modules/ess.amor.types.ChopperDistance
