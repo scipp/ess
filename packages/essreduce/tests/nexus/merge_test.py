@@ -1309,6 +1309,29 @@ def test_index_field_of_unknown_group_is_an_error_unless_empty(
     assert _error_paths(runs) == ({path} if refused else set())
 
 
+@pytest.mark.parametrize(('size', 'refused'), [(1, True), (0, False)])
+def test_index_into_events_of_fixed_size_is_an_error_unless_empty(
+    runs: list[Path], tmp_path: Path, size: int, refused: bool
+) -> None:
+    # Files that were cut down for tests have events of fixed size, and empty cues.
+    def fix_size(f: h5py.File) -> None:
+        events = f[EVENTS]
+        for name in ('event_id', 'event_time_offset', 'event_time_zero', 'event_index'):
+            values = events[name][()]
+            del events[name]
+            events[name] = values
+        events['cue_index'].resize((size,))
+
+    modify(runs[0], fix_size)
+    merged = checked(runs[:1], RULES)
+    assert {error.path for error in merged.errors} == (
+        {f'{EVENTS}/cue_index'} if refused else set()
+    )
+    if not refused:
+        with h5py.File(merged.write(tmp_path / 'merged.nxs')) as written:
+            _assert_same_content(written, MergedRuns(runs[:1], RULES))
+
+
 def test_spread_beyond_error_tolerance_is_an_error(tmp_path: Path) -> None:
     runs = [
         make_run(tmp_path / 'a.nxs', index=0, pulses=[[0]], temperature=[10.0]),

@@ -60,11 +60,12 @@ merged file:
     wf[Filename[SampleRun]] = runs
     runs.write(output)
 
-Both raise :class:`MergeError` if there are errors among the issues. The call of
-:meth:`MergedRuns.check` is optional. Without it, a workflow checks what it reads,
-when it first reads it, and does not check anything else, apart from the order of the
-runs, the identity of their template, their root attributes, and the NXlogs that the
-rules match. That is faster, as it skips the many objects that no workflow reads.
+The workflow and :meth:`MergedRuns.write` raise :class:`MergeError` if there are
+errors among the issues. Calling :meth:`MergedRuns.check` is optional. Without
+it, a workflow checks what it reads, when it first reads it, and does not check
+anything else, apart from the order of the runs, the identity of their template,
+their root attributes, and the NXlogs that the rules match. That is faster, as
+it skips the many objects that no workflow reads.
 
 The merged file is the first file with the data of the other runs appended, so
 it keeps the attributes, links, chunking, and compression of the first file.
@@ -1311,6 +1312,18 @@ def _equal(a: Any, b: Any) -> bool:
     return bool(np.array_equal(a, b, equal_nan=a.dtype.kind in 'fc'))
 
 
+def _indexed_field(runs: list[_Run], path: str) -> str | None:
+    """
+    The name of the sibling that the extendable dataset at ``path`` indexes into.
+
+    None if it is not an index field, or if it has no rows in any run, as it then
+    indexes into nothing.
+    """
+    parent, name = path.rsplit('/', 1)
+    indexed = _INDEX_FIELDS.get((_nx_class(runs[0], parent), name))
+    return indexed if any(_length(run, path) for run in runs) else None
+
+
 def _check_stream(runs: list[_Run], path: str) -> Iterator[Issue]:
     """Refuse an extendable dataset that the merge does not know how to append."""
     parent, name = path.rsplit('/', 1)
@@ -1318,7 +1331,7 @@ def _check_stream(runs: list[_Run], path: str) -> Iterator[Issue]:
     if nx_class == 'NXlog' and name not in _LOG_STREAMS:
         yield Issue('error', path, 'unknown field of an NXlog')
         return
-    if (needed := _INDEX_FIELDS.get((nx_class, name))) is not None:
+    if (needed := _indexed_field(runs, path)) is not None:
         # Its offsets are the lengths of the field it indexes into.
         relation = 'indexes into'
     elif nx_class == 'NXlog' and (needed := _SERIES_TIMES.get(name)) is not None:
@@ -1680,7 +1693,7 @@ def _plan_stream(
     stream_rows = _kept_rows(runs, parent, nx_class, name, log_rows, strip_padding)
     offsets = (0,) * len(runs)
     clips: tuple[range | None, ...] = (None,) * len(runs)
-    if (indexed := _INDEX_FIELDS.get((nx_class, name))) is not None:
+    if (indexed := _indexed_field(runs, path)) is not None:
         indexed_rows = _kept_rows(
             runs, parent, nx_class, indexed, log_rows, strip_padding
         )
