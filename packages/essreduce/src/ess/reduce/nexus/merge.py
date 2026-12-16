@@ -57,11 +57,12 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from fnmatch import fnmatchcase
+from functools import cache
 from itertools import count, pairwise
 from pathlib import Path
 from typing import Any, Literal
@@ -115,8 +116,6 @@ of histograms such as those of monitors in histogram mode.
 _BLOCK_BYTES = 64 * 1024**2
 """Most bytes of a dataset held in memory at once when appending a run."""
 _TOLERANCE = re.compile(r'\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*')
-
-_Node = h5py.Group | h5py.Dataset | h5py.SoftLink | h5py.ExternalLink
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -313,7 +312,8 @@ class Issue:
 @dataclass(frozen=True)
 class MergePlan:
     """
-    Runs to merge, and what the checks found. Holds no data of the runs.
+    Runs to merge, what the checks found, and which rows of each run go into the
+    merged file. Holds no data of the runs.
 
     Make one with :func:`plan_merge`.
     """
@@ -323,7 +323,9 @@ class MergePlan:
     issues: tuple[Issue, ...]
     stamps: tuple[tuple[int, int], ...] = field(repr=False)
     """Size and modification time of each file, to detect a changed file."""
-    strip_padding: bool = field(repr=False)
+    _streams: tuple[_Stream, ...] = field(repr=False)
+    """The extendable datasets and the rows of each run they get, empty if the plan
+    has errors."""
 
     @property
     def errors(self) -> tuple[Issue, ...]:
@@ -367,10 +369,9 @@ class MergePlan:
             with ExitStack() as stack:
                 sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
                 merged = stack.enter_context(h5py.File(partial, 'r+'))
-                streams = list(_merged_streams(sources, self.strip_padding))
-                for stream in streams:
-                    _write(merged[stream.paths[0]], stream)
-                _update_logs(merged, streams)
+                for stream in self._streams:
+                    _write(merged[stream.paths[0]], stream, sources)
+                _update_logs(merged, _read_layout(merged), sources, self._streams)
                 _update_entry(merged, sources, self.files)
                 _update_root(merged, output)
             partial.replace(output)
@@ -423,9 +424,9 @@ class MergePlan:
             with ExitStack() as stack:
                 merged = stack.enter_context(h5py.File(name, 'w'))
                 sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
-                streams = list(_merged_streams(sources, self.strip_padding))
-                _write_virtual(merged, sources, streams)
-                _update_logs(merged, streams)
+                layout = _read_layout(sources[0])
+                _write_virtual(merged, sources, layout, self._streams)
+                _update_logs(merged, layout, sources, self._streams)
                 _update_entry(merged, sources, self.files)
                 _update_root(merged, None)
             # HDF5 opens the sources in the mode of the file, so reopening it
@@ -478,27 +479,29 @@ def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
     if not files:
         raise ValueError('merging needs at least one file')
     with ExitStack() as stack:
-        runs = sorted(
+        opened = sorted(
             (
                 (Path(p).resolve(), stack.enter_context(h5py.File(p, 'r')))
                 for p in files
             ),
             key=lambda run: _entry_time(run[1], 'start_time'),
         )
-        sources = [file for _, file in runs]
+        runs = [_Run(path, file, _read_layout(file)) for path, file in opened]
+        rows: dict[tuple[str, str], list[_Rows]] = {}
         issues = [
             *_check_order(runs),
             *_check_layout(runs, rules),
-            *_check_streams(sources),
-            *_check_pulses(sources),
-            *_check_logs(sources, rules),
+            *_check_streams(runs),
+            *_check_pulses(runs),
+            *_check_logs(runs, rules, rows),
         ]
-    paths = tuple(path for path, _ in runs)
+        errors = any(issue.severity == 'error' for issue in issues)
+        streams = (
+            () if errors else tuple(_merged_streams(runs, rows, rules.strip_padding))
+        )
+    paths = tuple(run.path for run in runs)
     return MergePlan(
-        files=paths,
-        issues=tuple(issues),
-        stamps=_stamps(paths),
-        strip_padding=rules.strip_padding,
+        files=paths, issues=tuple(issues), stamps=_stamps(paths), _streams=streams
     )
 
 
@@ -507,7 +510,9 @@ def _stamps(files: Sequence[Path]) -> tuple[tuple[int, int], ...]:
 
 
 def _entry(file: h5py.File) -> h5py.Group:
-    entries = [g for g in file.values() if _nx_class(g) == 'NXentry']
+    entries = [
+        g for g in file.values() if _decode(g.attrs.get('NX_class')) == 'NXentry'
+    ]
     if len(entries) != 1:
         raise ValueError(f'{file.filename} has {len(entries)} NXentry groups, not 1')
     return entries[0]
@@ -517,86 +522,140 @@ def _entry_time(file: h5py.File, name: str) -> datetime:
     return datetime.fromisoformat(_entry(file)[name].asstr()[()])
 
 
-def _nx_class(node: _Node) -> str | None:
-    if not isinstance(node, h5py.Group | h5py.Dataset):
-        return None
-    nx_class = node.attrs.get('NX_class')
-    return nx_class.decode() if isinstance(nx_class, bytes) else nx_class
+@dataclass(frozen=True, eq=False)
+class _Object:
+    """A group, dataset, or named datatype of a file, as the checks see it."""
+
+    canonical: str
+    """The first path of the object; the others are hard links to it."""
+    attrs: dict[str, Any]
+
+    @property
+    def nx_class(self) -> str | None:
+        return _decode(self.attrs.get('NX_class'))
 
 
-def _is_extendable(node: _Node) -> bool:
-    return (
-        isinstance(node, h5py.Dataset)
-        and node.maxshape is not None
-        and len(node.maxshape) > 0
-        and node.maxshape[0] is None
-    )
+@dataclass(frozen=True, eq=False)
+class _Group(_Object):
+    pass
 
 
-def _layout(file: h5py.File) -> dict[str, _Node]:
+@dataclass(frozen=True, eq=False)
+class _Dataset(_Object):
+    type: bytes
+    """The datatype, encoded by HDF5."""
+    shape: tuple[int, ...] | None
+    extendable: bool
+    """Whether the first dimension is unlimited."""
+
+
+_Node = _Object | h5py.SoftLink | h5py.ExternalLink
+
+
+@dataclass(frozen=True)
+class _Run:
+    """The file of a run, open, and its layout."""
+
+    path: Path
+    file: h5py.File
+    layout: dict[str, _Node]
+
+
+def _read_layout(file: h5py.File) -> dict[str, _Node]:
     """
     Every path in ``file``, mapped to its object, or to its link if the link is
     soft or external.
 
     A group reached by several hard links is listed once with its contents.
+    Walks with the low-level API of h5py, as the high-level API costs several
+    times more per object, which adds up in files with thousands of objects.
     """
-    layout: dict[str, _Node] = {'/': file}
-    seen = {file}
+    root = h5py.h5o.open(file.id, b'/')
+    layout: dict[str, _Node] = {'/': _read_object(root, '/')}
+    objects = {h5py.h5o.get_info(root).addr: layout['/']}
 
-    def walk(group: h5py.Group, prefix: str) -> None:
+    def walk(group: h5py.h5g.GroupID, prefix: str) -> None:
         for name in group:
-            path = f'{prefix}/{name}'
-            link = group.get(name, getlink=True)
-            if not isinstance(link, h5py.HardLink):
-                layout[path] = link
-                continue
-            node = group[name]
-            layout[path] = node
-            if isinstance(node, h5py.Group) and node not in seen:
-                seen.add(node)
-                walk(node, path)
+            path = f'{prefix}/{name.decode()}'
+            link = group.links.get_info(name)
+            if link.type != h5py.h5l.TYPE_HARD:
+                layout[path] = h5py.Group(group).get(name, getlink=True)
+            elif (node := objects.get(link.u)) is not None:
+                layout[path] = node
+            else:
+                oid = h5py.h5o.open(group, name)
+                layout[path] = objects[link.u] = _read_object(oid, path)
+                if isinstance(oid, h5py.h5g.GroupID):
+                    walk(oid, path)
 
-    walk(file, '')
+    walk(root, '')
     return layout
 
 
-def _canonical_paths(layout: dict[str, _Node]) -> dict[str, str]:
-    """The first path of each object, by path; hard links share the object."""
-    first: dict[_Node, str] = {}
-    return {
-        path: first.setdefault(node, path)
-        if isinstance(node, h5py.Group | h5py.Dataset)
-        else path
-        for path, node in layout.items()
-    }
+def _read_object(oid: h5py.h5o.ObjectID, path: str) -> _Object:
+    if isinstance(oid, h5py.h5d.DatasetID):
+        dataset = h5py.Dataset(oid)
+        return _Dataset(
+            canonical=path,
+            attrs=dict(dataset.attrs.items()),
+            type=oid.get_type().encode(),
+            shape=dataset.shape,
+            extendable=bool(dataset.maxshape) and dataset.maxshape[0] is None,
+        )
+    if isinstance(oid, h5py.h5g.GroupID):
+        return _Group(canonical=path, attrs=dict(h5py.Group(oid).attrs.items()))
+    return _Object(canonical=path, attrs=dict(h5py.Datatype(oid).attrs.items()))
 
 
-def _streams(file: h5py.File) -> dict[h5py.Dataset, list[str]]:
-    """The extendable datasets of ``file``, each with all its paths."""
-    streams: dict[h5py.Dataset, list[str]] = {}
-    for path, node in _layout(file).items():
+def _resolve(run: _Run, path: str) -> _Object | None:
+    """The object at ``path`` in ``run``, following links, None if there is none."""
+    node = run.layout.get(path)
+    if isinstance(node, _Object):
+        return node
+    # A link, or a path through a group that the layout lists under another path
+    obj = run.file.get(path)
+    return None if obj is None else _read_object(obj.id, path)
+
+
+def _nx_class(node: _Node | None) -> str | None:
+    return node.nx_class if isinstance(node, _Object) else None
+
+
+def _parent_class(layout: dict[str, _Node], path: str) -> str | None:
+    return _nx_class(layout[path.rsplit('/', 1)[0] or '/'])
+
+
+def _canonical(node: _Node, path: str) -> str:
+    return node.canonical if isinstance(node, _Object) else path
+
+
+def _is_extendable(node: _Node | None) -> bool:
+    return isinstance(node, _Dataset) and node.extendable
+
+
+def _length(run: _Run, path: str) -> int:
+    return _resolve(run, path).shape[0]
+
+
+def _streams(layout: dict[str, _Node]) -> dict[_Dataset, list[str]]:
+    """The extendable datasets of a layout, each with all its paths."""
+    streams: dict[_Dataset, list[str]] = {}
+    for path, node in layout.items():
         if _is_extendable(node):
             streams.setdefault(node, []).append(path)
     return streams
 
 
-def _parent(file: h5py.File, path: str) -> h5py.Group:
-    return file[path.rsplit('/', 1)[0] or '/']
+def _check_order(runs: list[_Run]) -> Iterator[Issue]:
+    for a, b in pairwise(runs):
+        if _entry_time(a.file, 'end_time') > _entry_time(b.file, 'start_time'):
+            yield Issue('error', b.path.name, f'starts before the end of {a.path.name}')
 
 
-def _check_order(runs: list[tuple[Path, h5py.File]]) -> Iterator[Issue]:
-    for (path_a, a), (path_b, b) in pairwise(runs):
-        if _entry_time(a, 'end_time') > _entry_time(b, 'start_time'):
-            yield Issue('error', path_b.name, f'starts before the end of {path_a.name}')
-
-
-def _check_layout(
-    runs: list[tuple[Path, h5py.File]], rules: MergeRules
-) -> Iterator[Issue]:
-    (first_path, first), *others = runs
-    reference = _layout(first)
-    canonical = _canonical_paths(reference)
-    entry = _entry(first).name
+def _check_layout(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
+    first, *others = runs
+    reference = first.layout
+    entry = _entry(first.file).name
     per_run = {f'{entry}/{name}' for name in (*_PER_RUN_ENTRY_FIELDS, _MERGED_RUNS)} | {
         f'{path}/{summary}'
         for path, node in reference.items()
@@ -604,36 +663,57 @@ def _check_layout(
         for summary in _LOG_SUMMARIES
     }
 
+    @cache
     def may_differ(path: str) -> bool:
         return any(
             group in per_run for group in _self_and_ancestors(path)
         ) or rules.ignores(path)
 
-    for other_path, other in others:
-        where = f'{first_path.name} and {other_path.name}'
-        layout = _layout(other)
-        other_canonical = _canonical_paths(layout)
+    @cache
+    def reference_value(path: str) -> Any:
+        return first.file[path][()]
+
+    for other in others:
+        where = f'{first.path.name} and {other.path.name}'
+        layout = other.layout
         for path in sorted(reference.keys() - layout.keys()):
             if not may_differ(path) or _is_extendable(reference[path]):
-                yield Issue('error', path, f'missing in {other_path.name}')
+                yield Issue('error', path, f'missing in {other.path.name}')
         for path in sorted(layout.keys() - reference.keys()):
             if not may_differ(path) or _is_extendable(layout[path]):
-                yield Issue('error', path, f'missing in {first_path.name}')
+                yield Issue('error', path, f'missing in {first.path.name}')
         for path in sorted(reference.keys() & layout.keys()):
             a, b = reference[path], layout[path]
             if may_differ(path):
                 # Only what appending needs: an extendable dataset in both.
                 if _is_extendable(a) or _is_extendable(b):
-                    yield from _compare(path, a, b, where=where, compare_values=False)
-            elif canonical[path] != other_canonical[path]:
+                    yield from _compare(path, a, b, where=where, values=None)
+            elif _canonical(a, path) != _canonical(b, path):
                 yield Issue('error', path, f'hard links differ between {where}')
-            elif canonical[path] == path:
-                yield from _compare(path, a, b, where=where, compare_values=True)
+            elif _canonical(a, path) == path:
+                yield from _compare(
+                    path,
+                    a,
+                    b,
+                    where=where,
+                    values=lambda: (reference_value(path), other.file[path][()]),  # noqa: B023
+                )
 
 
 def _compare(
-    path: str, a: _Node, b: _Node, *, where: str, compare_values: bool
+    path: str,
+    a: _Node,
+    b: _Node,
+    *,
+    where: str,
+    values: Callable[[], tuple[Any, Any]] | None,
 ) -> Iterator[Issue]:
+    """
+    The differences between ``a`` and ``b`` that prevent merging.
+
+    ``values`` reads the values of the datasets ``a`` and ``b``. If it is None,
+    neither values nor attributes are compared.
+    """
     if type(a) is not type(b):
         yield Issue('error', path, f'kind of object differs between {where}')
     elif isinstance(a, h5py.SoftLink):
@@ -643,33 +723,42 @@ def _compare(
         if (a.filename, a.path) != (b.filename, b.path):
             yield Issue('error', path, f'external link targets differ between {where}')
     else:
-        if isinstance(a, h5py.Dataset):
-            yield from _compare_datasets(
-                path, a, b, where=where, compare_values=compare_values
-            )
-        if compare_values:
+        if isinstance(a, _Dataset):
+            yield from _compare_datasets(path, a, b, where=where, values=values)
+        if values is not None:
             yield from _compare_attrs(path, a, b, where=where)
 
 
 def _compare_datasets(
-    path: str, a: h5py.Dataset, b: h5py.Dataset, *, where: str, compare_values: bool
+    path: str,
+    a: _Dataset,
+    b: _Dataset,
+    *,
+    where: str,
+    values: Callable[[], tuple[Any, Any]] | None,
 ) -> Iterator[Issue]:
-    if a.id.get_type() != b.id.get_type():
-        yield Issue('error', path, f'dtypes {a.dtype} and {b.dtype} of {where} differ')
-    elif _is_extendable(a) != _is_extendable(b):
+    if not _same_type(a.type, b.type):
+        dtypes = [h5py.h5t.decode(t).dtype for t in (a.type, b.type)]
+        yield Issue(
+            'error', path, f'dtypes {dtypes[0]} and {dtypes[1]} of {where} differ'
+        )
+    elif a.extendable != b.extendable:
         yield Issue('error', path, f'only one of {where} has an unlimited dimension')
-    elif _is_extendable(a):
+    elif a.extendable:
         if a.shape[1:] != b.shape[1:]:
             yield Issue('error', path, f'shapes {a.shape} and {b.shape} of {where}')
     elif a.shape != b.shape:
         yield Issue('error', path, f'shapes {a.shape} and {b.shape} of {where}')
-    elif compare_values and not _equal(a[()], b[()]):
+    elif values is not None and not _equal(*values()):
         yield Issue('error', path, f'values differ between {where}')
 
 
-def _compare_attrs(
-    path: str, a: h5py.HLObject, b: h5py.HLObject, *, where: str
-) -> Iterator[Issue]:
+def _same_type(a: bytes, b: bytes) -> bool:
+    """Whether HDF5 deems the encoded types equal, which their encodings may not be."""
+    return a == b or h5py.h5t.decode(a) == h5py.h5t.decode(b)
+
+
+def _compare_attrs(path: str, a: _Object, b: _Object, *, where: str) -> Iterator[Issue]:
     per_run = _PER_RUN_ROOT_ATTRS if path == '/' else ()
     names_a = a.attrs.keys() - per_run
     names_b = b.attrs.keys() - per_run
@@ -687,23 +776,24 @@ def _equal(a: Any, b: Any) -> bool:
     return bool(np.array_equal(a, b, equal_nan=a.dtype.kind in 'fc'))
 
 
-def _check_streams(sources: list[h5py.File]) -> Iterator[Issue]:
+def _check_streams(runs: list[_Run]) -> Iterator[Issue]:
     """Refuse extendable datasets that the merge does not know how to append."""
-    for paths in _streams(sources[0]).values():
+    first = runs[0].layout
+    for paths in _streams(first).values():
         for path in paths:
             name = path.rsplit('/', 1)[1]
-            nx_class = _nx_class(_parent(sources[0], path))
+            nx_class = _parent_class(first, path)
             if nx_class == 'NXlog' and name not in _LOG_STREAMS:
                 yield Issue('error', path, 'unknown field of an NXlog')
             elif (
                 name in _INDEX_NAMES
                 and (nx_class, name) not in _INDEX_FIELDS
-                and any(source[path].shape[0] for source in sources)
+                and any(_length(run, path) for run in runs)
             ):
                 yield Issue('error', path, f'cannot offset {name} in a {nx_class}')
 
 
-def _check_pulses(sources: list[h5py.File]) -> Iterator[Issue]:
+def _check_pulses(runs: list[_Run]) -> Iterator[Issue]:
     """
     Refuse runs whose pulses overlap, as the merged file could count neutrons twice.
 
@@ -711,101 +801,131 @@ def _check_pulses(sources: list[h5py.File]) -> Iterator[Issue]:
     sorted. The earliest pulse of a run must be later than the latest pulse of
     the runs before. The same holds for the rows of histograms (``NXdata``).
     """
-    for path, node in _layout(sources[0]).items():
+    for path, node in runs[0].layout.items():
         time_name = _COUNT_TIMES.get(_nx_class(node))
-        if time_name is None or not _is_extendable(node.get(time_name)):
+        if time_name is None or not _is_extendable(
+            _resolve(runs[0], f'{path}/{time_name}')
+        ):
             continue
         latest = None
-        for source in sources:
-            if (pulses := source.get(f'{path}/{time_name}')) is None:
+        for run in runs:
+            if (pulses := run.file.get(f'{path}/{time_name}')) is None:
                 break  # reported by _check_layout
             times = pulses[()]
             if times.size == 0:
                 continue
             if latest is not None and times.min() <= latest:
-                name = Path(source.filename).name
                 yield Issue(
-                    'error', path, f'{time_name} in {name} overlaps previous runs'
+                    'error',
+                    path,
+                    f'{time_name} in {run.path.name} overlaps previous runs',
                 )
                 break
             latest = times.max() if latest is None else max(latest, times.max())
 
 
-def _check_logs(sources: list[h5py.File], rules: MergeRules) -> Iterator[Issue]:
+def _check_logs(
+    runs: list[_Run], rules: MergeRules, rows: dict[tuple[str, str], list[_Rows]]
+) -> Iterator[Issue]:
+    """
+    The issues of the NXlogs of the runs.
+
+    Records the rows of each valid series in ``rows``, by the path of the log and
+    the name of the time field of the series.
+    """
     used: set[int] = set()  # ids, a Rule is not hashable
     seen: set[h5py.Dataset] = set()  # logs whose fields are hard-linked are alike
-    for path, node in _layout(sources[0]).items():
+    for path, node in runs[0].layout.items():
         if _nx_class(node) != 'NXlog':
             continue
         rule = rules.rule_for(path)
         if rule is not None:
             used.add(id(rule))
-        logs = [source.get(path) for source in sources]
-        key = node.get('value', node.get('time'))
-        if any(log is None for log in logs) or key is None or key in seen:
+        log = runs[0].file[path]
+        key = log.get('value', log.get('time'))
+        if key is None or key in seen or any(_resolve(r, path) is None for r in runs):
             continue  # missing logs are reported by _check_layout
         seen.add(key)
-        issues, series = _check_log_series(
-            path, logs, strip_padding=rules.strip_padding
-        )
+        series = {
+            time_name: _read_series(runs, path, time_name)
+            for time_name in _LOG_SERIES
+            if time_name in log
+        }
+        issues = [
+            issue
+            for time_name, fields in series.items()
+            for issue in _check_log_series(
+                runs, path, time_name, fields, rules.strip_padding, rows
+            )
+        ]
         yield from issues
-        if any(issue.severity == 'error' for issue in issues) or 'value' not in node:
+        if any(issue.severity == 'error' for issue in issues) or 'value' not in log:
             continue
-        valid = (
-            [run.valid for run in series['time']]
-            if 'time' in series
-            else [range(log['value'].shape[0]) for log in logs]
-        )
-        yield from _check_log_values(path, [log['value'] for log in logs], valid, rule)
+        if 'time' in series:
+            values = [fields['value'] for fields in series['time']]
+            valid = [run.valid for run in rows[path, 'time']]
+        else:
+            values = [run.file[f'{path}/value'] for run in runs]
+            valid = [range(v.shape[0]) for v in values]
+        units = [_unit(_resolve(run, f'{path}/value')) for run in runs]
+        yield from _check_log_values(path, values, valid, units, rule)
     for rule in rules.rules:
         if id(rule) not in used:
             yield Issue('warning', ', '.join(rule.paths), 'rule matches no NXlog')
 
 
 def _check_log_series(
-    path: str, logs: list[h5py.Group], *, strip_padding: bool
-) -> tuple[list[Issue], dict[str, list[_Rows]]]:
-    """The issues of the series of a log, and the rows of each valid series."""
-    issues: list[Issue] = []
-    series: dict[str, list[_Rows]] = {}
-    for time_name in _LOG_SERIES:
-        if time_name not in logs[0]:
-            continue
-        try:
-            rows = _series_rows(logs, time_name, strip_padding=strip_padding)
-        except ValueError as err:
-            issues.append(Issue('error', path, str(err)))
-            continue
-        series[time_name] = rows
-        for log, run in zip(logs, rows, strict=True):
-            if (stripped := log[time_name].shape[0] - len(run.valid)) > 0:
-                name = Path(log.file.filename).name
-                issues.append(
-                    Issue(
-                        'info', path, f'{time_name} in {name}: stripped {stripped} rows'
-                    )
-                )
-    return issues, series
+    runs: list[_Run],
+    log: str,
+    time_name: str,
+    fields: list[dict[str, np.ndarray]],
+    strip_padding: bool,
+    rows: dict[tuple[str, str], list[_Rows]],
+) -> list[Issue]:
+    """
+    The issues of a series of a log, whose fields in each run are ``fields``.
+    Records the rows of the series in ``rows`` if it is valid.
+    """
+    try:
+        series = _series_rows(runs, fields, time_name, strip_padding)
+    except ValueError as err:
+        return [Issue('error', log, str(err))]
+    rows[log, time_name] = series
+    return [
+        Issue('info', log, f'{time_name} in {run.path.name}: stripped {stripped} rows')
+        for run, run_rows in zip(runs, series, strict=True)
+        if (stripped := run_rows.length - len(run_rows.valid)) > 0
+    ]
 
 
 @dataclass(frozen=True)
 class _Rows:
     """The rows of a series of one run that go into the merged file."""
 
+    length: int
+    """All rows of the series, padding included."""
     valid: range
     """The rows that are not padding."""
     keep: range
     """The valid rows without the leading rows that repeat the previous run."""
 
 
+def _read_series(
+    runs: list[_Run], log: str, time_name: str
+) -> list[dict[str, np.ndarray]]:
+    """The fields of a series of a log, time first, in each run."""
+    group = runs[0].file[log]
+    names = [name for name in (time_name, *_LOG_SERIES[time_name]) if name in group]
+    return [{name: run.file[f'{log}/{name}'][()] for name in names} for run in runs]
+
+
 def _valid_rows(
-    log: h5py.Group, time_name: str, names: list[str], *, strip_padding: bool
+    fields: dict[str, np.ndarray], time_name: str, run: str, *, strip_padding: bool
 ) -> range:
     """The rows of a series that are not padding by the file writer."""
-    times = log[time_name][()]
-    run = Path(log.file.filename).name
-    for name in names:
-        if (rows := log[name].shape[0]) != len(times):
+    times = fields[time_name]
+    for name, array in fields.items():
+        if (rows := array.shape[0]) != len(times):
             raise ValueError(
                 f'{name} in {run} has {rows} rows, but {time_name} has {len(times)}'
             )
@@ -820,65 +940,73 @@ def _valid_rows(
     valid = range(written[0], written[-1] + 1) if written.size else range(0)
     if np.any(times[valid.start : valid.stop] == 0):
         raise ValueError(f'{time_name} in {run} has rows with time 0 between others')
-    for name in names:
-        field = log[name]
-        zero = np.zeros((), field.dtype)
-        if np.any(field[: valid.start] != zero) or np.any(field[valid.stop :] != zero):
+    for name, array in fields.items():
+        zero = np.zeros((), array.dtype)
+        if np.any(array[: valid.start] != zero) or np.any(array[valid.stop :] != zero):
             raise ValueError(f'{name} in {run} has data in rows with time 0')
     return valid
 
 
 def _series_rows(
-    logs: list[h5py.Group], time_name: str, *, strip_padding: bool
+    runs: list[_Run],
+    series: list[dict[str, np.ndarray]],
+    time_name: str,
+    strip_padding: bool,
 ) -> list[_Rows]:
     """
     The rows of a series of each run that go into the merged file.
 
-    The file writer does not guarantee sorted times, so the rows of a run may be
-    unsorted. The leading rows not later than the latest time of the previous run
-    are dropped if they are identical to the last rows of the previous run.
-    Otherwise, they are an error, as are later rows that are not later than the
-    previous run.
+    ``series`` holds the fields of the series in each run, from
+    :func:`_read_series`. The file writer does not guarantee sorted times, so the
+    rows of a run may be unsorted. The leading rows not later than the latest time
+    of the previous run are dropped if they are identical to the last rows of the
+    previous run. Otherwise, they are an error, as are later rows that are not
+    later than the previous run.
     """
-    names = [name for name in (time_name, *_LOG_SERIES[time_name]) if name in logs[0]]
     rows: list[_Rows] = []
-    previous: h5py.Group | None = None  # the last run with rows in the series
-    previous_valid = range(0)
-    for log in logs:
-        valid = _valid_rows(log, time_name, names, strip_padding=strip_padding)
-        times = log[time_name][valid.start : valid.stop]
+    previous: dict[str, np.ndarray] = {}  # valid rows of the last run with rows
+    for run, padded in zip(runs, series, strict=True):
+        valid = _valid_rows(
+            padded, time_name, run.path.name, strip_padding=strip_padding
+        )
+        fields = {
+            name: field[valid.start : valid.stop] for name, field in padded.items()
+        }
+        times = fields[time_name]
         drop = 0
-        if previous is not None:
-            previous_times = previous[time_name][
-                previous_valid.start : previous_valid.stop
-            ]
-            latest = previous_times.max()
+        if previous:
+            latest = previous[time_name].max()
             later = times > latest
             drop = int(np.argmax(later)) if later.any() else len(times)
-            tail = previous_valid.stop - drop
             if (
-                tail < previous_valid.start
+                drop > len(previous[time_name])
                 or np.any(times[drop:] <= latest)
                 or not all(
-                    _equal(
-                        log[name][valid.start : valid.start + drop],
-                        previous[name][tail : previous_valid.stop],
-                    )
-                    for name in names
+                    _equal(field[:drop], previous[name][len(previous[name]) - drop :])
+                    for name, field in fields.items()
                 )
             ):
                 raise ValueError(
-                    f'{time_name} of {Path(log.file.filename).name} overlaps the '
-                    'previous run'
+                    f'{time_name} of {run.path.name} overlaps the previous run'
                 )
-        rows.append(_Rows(valid=valid, keep=range(valid.start + drop, valid.stop)))
+        rows.append(
+            _Rows(
+                length=len(padded[time_name]),
+                valid=valid,
+                keep=range(valid.start + drop, valid.stop),
+            )
+        )
         if len(times) > drop:
-            previous, previous_valid = log, valid
+            previous = fields
     return rows
 
 
 def _check_log_values(
-    path: str, values: list[h5py.Dataset], valid: list[range], rule: Rule | None
+    path: str,
+    values: Sequence[np.ndarray | h5py.Dataset],
+    valid: list[range],
+    units: list[str | None],
+    rule: Rule | None,
 ) -> Iterator[Issue]:
     if any(v.dtype.kind not in 'biuf' for v in values):
         if rule is not None:
@@ -886,7 +1014,6 @@ def _check_log_values(
                 'error', path, f'cannot check values of dtype {values[0].dtype}'
             )
         return
-    units = [_unit(v) for v in values]
     if len(set(units)) > 1:
         yield Issue('error', path, f'units differ between runs: {units}')
         return
@@ -926,9 +1053,12 @@ def _check_log_values(
             return
 
 
-def _unit(dataset: h5py.Dataset) -> str | None:
-    unit = dataset.attrs.get('units')
-    return unit.decode() if isinstance(unit, bytes) else unit
+def _unit(dataset: _Object) -> str | None:
+    return _decode(dataset.attrs.get('units'))
+
+
+def _decode(value: Any) -> Any:
+    return value.decode() if isinstance(value, bytes) else value
 
 
 def _in_unit(tolerance: sc.Variable, unit: str | None) -> float:
@@ -939,89 +1069,97 @@ def _in_unit(tolerance: sc.Variable, unit: str | None) -> float:
 
 @dataclass(frozen=True)
 class _Stream:
-    """An extendable dataset and the parts of the runs that make up its merged rows."""
+    """An extendable dataset and the rows of each run that make up its merged rows."""
 
-    paths: list[str]
+    paths: tuple[str, ...]
     """All paths of the dataset; hard links share it."""
-    parts: list[h5py.Dataset]
-    rows: list[range]
-    """The rows of each part that go into the merged dataset."""
-    offsets: list[int]
-    """Added to the values of each part, for fields that index into a sibling."""
-    clips: list[range | None]
-    """Values of each part are clipped to this range before adding the offset."""
+    rows: tuple[range, ...]
+    """The rows of each run that go into the merged dataset."""
+    offsets: tuple[int, ...]
+    """Added to the values of each run, for fields that index into a sibling."""
+    clips: tuple[range | None, ...]
+    """Values of each run are clipped to this range before adding the offset."""
 
     @property
     def shifts_values(self) -> bool:
         return any(self.offsets) or any(clip is not None for clip in self.clips)
 
+    def parts(self, sources: list[h5py.File]) -> list[h5py.Dataset]:
+        """The dataset in each of ``sources``, the files of the runs."""
+        return [source[self.paths[0]] for source in sources]
 
-def _merged_streams(sources: list[h5py.File], strip_padding: bool) -> Iterator[_Stream]:
-    """The extendable datasets of the runs, with the rows each run contributes."""
-    for paths in _streams(sources[0]).values():
+
+def _merged_streams(
+    runs: list[_Run], rows: dict[tuple[str, str], list[_Rows]], strip_padding: bool
+) -> Iterator[_Stream]:
+    """
+    The extendable datasets of the runs, with the rows each run contributes.
+
+    ``rows`` holds the rows of the series of NXlogs that are known already, by
+    path of the log and name of the time field. The others are added.
+    """
+    first = runs[0].layout
+    for paths in _streams(first).values():
         # Of the paths of a hard-linked dataset, one in an NXlog says which rows
         # to keep.
-        path = next(
-            (p for p in paths if _nx_class(_parent(sources[0], p)) == 'NXlog'),
-            paths[0],
-        )
+        path = next((p for p in paths if _parent_class(first, p) == 'NXlog'), paths[0])
         parent, name = path.rsplit('/', 1)
-        nx_class = _nx_class(_parent(sources[0], path))
-        rows = _rows(sources, parent, nx_class, name, strip_padding)
-        offsets = [0] * len(sources)
-        clips: list[range | None] = [None] * len(sources)
+        nx_class = _parent_class(first, path)
+        stream_rows = _rows(runs, parent, nx_class, name, rows, strip_padding)
+        offsets = (0,) * len(runs)
+        clips: tuple[range | None, ...] = (None,) * len(runs)
         if (indexed := _INDEX_FIELDS.get((nx_class, name))) is not None:
-            indexed_rows = _rows(sources, parent, nx_class, indexed, strip_padding)
+            indexed_rows = _rows(runs, parent, nx_class, indexed, rows, strip_padding)
             kept = [len(run.keep) for run in indexed_rows]
             # An index of a dropped row points to the identical row before it.
-            offsets = [
+            offsets = tuple(
                 sum(kept[:k]) - run.keep.start for k, run in enumerate(indexed_rows)
-            ]
+            )
             # The file writer may write an index pointing into the padding of the
             # indexed series, such as a cue at the end of the allocated rows.
             # Clipping moves it to the nearest row that is not padding, so it is
             # still in range once the padding is stripped. Only the series of an
             # NXlog have padding stripped, so this is a no-op for NXevent_data.
-            clips = [
-                run.valid
-                if run.valid != range(source[f'{parent}/{indexed}'].shape[0])
-                else None
-                for source, run in zip(sources, indexed_rows, strict=True)
-            ]
+            clips = tuple(
+                run.valid if run.valid != range(run.length) else None
+                for run in indexed_rows
+            )
         yield _Stream(
-            paths=paths,
-            parts=[source[path] for source in sources],
-            rows=[run.keep for run in rows],
+            paths=tuple(paths),
+            rows=tuple(run.keep for run in stream_rows),
             offsets=offsets,
             clips=clips,
         )
 
 
 def _rows(
-    sources: list[h5py.File],
+    runs: list[_Run],
     parent: str,
     nx_class: str | None,
     name: str,
+    rows: dict[tuple[str, str], list[_Rows]],
     strip_padding: bool,
 ) -> list[_Rows]:
-    """The rows of ``parent/name`` of each source that go into the merged file."""
+    """The rows of ``parent/name`` of each run that go into the merged file."""
     if nx_class == 'NXlog':
         for time_name, fields in _LOG_SERIES.items():
             if name == time_name or name in fields:
-                return _series_rows(
-                    [source[parent] for source in sources],
-                    time_name,
-                    strip_padding=strip_padding,
-                )
+                if (parent, time_name) not in rows:
+                    series = _read_series(runs, parent, time_name)
+                    rows[parent, time_name] = _series_rows(
+                        runs, series, time_name, strip_padding
+                    )
+                return rows[parent, time_name]
     return [
-        _Rows(valid=range(n), keep=range(n))
-        for n in (source[f'{parent}/{name}'].shape[0] for source in sources)
+        _Rows(length=n, valid=range(n), keep=range(n))
+        for n in (_length(run, f'{parent}/{name}') for run in runs)
     ]
 
 
-def _write(target: h5py.Dataset, stream: _Stream) -> None:
+def _write(target: h5py.Dataset, stream: _Stream, sources: list[h5py.File]) -> None:
     """
-    Make ``target`` hold the kept rows of the parts of ``stream``, one after the other.
+    Make ``target`` hold the kept rows of ``stream`` of each of ``sources``, one
+    after the other.
 
     The first part is the same as the content of ``target``, which is left alone
     if all of it is kept.
@@ -1032,7 +1170,7 @@ def _write(target: h5py.Dataset, stream: _Stream) -> None:
     step = max(1, _BLOCK_BYTES // max(1, row_bytes))
     start = 0
     for k, (part, keep, offset, clip) in enumerate(
-        zip(stream.parts, rows, stream.offsets, stream.clips, strict=True)
+        zip(stream.parts(sources), rows, stream.offsets, stream.clips, strict=True)
     ):
         if k == 0 and keep == range(part.shape[0]) and not offset and clip is None:
             start = len(keep)  # already in place
@@ -1048,50 +1186,60 @@ def _write(target: h5py.Dataset, stream: _Stream) -> None:
 
 
 def _write_virtual(
-    merged: h5py.File, sources: list[h5py.File], streams: list[_Stream]
+    merged: h5py.File,
+    sources: list[h5py.File],
+    layout: dict[str, _Node],
+    streams: Sequence[_Stream],
 ) -> None:
     """
     Make the empty ``merged`` look like the merged file of ``sources``.
 
-    Copies the first source except its extendable datasets, which become virtual
-    datasets of the kept rows of all sources. Datasets whose values the merge
-    shifts, the fields that index into a sibling, are copied and appended to.
+    Copies the first source, whose layout is ``layout``, except its extendable
+    datasets, which become virtual datasets of the kept rows of all sources.
+    Datasets whose values the merge shifts, the fields that index into a sibling,
+    are copied and appended to.
     """
+    first = sources[0]
     by_path = {stream.paths[0]: stream for stream in streams}
-    layout = _layout(sources[0])
-    canonical = _canonical_paths(layout)
     for path, node in layout.items():
         if path == '/':
-            _copy_attrs(node, merged)
-        elif canonical[path] != path:
-            merged[path] = merged[canonical[path]]  # hard link
+            _copy_attrs(first, merged)
+        elif _canonical(node, path) != path:
+            merged[path] = merged[node.canonical]  # hard link
         elif isinstance(node, h5py.SoftLink):
             merged[path] = node
         elif isinstance(node, h5py.ExternalLink):
             # HDF5 resolves a relative link from the directory of the file, which
             # is not that of the run for a merged file from MergePlan.open.
-            directory = Path(sources[0].filename).parent
+            directory = Path(first.filename).parent
             merged[path] = h5py.ExternalLink(str(directory / node.filename), node.path)
-        elif isinstance(node, h5py.Group):
-            _copy_attrs(node, merged.create_group(path))
+        elif isinstance(node, _Group):
+            _copy_attrs(first[path], merged.create_group(path))
         elif (stream := by_path.get(path)) is None:
-            sources[0].copy(node, _parent(merged, path), name=path.rsplit('/', 1)[1])
+            first.copy(path, _parent(merged, path), name=path.rsplit('/', 1)[1])
         elif stream.shifts_values:
-            sources[0].copy(node, _parent(merged, path), name=path.rsplit('/', 1)[1])
-            _write(merged[path], stream)
+            first.copy(path, _parent(merged, path), name=path.rsplit('/', 1)[1])
+            _write(merged[path], stream, sources)
         else:
-            _copy_attrs(node, _create_virtual(merged, path, stream))
+            _copy_attrs(first[path], _create_virtual(merged, path, stream, sources))
 
 
-def _create_virtual(merged: h5py.File, path: str, stream: _Stream) -> h5py.Dataset:
-    first = stream.parts[0]
+def _parent(file: h5py.File, path: str) -> h5py.Group:
+    return file[path.rsplit('/', 1)[0] or '/']
+
+
+def _create_virtual(
+    merged: h5py.File, path: str, stream: _Stream, sources: list[h5py.File]
+) -> h5py.Dataset:
+    parts = stream.parts(sources)
+    first = parts[0]
     layout = h5py.VirtualLayout(
         shape=(sum(len(run) for run in stream.rows), *first.shape[1:]),
         dtype=first.dtype,
         maxshape=first.maxshape,
     )
     start = 0
-    for part, keep in zip(stream.parts, stream.rows, strict=True):
+    for part, keep in zip(parts, stream.rows, strict=True):
         if not keep:
             continue
         source = h5py.VirtualSource(part)  # by the absolute path of its file
@@ -1106,32 +1254,40 @@ def _copy_attrs(source: h5py.HLObject, target: h5py.HLObject) -> None:
         target.attrs.create(name, value, dtype=source.attrs.get_id(name).dtype)
 
 
-def _update_logs(merged: h5py.File, streams: list[_Stream]) -> None:
+def _update_logs(
+    merged: h5py.File,
+    layout: dict[str, _Node],
+    sources: list[h5py.File],
+    streams: Sequence[_Stream],
+) -> None:
     """
     Set the summaries of the NXlogs to those of the merged values.
 
-    Reads the values of a stream from the files of the runs, as reading a virtual
+    ``layout`` is that of the first source, which ``merged`` has as well. Reads
+    the values of a stream from the files of the runs, as reading a virtual
     dataset of a merged file that is open for writing would open the runs for
     writing.
     """
     by_path = {path: stream for stream in streams for path in stream.paths}
-    for path, node in _layout(merged).items():
-        if _nx_class(node) != 'NXlog' or 'value' not in node:
+    for path, node in layout.items():
+        if _nx_class(node) != 'NXlog' or 'value' not in (log := merged[path]):
             continue
         if (stream := by_path.get(f'{path}/value')) is None:
-            values = node['value'][()]
+            values = log['value'][()]
         else:
             values = np.concatenate(
                 [
                     part[keep.start : keep.stop]
-                    for part, keep in zip(stream.parts, stream.rows, strict=True)
+                    for part, keep in zip(
+                        stream.parts(sources), stream.rows, strict=True
+                    )
                 ]
             )
         if values.size == 0 or values.dtype.kind not in 'biuf':
             continue
         for name, summarize in _LOG_SUMMARIES.items():
-            if name in node:
-                node[name][()] = summarize(values)
+            if name in log:
+                log[name][()] = summarize(values)
 
 
 def _update_entry(

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 import os
+import pickle
 from collections.abc import Callable
 from pathlib import Path
 
@@ -358,6 +359,14 @@ def test_write_refuses_to_overwrite(runs: list[Path], tmp_path: Path) -> None:
     (tmp_path / 'merged.nxs').touch()
     with pytest.raises(FileExistsError):
         plan_merge(runs, RULES).write(tmp_path / 'merged.nxs')
+
+
+def test_plan_holds_plain_data_only(
+    runs: list[Path], merged: Path, tmp_path: Path
+) -> None:
+    # The files are closed after planning, and a plan can go to another process.
+    plan = pickle.loads(pickle.dumps(plan_merge(runs, RULES)))  # noqa: S301
+    _assert_same_datasets(merged, plan.write(tmp_path / 'unpickled.nxs'))
 
 
 def _datasets(path: Path) -> dict[str, np.ndarray]:
