@@ -991,8 +991,12 @@ def _open_runs(files: Sequence[Path | str], stack: ExitStack) -> list[_Run]:
     """Open the files of the runs, read-only, in the order of their start times."""
     if not files:
         raise ValueError('merging needs at least one file')
+    # Without a chunk cache, HDF5 reads chunks straight into the array of the
+    # caller. The default cache (8 MiB per dataset in HDF5 2.0) copies each chunk
+    # once more, and the merged runs keep the datasets of every run open.
     opened = [
-        (Path(p).resolve(), stack.enter_context(h5py.File(p, 'r'))) for p in files
+        (Path(p).resolve(), stack.enter_context(h5py.File(p, 'r', rdcc_nbytes=0)))
+        for p in files
     ]
     opened.sort(key=lambda run: _entry_time(run[1], 'start_time'))
     return [_Run(path, file) for path, file in opened]
