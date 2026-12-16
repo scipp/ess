@@ -593,18 +593,55 @@ def _read_layout(file: h5py.File) -> dict[str, _Node]:
 
 
 def _read_object(oid: h5py.h5o.ObjectID, path: str) -> _Object:
+    attrs = _read_attrs(oid)
     if isinstance(oid, h5py.h5d.DatasetID):
-        dataset = h5py.Dataset(oid)
+        space = oid.get_space()
+        maxshape = space.get_simple_extent_dims(True)
         return _Dataset(
             canonical=path,
-            attrs=dict(dataset.attrs.items()),
+            attrs=attrs,
             type=oid.get_type().encode(),
-            shape=dataset.shape,
-            extendable=bool(dataset.maxshape) and dataset.maxshape[0] is None,
+            shape=space.get_simple_extent_dims(),
+            extendable=bool(maxshape) and maxshape[0] == h5py.h5s.UNLIMITED,
         )
     if isinstance(oid, h5py.h5g.GroupID):
-        return _Group(canonical=path, attrs=dict(h5py.Group(oid).attrs.items()))
-    return _Object(canonical=path, attrs=dict(h5py.Datatype(oid).attrs.items()))
+        return _Group(canonical=path, attrs=attrs)
+    return _Object(canonical=path, attrs=attrs)
+
+
+def _read_attrs(oid: h5py.h5o.ObjectID) -> dict[str, Any]:
+    """
+    The attributes of an object, with the values that ``obj.attrs`` gives.
+
+    Reads with the low-level API of h5py, which costs about half as much per
+    attribute, and the checks read every attribute of every file.
+    """
+    attrs = {}
+    for index in range(h5py.h5a.get_num_attrs(oid)):
+        attr = h5py.h5a.open(oid, index=index)
+        attrs[attr.name.decode()] = _attr_value(attr)
+    return attrs
+
+
+def _attr_value(attr: h5py.h5a.AttrID) -> Any:
+    """The value of an attribute, read as by ``h5py.AttributeManager``."""
+    dtype, shape = attr.dtype, attr.shape
+    if shape is None:
+        return h5py.Empty(dtype)
+    mtype = h5py.h5t.py_create(dtype)
+    if dtype.subdtype is not None:  # numpy has no array dtype at the top level
+        dtype, subshape = dtype.subdtype
+        shape += subshape
+    value = np.zeros(shape, dtype=dtype)
+    attr.read(value, mtype=mtype)
+    string = h5py.check_string_dtype(dtype)
+    if string is not None and string.length is None:
+        if value.ndim == 0:
+            return value[()].decode('utf-8', 'surrogateescape')
+        value = np.array(
+            [b.decode('utf-8', 'surrogateescape') for b in value.flat], dtype=dtype
+        ).reshape(value.shape)
+    return value[()] if value.ndim == 0 else value
 
 
 def _resolve(run: _Run, path: str) -> _Object | None:
@@ -615,6 +652,11 @@ def _resolve(run: _Run, path: str) -> _Object | None:
     # A link, or a path through a group that the layout lists under another path
     obj = run.file.get(path)
     return None if obj is None else _read_object(obj.id, path)
+
+
+def _read(file: h5py.File, path: str) -> Any:
+    """The value of the dataset at ``path``, as ``file[path][()]`` with less cost."""
+    return h5py.Dataset(h5py.h5d.open(file.id, path.encode()))[()]
 
 
 def _nx_class(node: _Node | None) -> str | None:
@@ -671,7 +713,7 @@ def _check_layout(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
 
     @cache
     def reference_value(path: str) -> Any:
-        return first.file[path][()]
+        return _read(first.file, path)
 
     for other in others:
         where = f'{first.path.name} and {other.path.name}'
@@ -696,7 +738,7 @@ def _check_layout(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
                     a,
                     b,
                     where=where,
-                    values=lambda: (reference_value(path), other.file[path][()]),  # noqa: B023
+                    values=lambda: (reference_value(path), _read(other.file, path)),  # noqa: B023
                 )
 
 
@@ -770,6 +812,8 @@ def _compare_attrs(path: str, a: _Object, b: _Object, *, where: str) -> Iterator
 
 
 def _equal(a: Any, b: Any) -> bool:
+    if type(a) is str and type(b) is str:  # most attributes, compared faster
+        return a == b
     a, b = np.asarray(a), np.asarray(b)
     if a.shape != b.shape:
         return False
@@ -916,7 +960,7 @@ def _read_series(
     """The fields of a series of a log, time first, in each run."""
     group = runs[0].file[log]
     names = [name for name in (time_name, *_LOG_SERIES[time_name]) if name in group]
-    return [{name: run.file[f'{log}/{name}'][()] for name in names} for run in runs]
+    return [{name: _read(run.file, f'{log}/{name}') for name in names} for run in runs]
 
 
 def _valid_rows(
