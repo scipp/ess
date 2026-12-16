@@ -110,6 +110,8 @@ import numpy as np
 import scipp as sc
 import tomllib
 
+from ._locking import open_without_locking_if_needed
+
 _PER_RUN_ENTRY_FIELDS = (
     'start_time',
     'end_time',
@@ -438,7 +440,7 @@ class MergePlan:
         try:
             shutil.copyfile(self.files[0], incomplete)
             with ExitStack() as stack:
-                sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
+                sources = [stack.enter_context(_open_run(p)) for p in self.files]
                 merged = stack.enter_context(h5py.File(incomplete, 'r+'))
                 for stream in self._streams:
                     path = stream.paths[0]
@@ -987,17 +989,20 @@ class _View:
         return obj
 
 
+def _open_run(path: Path | str) -> h5py.File:
+    # Without a chunk cache, HDF5 reads chunks straight into the array of the
+    # caller. The default cache (8 MiB per dataset in HDF5 2.0) copies each chunk
+    # once more, and the merged runs keep the datasets of every run open.
+    return open_without_locking_if_needed(
+        lambda locking: h5py.File(path, 'r', locking=locking, rdcc_nbytes=0)
+    )
+
+
 def _open_runs(files: Sequence[Path | str], stack: ExitStack) -> list[_Run]:
     """Open the files of the runs, read-only, in the order of their start times."""
     if not files:
         raise ValueError('merging needs at least one file')
-    # Without a chunk cache, HDF5 reads chunks straight into the array of the
-    # caller. The default cache (8 MiB per dataset in HDF5 2.0) copies each chunk
-    # once more, and the merged runs keep the datasets of every run open.
-    opened = [
-        (Path(p).resolve(), stack.enter_context(h5py.File(p, 'r', rdcc_nbytes=0)))
-        for p in files
-    ]
+    opened = [(Path(p).resolve(), stack.enter_context(_open_run(p))) for p in files]
     opened.sort(key=lambda run: _entry_time(run[1], 'start_time'))
     return [_Run(path, file) for path, file in opened]
 
