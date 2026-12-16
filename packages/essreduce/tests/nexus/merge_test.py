@@ -426,7 +426,7 @@ def _content(group: h5py.Group, prefix: str = '') -> dict[str, object]:
 def _assert_same_content(written: h5py.File, opened: h5py.File) -> None:
     expected = _content(written)
     actual = _content(opened)
-    # The merged file in memory has no file name.
+    # A merged file from open() has no file name.
     assert actual.keys() == expected.keys() - {'@file_name'}
     for path, value in actual.items():
         if path != '@file_time':
@@ -480,7 +480,7 @@ def test_open_reads_streams_from_the_runs(runs: list[Path]) -> None:
     with plan_merge(runs, RULES).open() as f:
         assert f[f'{EVENTS}/event_id'].is_virtual
         assert f[f'{TEMPERATURE}/value'].is_virtual
-        # Indices are shifted by the merge, so they are held in memory.
+        # Indices are shifted by the merge, so they are copied.
         assert not f[f'{EVENTS}/event_index'].is_virtual
         assert f['/entry/sample/temperature_value'] == f[f'{TEMPERATURE}/value']
         assert f[f'{DETECTOR}/transformations/x'] == f[f'{TARGET}/value']
@@ -500,7 +500,7 @@ def test_open_loads_like_written_file(runs: list[Path], tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize('preopen', [True, False])
-def test_workflow_loads_merged_runs_in_memory_like_the_file(
+def test_workflow_loads_opened_runs_like_the_file(
     loki_tutorial_sample_run_60250: Path, preopen: bool
 ) -> None:
     def load(filename: Path | h5py.File) -> sc.DataGroup:
@@ -536,6 +536,14 @@ def test_open_resolves_relative_external_link(
     monkeypatch.chdir(elsewhere)
     with plan_merge(runs, RULES).open() as f:
         assert f['/entry/x'][()] == 7
+
+
+def test_closing_removes_the_temporary_file(runs: list[Path]) -> None:
+    f = plan_merge(runs, RULES).open()
+    path = Path(f.filename)
+    assert path.exists()
+    f.close()
+    assert not path.exists()
 
 
 def test_open_refuses_plan_with_errors(tmp_path: Path) -> None:

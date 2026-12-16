@@ -41,8 +41,8 @@ Make a plan, look at its issues, then write the merged file:
 The merged file is the first file with the data of the other runs appended, so
 it keeps the attributes, links, chunking, and compression of the first file.
 
-To feed the merged runs into a workflow without writing a file, open them in
-memory instead. The data stays in the files of the runs:
+To feed the merged runs into a workflow without copying their data, open them
+instead. The data stays in the files of the runs:
 
 .. code-block:: python
 
@@ -53,9 +53,10 @@ memory instead. The data stays in the files of the runs:
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
-import uuid
+import tempfile
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
@@ -380,15 +381,16 @@ class MergePlan:
 
     def open(self) -> h5py.File:
         """
-        Open the merged runs as an in-memory file, without copying their data.
+        Open the merged runs without copying their data.
 
         The extendable datasets of the merged file are HDF5 virtual datasets that
         read the kept rows from the files of the runs. Only the metadata and the
-        fields that index into a sibling, such as ``event_index``, are held in
-        memory. Everything that reads HDF5 files through h5py, such as ScippNexus
-        and the workflows, sees the same content as in the file of :meth:`write`,
-        except for ``file_name`` in the root attributes, which is removed.
-        The workflows take the file in place of a file name.
+        fields that index into a sibling, such as ``event_index``, are copied, to
+        a temporary file that is removed when the merged file is closed.
+        Everything that reads HDF5 files through h5py, such as ScippNexus and the
+        workflows, sees the same content as in the file of :meth:`write`, except
+        for ``file_name`` in the root attributes, which is removed. The workflows
+        take the file in place of a file name.
 
         The files of the runs must stay in place and unchanged while the merged
         file is open: HDF5 reads a missing part of a virtual dataset as its fill
@@ -401,7 +403,7 @@ class MergePlan:
         -------
         :
             The merged file, open read-only. Close it, or use it as a context
-            manager, to free its memory and close the files of the runs.
+            manager, to remove its temporary file.
 
         Raises
         ------
@@ -411,26 +413,27 @@ class MergePlan:
             If a file changed since the plan was made.
         """
         self._check_mergeable()
-        # A file in memory with the core driver. HDF5 resolves the sources of
-        # virtual datasets of a file object, such as BytesIO, to nothing, and
-        # reads them as fill values.
-        with ExitStack() as stack:
-            merged = stack.enter_context(h5py.File.in_memory())
-            sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
-            streams = list(_merged_streams(sources, self.strip_padding))
-            _write_virtual(merged, sources, streams)
-            _update_logs(merged, streams)
-            _update_entry(merged, sources, self.files)
-            _update_root(merged, None)
-            merged.flush()
-            image = merged.id.get_file_image()
-        # HDF5 opens the sources of a virtual dataset in the mode of its file.
-        # Reopening read-only keeps the files of the runs read-only.
-        fapl = h5py.h5p.create(h5py.h5p.FILE_ACCESS)
-        fapl.set_fapl_core(backing_store=False)
-        fapl.set_file_image(image)
-        name = f'merged-{uuid.uuid4()}.nxs'.encode()  # must not name an open file
-        return h5py.File(h5py.h5f.open(name, h5py.h5f.ACC_RDONLY, fapl=fapl))
+        # HDF5 opens the sources of a virtual dataset with the driver of its file.
+        # A file in memory would read the whole file of each run into memory on
+        # every read (core driver), or read fill values (BytesIO), so the merged
+        # file is a temporary file on disk.
+        fd, name = tempfile.mkstemp(suffix='.nxs', prefix='merged-')
+        os.close(fd)
+        try:
+            with ExitStack() as stack:
+                merged = stack.enter_context(h5py.File(name, 'w'))
+                sources = [stack.enter_context(h5py.File(p, 'r')) for p in self.files]
+                streams = list(_merged_streams(sources, self.strip_padding))
+                _write_virtual(merged, sources, streams)
+                _update_logs(merged, streams)
+                _update_entry(merged, sources, self.files)
+                _update_root(merged, None)
+            # HDF5 opens the sources in the mode of the file, so reopening it
+            # read-only keeps the files of the runs read-only.
+            return _TemporaryFile(name)
+        except BaseException:
+            Path(name).unlink(missing_ok=True)
+            raise
 
     def _check_mergeable(self) -> None:
         if self.errors:
@@ -440,6 +443,18 @@ class MergePlan:
             )
         if _stamps(self.files) != self.stamps:
             raise RuntimeError('input files changed since the plan was made')
+
+
+class _TemporaryFile(h5py.File):
+    """A file open read-only that is removed when closed."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name, 'r')
+        self._temporary = Path(name)
+
+    def close(self) -> None:
+        super().close()
+        self._temporary.unlink(missing_ok=True)
 
 
 def plan_merge(files: Sequence[Path | str], rules: MergeRules) -> MergePlan:
@@ -1054,7 +1069,7 @@ def _write_virtual(
             merged[path] = node
         elif isinstance(node, h5py.ExternalLink):
             # HDF5 resolves a relative link from the directory of the file, which
-            # the merged file in memory does not have.
+            # is not that of the run for a merged file from MergePlan.open.
             directory = Path(sources[0].filename).parent
             merged[path] = h5py.ExternalLink(str(directory / node.filename), node.path)
         elif isinstance(node, h5py.Group):
@@ -1153,7 +1168,8 @@ def _update_root(merged: h5py.File, output: Path | None) -> None:
     """
     Describe the merged file in the attributes the file writer sets.
 
-    A merged file in memory, with ``output`` None, has no file name.
+    A merged file from :meth:`MergePlan.open`, with ``output`` None, has no
+    file name.
     """
     if 'file_name' in merged.attrs:
         if output is None:
