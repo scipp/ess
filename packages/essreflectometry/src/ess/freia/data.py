@@ -17,6 +17,7 @@ _registry = make_registry(
         "mcstas-wfm-direct-beam.h5": "md5:b7a2f51615bdaec6957bf3af30751ebf",
         "Si-15SiO2-air.txt": "md5:2bac8babb5f7042fd2e3cbd62e22a278",
         "freia-wavelength-lookup-table-no-choppers-5m-35m.h5": "md5:e28793b7e1c12986ee63a1df68723268",  # noqa: E501
+        "coda_freia_999999_small.hdf": "md5:2f2d1a37ec60aaeb30cafcdab1ac809b",
     },
 )
 
@@ -36,6 +37,15 @@ def freia_mcstas_silicon_reflectivity() -> Path:
     return _registry.get_path("Si-15SiO2-air.txt")
 
 
+def freia_small_coda_file() -> Path:
+    """
+    Return a small Coda file for testing.
+    The file was made from taking a CODA file (2026/12/14) and shrinking it using the
+    esssans/tools/shrink_loki_nexus.py script.
+    """
+    return _registry.get_path("coda_freia_999999_small.hdf")
+
+
 def freia_wavelength_lookup_table_no_choppers() -> Path:
     """
     Return the FREIA wavelength lookup table without choppers.
@@ -52,5 +62,6 @@ __all__ = [
     "freia_mcstas_reference_run",
     "freia_mcstas_sample_run",
     "freia_mcstas_silicon_reflectivity",
+    "freia_small_coda_file",
     "freia_wavelength_lookup_table_no_choppers",
 ]

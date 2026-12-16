@@ -10,6 +10,7 @@ from scippnexus import NXsample
 
 from ess.freia import FreiaOffspecWorkflow, FreiaWorkflow
 from ess.freia.corrections import RunNormalization
+from ess.freia.data import freia_small_coda_file
 from ess.freia.types import (
     DetectorRegionOfInterest,
     DownstreamSlitCenters,
@@ -23,6 +24,8 @@ from ess.reflectometry.corrections import footprint_on_sample
 from ess.reflectometry.types import (
     BeamSize,
     CorrectedDetector,
+    EmptyDetector,
+    Filename,
     NeutronSourcePosition,
     QBins,
     ReducibleData,
@@ -79,6 +82,54 @@ def _make_workflow(run_norm):
     )
     wf[QBins] = sc.array(dims=['Q'], values=[1.0, 2.0, 4.0, 6.0], unit='1/angstrom')
     return wf
+
+
+def test_workflow_folds_detector_correctly():
+    wf = FreiaWorkflow()
+    wf[Filename[SampleRun]] = freia_small_coda_file()
+    detector = wf.compute(EmptyDetector[SampleRun])
+
+    assert set(detector.dims) == {"blade", "wire", "strip"}
+    all_pos = detector.coords['position']
+
+    # First blade: one flat rectangular blade at the top of the stack
+    blade_pos = detector['blade', 0].coords['position']
+    assert sc.identical(blade_pos.fields.x.min(), all_pos.fields.x.min())
+    assert sc.identical(blade_pos.fields.x.max(), all_pos.fields.x.max())
+    assert sc.isclose(
+        blade_pos.fields.z.min(), all_pos.fields.z.min(), rtol=sc.scalar(1e-3)
+    )
+    assert sc.isclose(
+        blade_pos.fields.z.max(), all_pos.fields.z.max(), rtol=sc.scalar(1e-2)
+    )
+    assert sc.identical(blade_pos.fields.y.max(), all_pos.fields.y.max())
+    dy = (all_pos.fields.y.max() - all_pos.fields.y.min()) / detector.sizes['blade']
+    # Add a fudge factor (2) because the blades have an inclination angle
+    assert blade_pos.fields.y.min().value > (all_pos.fields.y.max() - 2 * dy).value
+
+    # First strip: the left surface of the 3D detector
+    strip_pos = detector['strip', 0].coords['position']
+    assert sc.identical(strip_pos.fields.x.max(), all_pos.fields.x.max())
+    dx = (all_pos.fields.x.max() - all_pos.fields.x.min()) / detector.sizes['strip']
+    assert strip_pos.fields.x.min().value > (all_pos.fields.x.max() - 1.5 * dx).value
+    assert sc.identical(strip_pos.fields.z.min(), all_pos.fields.z.min())
+    assert sc.identical(strip_pos.fields.z.max(), all_pos.fields.z.max())
+    assert sc.identical(strip_pos.fields.y.min(), all_pos.fields.y.min())
+    assert sc.identical(strip_pos.fields.y.max(), all_pos.fields.y.max())
+
+    # First wire: the back surface of the 3D detector
+    wire_pos = detector['wire', 0].coords['position']
+    assert sc.identical(wire_pos.fields.x.min(), all_pos.fields.x.min())
+    assert sc.identical(wire_pos.fields.x.max(), all_pos.fields.x.max())
+    assert sc.isclose(
+        wire_pos.fields.y.min(), all_pos.fields.y.min(), rtol=sc.scalar(1e-1)
+    )
+    assert sc.isclose(
+        wire_pos.fields.y.max(), all_pos.fields.y.max(), rtol=sc.scalar(1e-3)
+    )
+    dz = (all_pos.fields.z.max() - all_pos.fields.z.min()) / detector.sizes['wire']
+    assert wire_pos.fields.z.min().value > (all_pos.fields.z.min() + 1.5 * dz).value
+    assert sc.identical(wire_pos.fields.z.max(), all_pos.fields.z.max())
 
 
 def test_reduce_reflectivity_with_monitor_and_footprint():

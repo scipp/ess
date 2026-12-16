@@ -34,7 +34,7 @@ from .types import (
 )
 
 DETECTOR_BANK_SIZES = {
-    "multiblade_detector": {"strip": 64, "blade": 32, "wire": 32},
+    "multiblade_detector": {"blade": 32, "wire": 32, "strip": 64},
 }
 
 
