@@ -3,8 +3,7 @@
 
 """Detector handling for BIFROST."""
 
-from collections.abc import Callable, Collection
-from typing import overload
+from collections.abc import Callable
 
 import numpy as np
 import scipp as sc
@@ -25,6 +24,7 @@ from ess.spectroscopy.types import (
     SecondarySpecCoordTransformGraph,
 )
 
+from ess.reduce.masking import to_detector_masks
 from ess.reduce.nexus.types import Position
 
 from .types import ArcNumber
@@ -122,7 +122,9 @@ def get_calibrated_detector_bifrost(
     offset:
         Offset to add to the detector position.
     pixel_masks:
-        Pixel masks of the instrument.
+        Pixel masks of the instrument; note that masks should be
+        specified by the detector number; per-bank masking is not
+        supported.
 
     Returns
     -------
@@ -136,8 +138,6 @@ def get_calibrated_detector_bifrost(
             detector_components[detector_name],
             transform=transforms.value[detector_name],
             offset=offset,
-            detector_name=detector_name,
-            pixel_masks=pixel_masks,
         )
         da = da.rename(dim_0='tube', dim_1='length')
 
@@ -150,7 +150,7 @@ def get_calibrated_detector_bifrost(
 
     entries.sort(key=lambda t: t[:2])  # sort by (arc, channel)
     arcs, channels, dets, analyzer_params = zip(*entries, strict=True)
-    detector = sc.concat(_unify_mask_names(dets), dim='triplet')
+    detector = sc.concat(dets, dim='triplet')
     if len(dets) == 1:
         # concat does not introduce a 'triplet' dim when there is only 1 detector.
         # But downstream code requires these coords to have that dim.
@@ -170,24 +170,8 @@ def get_calibrated_detector_bifrost(
             }
         ),
     )
+    detector = detector.assign_masks(to_detector_masks(pixel_masks, detector))
     return _fold_detector_to_arc_and_channel(detector, arcs, channels)
-
-
-def _unify_mask_names(
-    arrays: Collection[sc.DataArray],
-) -> list[sc.DataArray]:
-    """For each of the ``arrays``, insert ``.masks`` entries so that all
-    arrays have masks of the same names (and are thus ready for
-    :func:`sc.concat`).
-    """
-    all_masks = set().union(*(da.masks for da in arrays))
-    result: list[sc.DataArray] = []
-    for da in arrays:
-        if missing := all_masks.difference(da.masks):
-            dummy = sc.zeros_like(da, dtype=bool)  # All false
-            da = da.assign_masks(dict.fromkeys(missing, dummy))
-        result.append(da)
-    return result
 
 
 def _fold_detector_to_arc_and_channel(
@@ -238,41 +222,21 @@ def _fold_detector_to_arc_and_channel(
         return detector
 
 
-@overload
 def get_single_calibrated_detector_bifrost(
     detector: NeXusComponent[snx.NXdetector, RunType],
     *,
     transform: NeXusTransformation[snx.NXdetector, RunType],
     offset: DetectorPositionOffset[RunType],
-    detector_name: str,
-    pixel_masks: PixelMasks,
-) -> sc.DataArray: ...
-
-
-@overload
-def get_single_calibrated_detector_bifrost(
-    detector: NeXusComponent[snx.NXdetector, RunType],
-    *,
-    transform: NeXusTransformation[snx.NXdetector, RunType],
-    offset: DetectorPositionOffset[RunType],
-    detector_name: None = None,
-    pixel_masks: None = None,
-) -> sc.DataArray: ...
-
-
-def get_single_calibrated_detector_bifrost(
-    detector: NeXusComponent[snx.NXdetector, RunType],
-    *,
-    transform: NeXusTransformation[snx.NXdetector, RunType],
-    offset: DetectorPositionOffset[RunType],
-    detector_name: str | None = None,
-    pixel_masks: PixelMasks | None = None,
 ) -> sc.DataArray:
     """Extract the data array corresponding to a detector's signal field.
 
     This function is specific to BIFROST and differs from the generic
-    :func:`ess.reduce.nexus.workflow.get_calibrated_detector` in that it
-    assigns time-dependent positions by broadcasting the data into the 'time' dimension.
+    :func:`ess.reduce.nexus.workflow.get_calibrated_detector` in that:
+
+    - It assigns time-dependent positions by broadcasting the data into
+      the 'time' dimension, and
+    - It doesn't handle ``PixelMasks`` (they are applied in
+      :func:`get_calibrated_detector_bifrost`).
 
     Parameters
     ----------
@@ -282,10 +246,6 @@ def get_single_calibrated_detector_bifrost(
         Transformation that determines the detector position.
     offset:
         Offset to add to the detector position.
-    detector_name:
-        Name of the detector (optional).
-    pixel_masks:
-        Pixel masks of the instrument (optional).
 
     Returns
     -------
@@ -293,7 +253,6 @@ def get_single_calibrated_detector_bifrost(
         Detector with geometry coordinates.
     """
 
-    from ess.reduce.masking import to_detector_masks
     from ess.reduce.nexus import compute_detector_position, extract_signal_data_array
 
     da = extract_signal_data_array(detector)
@@ -302,13 +261,7 @@ def get_single_calibrated_detector_bifrost(
     # transformation chain is the handle. compute_detector_position requires the
     # argument, so pin it to zero here.
     position = compute_detector_position(da, transform=transform, offset=offset)
-    da = _assign_detector_position(da, position)
-    # Calculate and assign the detector masks (see analogous code in
-    # `ess.reduce.nexus.workflow.get_calibrated_detector()`)
-    if detector_name is None or pixel_masks is None:
-        return da
-    masks = to_detector_masks(pixel_masks, da, bank=detector_name)
-    return da.assign_masks(masks)
+    return _assign_detector_position(da, position)
 
 
 def _assign_detector_position(

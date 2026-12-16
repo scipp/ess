@@ -12,7 +12,6 @@ import scipp as sc
 import scippneutron as scn
 import scippnexus as snx
 from ess.sans.types import (
-    DetectorBankSizes,
     DetectorPixelShape,
     DetectorPositionOffset,
     EmptyDetector,
@@ -130,7 +129,6 @@ def get_calibrated_isis_detector(
     *,
     offset: DetectorPositionOffset[RunType],
     masks: PixelMasks,
-    bank_sizes: DetectorBankSizes,
 ) -> EmptyDetector[RunType]:
     """
     Replacement for :py:func:`ess.reduce.nexus.workflow.get_calibrated_detector`.
@@ -149,12 +147,7 @@ def get_calibrated_isis_detector(
     da = da.assign_coords(position=position + offset.to(unit=position.unit))
     # Note: since this is instrument-specific, we can just use the
     # appropriate hard-coded value for `id_coord`
-    detector_masks = to_detector_masks(
-        masks,
-        da,
-        known_banks=bank_sizes,
-        id_coord='detector_id',
-    )
+    detector_masks = to_detector_masks(masks, da, id_coord='detector_id')
     return EmptyDetector[RunType](da.assign_masks(detector_masks))
 
 

@@ -182,12 +182,8 @@ def test_computed_masks_computation(pipeline):
 
 
 def test_mask_files_are_combined_with_computed_masks(pipeline, tmp_path):
-    # Note: use a copy to fetch the detector ID
     detector_id = (
-        pipeline.copy()
-        .compute(EmptyDetector[SampleRun])
-        .coords['detector_id']
-        .values[0]
+        pipeline.compute(EmptyDetector[SampleRun]).coords['detector_id'].values[0]
     )
     path = tmp_path / 'broken.xml'
     path.write_text(

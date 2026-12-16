@@ -158,22 +158,18 @@ def test_loki_workflow_reads_bool_masks_per_bank(
     tmp_path: Path,
     loki_coda_file: Path,
 ) -> None:
-    def get_sizes(det: str) -> dict[str, int]:
-        wf_ = wf.copy()
-        wf_[NeXusDetectorName] = det
-        return dict(wf_.compute(EmptyDetector[SampleRun]).sizes)
-
     wf = loki.LokiWorkflow()
     wf[Filename[SampleRun]] = loki_coda_file
     wf[NeXusDetectorName] = detector_name = 'loki_detector_1'
-    detector_sizes = get_sizes(detector_name)
+    detector_sizes = wf.compute(EmptyDetector[SampleRun]).sizes
 
+    rng = np.random.default_rng(42)
     path = tmp_path / 'masks.h5'
     mask = sc.array(
         dims=['tube'],
-        values=np.random.choice([True, False], detector_sizes['tube']),
+        values=rng.choice([True, False], detector_sizes['tube']),
     )
-    write_pixel_masks(path, {'loki_detector_1': {'broken': mask}}, instrument='LOKI')
+    write_pixel_masks(path, {detector_name: {'broken': mask}}, instrument='LOKI')
     wf[PixelMaskFilenames] = [path]
 
     detector = wf.compute(EmptyDetector[SampleRun])
