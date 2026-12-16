@@ -21,9 +21,9 @@ the same groups, datasets, and links, of the same kind, link target, dtype, and
 shape, apart from the length of the streamed datasets. Every other dataset must
 have identical values in all runs, except
 
-- the per-run fields of NXentry (``start_time``, ``end_time``, ...), whose values
-  for each run are kept in ``<entry>/merged_runs``, which lists the runs of a
-  merged input in place of the input;
+- the per-run fields of NXentry (``title``, ``start_time``, ``end_time``, ...),
+  whose values for each run are kept in ``<entry>/merged_runs``, which lists the
+  runs of a merged input in place of the input;
 - ``minimum_value``, ``maximum_value``, and ``average_value`` of an NXlog, which
   are recomputed from the merged values;
 - the paths that :attr:`MergeRules.ignore` matches.
@@ -31,13 +31,14 @@ have identical values in all runs, except
 Of the attributes, only those of the root group are compared, apart from
 ``file_name`` and ``file_time``. The others are read from the first run only,
 which saves reading those of thousands of objects in each run. The merge relies
-on ``<entry>/template_information`` instead, which the file writer takes from the
-template of the instrument. Every run must have it, and its datasets, as well
-as those of ``<entry>/ess_nexus_build_info``, must be identical in all runs,
-like other datasets. Runs written from the same template have the same
-attributes, such as ``units``, ``NX_class``, and ``depends_on``. The values that
-differ under the same template, such as the sample name or positions of motors,
-are written per run as datasets, which are compared.
+on ``<entry>/ess_nexus_build_info`` instead, which identifies the template of the
+instrument that the file was written from. Every run must have it, and its
+datasets, as well as those of ``<entry>/template_information``, which only some
+files have, must be identical in all runs, like other datasets. Runs written
+from the same template have the same attributes, such as ``units``, ``NX_class``,
+and ``depends_on``. The values that differ under the same template, such as the
+sample name or positions of motors, are written per run as datasets, which are
+compared.
 
 The file writer allocates more rows than it fills and leaves the rest with
 time 0. Those rows are an error, unless :attr:`MergeRules.strip_padding` is set,
@@ -113,6 +114,7 @@ import tomllib
 from ._locking import open_without_locking_if_needed
 
 _PER_RUN_ENTRY_FIELDS = (
+    'title',
     'start_time',
     'end_time',
     'entry_identifier',
@@ -120,10 +122,10 @@ _PER_RUN_ENTRY_FIELDS = (
     'scripts',
 )
 _PER_RUN_ROOT_ATTRS = ('file_name', 'file_time')
-_TEMPLATE = 'template_information'
-"""The group of NXentry that identifies the template of the file writer."""
 _BUILD_INFO = 'ess_nexus_build_info'
-"""The group of NXentry that describes the build of the template, if present."""
+"""The group of NXentry that identifies the template the file was written from."""
+_TEMPLATE = 'template_information'
+"""The group of NXentry that identifies the template in another way, if present."""
 _MERGED_RUNS = 'merged_runs'
 _LOG_SUMMARIES = {
     'minimum_value': np.min,
@@ -223,9 +225,10 @@ class MergeRules:
     Extendable datasets in them are appended all the same. An object reached by
     several hard links may differ only if all its paths are ignored.
 
-    A pattern that matches ``<entry>/template_information`` lets runs of
-    different templates merge. Their attributes are not compared, so a change
-    of only an attribute, such as ``units``, passes unnoticed.
+    Patterns that match ``<entry>/ess_nexus_build_info`` and, if the runs have
+    it, ``<entry>/template_information`` let runs of different templates merge.
+    Their attributes are not compared, so a change of only an attribute, such as
+    ``units``, passes unnoticed.
     """
 
     strip_padding: bool = False
@@ -521,7 +524,7 @@ def open_merged(files: Sequence[Path | str], rules: MergeRules) -> MergedRuns:
     Raises
     ------
     MergeError
-        If the runs overlap in time, a run has no template information, the
+        If the runs overlap in time, a run has no ``ess_nexus_build_info``, the
         template information or root attributes differ, or a log that a rule
         matches violates it.
     """
@@ -1221,7 +1224,7 @@ class _Checks:
         """
         errors: list[Issue] = []
         _collect(partial(self._report, _check_runs(self.runs, self.rules)), errors)
-        for name in (_TEMPLATE, _BUILD_INFO):
+        for name in (_BUILD_INFO, _TEMPLATE):
             errors += self.check_tree(posixpath.join(self.entry, name))
         used: set[int] = set()  # ids, a Rule is not hashable
         for paths in self._links.values() if self.rules.rules else ():
@@ -1399,13 +1402,13 @@ def _check_runs(runs: list[_Run], rules: MergeRules) -> Iterator[Issue]:
     for a, b in pairwise(runs):
         if _entry_time(a.file, 'end_time') > _entry_time(b.file, 'start_time'):
             yield Issue('error', b.path.name, f'starts before the end of {a.path.name}')
-    template = posixpath.join(_entry(runs[0].file).name, _TEMPLATE)
+    build_info = posixpath.join(_entry(runs[0].file).name, _BUILD_INFO)
     for run in runs:
-        if template not in run.file:
+        if build_info not in run.file:
             yield Issue(
                 'error',
                 run.path.name,
-                f'has no {template}, which the merge needs: it compares the '
+                f'has no {build_info}, which the merge needs: it compares the '
                 'attributes of the first run only, trusting that runs with the same '
                 'template have the same attributes',
             )

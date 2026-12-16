@@ -44,7 +44,9 @@ EVENTS = f'{DETECTOR}/data'
 MONITOR = '/entry/instrument/monitor/data'
 TEMPERATURE = '/entry/sample/temperature'
 TARGET = '/entry/instrument/motor/target_value'
+BUILD_INFO = '/entry/ess_nexus_build_info'
 TEMPLATE = '/entry/template_information'
+SAMPLE_NAME = '/entry/sample/name'
 SECOND = 10**9
 TwoRuns = Callable[..., list[Path]]
 TARGET_TIME = SECOND // 2
@@ -97,9 +99,21 @@ def _log(
     return log
 
 
-def _add_template(entry: h5py.Group, commit: str = '346c70e7') -> None:
-    """The template information of the file writer, which merging requires."""
-    _group(entry, 'template_information', 'NXcollection')['commit_sha'] = commit
+def _add_build_info(entry: h5py.Group, commit: str = '7e5582f0') -> None:
+    """What identifies the template of the file, which merging requires."""
+    info = _group(entry, 'ess_nexus_build_info', 'NXcollection')
+    info['compiler_version'] = '0.9.0'
+    info['config_commit'] = commit
+
+
+def _add_template(commit: str) -> Callable[[h5py.File], None]:
+    """What identifies the template in some files, in addition to the build info."""
+
+    def add(f: h5py.File) -> None:
+        group = _group(f['entry'], 'template_information', 'NXcollection')
+        group['commit_sha'] = commit
+
+    return add
 
 
 def make_run(
@@ -110,9 +124,10 @@ def make_run(
     temperature: list[float],
     target: float = 1.5,
     pixels: int = 4,
-    title: str = 'water',
+    title: str = 'a measurement',
+    sample_name: str = 'water',
     temperature_unit: str = 'K',
-    template: str = '346c70e7',
+    config_commit: str = '7e5582f0',
 ) -> Path:
     """
     A NeXus file of run ``index``, with one event per pixel id in ``pulses``, and
@@ -131,7 +146,7 @@ def make_run(
         entry['end_time'] = f'2026-10-26T01:00:{t0 + 8:02}.000Z'
         entry['entry_identifier'] = str(100 + index)
         entry['title'] = title
-        _add_template(entry, template)
+        _add_build_info(entry, config_commit)
         instrument = _group(entry, 'instrument', 'NXinstrument')
         detector = _group(instrument, 'detector', 'NXdetector')
         detector['detector_number'] = np.arange(pixels, dtype='int32')
@@ -159,6 +174,7 @@ def make_run(
         transformations['x'] = motor['target_value']['value']  # hard link
         transformations['y'] = h5py.SoftLink(f'{TARGET}/value')
         sample = _group(entry, 'sample', 'NXsample')
+        sample['name'] = sample_name
         times = [(t0 + i) * SECOND for i in range(len(temperature))]
         log = _log(sample, 'temperature', times, temperature, temperature_unit)
         sample['temperature_value'] = log['value']  # hard link
@@ -514,29 +530,49 @@ def test_layout_difference_is_an_error(
     assert {issue.path for issue in error.value.errors} <= paths
 
 
-def test_run_without_template_information_is_an_error(runs: list[Path]) -> None:
-    modify(runs[0], _delete(TEMPLATE))
+def test_run_without_build_info_is_an_error(runs: list[Path]) -> None:
+    modify(runs[0], _delete(BUILD_INFO))
+    modify(runs[0], _add_template('961a9781'))  # does not replace it
     errors = plan_merge(runs, RULES).errors
     assert [e.message for e in errors if e.path == 'b.nxs'] == [
-        f'has no {TEMPLATE}, which the merge needs: it compares the attributes of '
+        f'has no {BUILD_INFO}, which the merge needs: it compares the attributes of '
         'the first run only, trusting that runs with the same template have the '
         'same attributes'
     ]
-    with pytest.raises(MergeError, match=f'b.nxs: has no {TEMPLATE}'):
+    with pytest.raises(MergeError, match=f'b.nxs: has no {BUILD_INFO}'):
         open_merged(runs, RULES)
 
 
-def test_different_templates_are_an_error_unless_ignored(two_runs: TwoRuns) -> None:
-    runs = two_runs(template='x')
-    assert _error_paths(runs) == {f'{TEMPLATE}/commit_sha'}
-    # Checked when opening, whether or not the workflow reads the template
-    with pytest.raises(MergeError, match=f'{TEMPLATE}/commit_sha: values differ'):
+def _check_different_templates(runs: list[Path], group: str, name: str) -> None:
+    assert _error_paths(runs) == {f'{group}/{name}'}
+    # Checked when opening, whether or not the workflow reads it
+    with pytest.raises(MergeError, match=f'{group}/{name}: values differ'):
         open_merged(runs, RULES)
-    rules = MergeRules(rules=RULES.rules, ignore=(TEMPLATE,))
+    rules = MergeRules(rules=RULES.rules, ignore=(group,))
     assert plan_merge(runs, rules).issues == ()
     with open_merged(runs, rules) as merged:
         pass
     assert merged.issues == ()
+
+
+def test_different_build_infos_are_an_error_unless_ignored(two_runs: TwoRuns) -> None:
+    runs = two_runs(config_commit='x')
+    _check_different_templates(runs, BUILD_INFO, 'config_commit')
+
+
+def test_different_template_information_is_an_error_unless_ignored(
+    runs: list[Path],
+) -> None:
+    for run, commit in zip(runs, ('961a9781', '5bd8dcc4'), strict=True):
+        modify(run, _add_template(commit))
+    _check_different_templates(runs, TEMPLATE, 'commit_sha')
+
+
+def test_template_information_of_only_one_run_is_an_error(runs: list[Path]) -> None:
+    modify(runs[0], _add_template('961a9781'))
+    assert TEMPLATE in _error_paths(runs)
+    with pytest.raises(MergeError, match=f'{TEMPLATE}: missing in a.nxs'):
+        open_merged(runs, RULES)
 
 
 def test_attributes_of_later_runs_are_trusted_to_be_those_of_the_first(
@@ -649,10 +685,10 @@ def test_merged_runs_load_like_written_file(merged: Path, runs: list[Path]) -> N
 def loki_run(
     loki_tutorial_sample_run_60250: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> Path:
-    """A copy of a LoKI run, with the template information that merging requires."""
+    """A copy of a LoKI run, with the build info that merging requires."""
     path = tmp_path_factory.mktemp('loki') / loki_tutorial_sample_run_60250.name
     shutil.copyfile(loki_tutorial_sample_run_60250, path)
-    return modify(path, lambda f: _add_template(f['entry']))
+    return modify(path, lambda f: _add_build_info(f['entry']))
 
 
 @pytest.mark.parametrize('preopen', [True, False])
@@ -703,22 +739,22 @@ def test_merge_error_is_not_caught_by_a_provider_that_falls_back_to_a_default(
 
 
 @pytest.fixture
-def different_titles(two_runs: TwoRuns) -> list[Path]:
-    return two_runs(title='x')
+def different_samples(two_runs: TwoRuns) -> list[Path]:
+    return two_runs(sample_name='heavy water')
 
 
 def test_difference_raises_when_read_and_again_when_closed(
-    different_titles: list[Path],
+    different_samples: list[Path],
 ) -> None:
-    merged = open_merged(different_titles, RULES)
-    title = merged['entry/title']  # the values are compared when read
+    merged = open_merged(different_samples, RULES)
+    name = merged[SAMPLE_NAME]  # the values are compared when read
     for _ in range(2):  # a failed check fails again
-        with pytest.raises(MergeError, match='/entry/title: values differ'):
-            title[()]
+        with pytest.raises(MergeError, match=f'{SAMPLE_NAME}: values differ'):
+            name[()]
     for _ in range(2):
-        with pytest.raises(MergeError, match='/entry/title'):
+        with pytest.raises(MergeError, match=SAMPLE_NAME):
             merged.close()
-    assert [error.path for error in merged.errors] == ['/entry/title']
+    assert [error.path for error in merged.errors] == [SAMPLE_NAME]
 
 
 def test_closing_twice_without_errors_does_not_raise(runs: list[Path]) -> None:
@@ -728,41 +764,41 @@ def test_closing_twice_without_errors_does_not_raise(runs: list[Path]) -> None:
 
 
 def test_difference_raises_in_each_thread_that_reads_it_first(
-    different_titles: list[Path],
+    different_samples: list[Path],
 ) -> None:
-    merged = open_merged(different_titles, RULES)
+    merged = open_merged(different_samples, RULES)
     threads = 8
     barrier = threading.Barrier(threads)
 
     def read() -> None:
         barrier.wait()
-        merged['entry/title'][()]
+        merged[SAMPLE_NAME][()]
 
     with ThreadPoolExecutor(threads) as pool:
         futures = [pool.submit(read) for _ in range(threads)]
     for future in futures:
-        with pytest.raises(MergeError, match='/entry/title: values differ'):
+        with pytest.raises(MergeError, match=f'{SAMPLE_NAME}: values differ'):
             future.result()
-    with pytest.raises(MergeError, match='/entry/title'):
+    with pytest.raises(MergeError, match=SAMPLE_NAME):
         merged.close()
-    assert [error.path for error in merged.errors] == ['/entry/title']
+    assert [error.path for error in merged.errors] == [SAMPLE_NAME]
 
 
 def test_closing_after_the_workflow_raised_reports_the_caught_difference(
-    different_titles: list[Path],
+    different_samples: list[Path],
 ) -> None:
-    with pytest.raises(MergeError, match='/entry/title') as error:  # noqa: PT012
-        with open_merged(different_titles, RULES) as merged:
+    with pytest.raises(MergeError, match=SAMPLE_NAME) as error:  # noqa: PT012
+        with open_merged(different_samples, RULES) as merged:
             with contextlib.suppress(MergeError):
-                merged['entry/title'][()]
+                merged[SAMPLE_NAME][()]
             raise RuntimeError('workflow failed')
     assert isinstance(error.value.__context__, RuntimeError)
 
 
 def test_difference_that_is_not_read_is_not_reported(
-    different_titles: list[Path],
+    different_samples: list[Path],
 ) -> None:
-    with open_merged(different_titles, RULES) as merged:
+    with open_merged(different_samples, RULES) as merged:
         load_data(merged, component_name='detector')
     assert merged.errors == ()
 
@@ -830,6 +866,38 @@ def test_soft_link_resolves_to_its_target(runs: list[Path]) -> None:
         link = merged[f'{DETECTOR}/transformations/y']
         assert link.name == f'{DETECTOR}/transformations/y'
         assert np.array_equal(link[()], merged[f'{TARGET}/value'][()])
+
+
+def test_titles_may_differ_and_are_kept_for_each_run(
+    two_runs: TwoRuns, tmp_path: Path
+) -> None:
+    runs = two_runs(title='another measurement')
+    plan = plan_merge(runs, RULES)
+    assert plan.issues == ()
+    with (
+        h5py.File(plan.write(tmp_path / 'merged.nxs')) as written,
+        open_merged(runs, RULES) as merged,
+    ):
+        for f in (written, merged):
+            entry = f['entry']
+            assert entry['title'].asstr()[()] == 'a measurement'
+            titles = [entry[f'merged_runs/run_{i}/title'].asstr()[()] for i in range(2)]
+            assert titles == ['a measurement', 'another measurement']
+
+
+def test_merges_runs_that_are_open_without_a_lock(
+    runs: list[Path], tmp_path: Path
+) -> None:
+    # HDF5 refuses to open a file with other lock flags than it is open with. This
+    # takes the same fallback as a file on a read-only file system, without one.
+    with h5py.File(runs[0], locking=False):
+        with pytest.raises(OSError, match="flag values don't match"):
+            h5py.File(runs[0])
+        plan = plan_merge(runs, RULES)
+        plan.write(tmp_path / 'merged.nxs')
+        with open_merged(runs, RULES) as merged:
+            _content(merged)
+    assert plan.issues == ()
 
 
 def test_merged_runs_list_the_runs(runs: list[Path]) -> None:
@@ -1006,10 +1074,10 @@ def test_differing_fixed_size_dataset_is_an_error_unless_ignored(
     two_runs: TwoRuns,
 ) -> None:
     # Of the same template: values written for each run are compared all the same
-    runs = two_runs(title='heavy water')
+    runs = two_runs(sample_name='heavy water')
     (error,) = plan_merge(runs, RULES).errors
-    assert error.path == '/entry/title'
-    rules = MergeRules(rules=RULES.rules, ignore=('/entry/title',))
+    assert error.path == SAMPLE_NAME
+    rules = MergeRules(rules=RULES.rules, ignore=(SAMPLE_NAME,))
     assert plan_merge(runs, rules).issues == ()
 
 
@@ -1362,7 +1430,7 @@ def test_rules_from_toml(tmp_path: Path) -> None:
     path = tmp_path / 'rules.toml'
     path.write_text(
         """
-ignore = ["/entry/title"]
+ignore = ["/entry/experiment_description"]
 
 [[rule]]
 paths = ["/entry/instrument/*/target_value"]
@@ -1375,7 +1443,7 @@ error = "5e-1 K"
 """
     )
     rules = MergeRules.from_toml(path)
-    assert rules.ignore == ('/entry/title',)
+    assert rules.ignore == ('/entry/experiment_description',)
     assert not rules.strip_padding
     target, temperature = rules.rules
     assert rules.rule_for(TARGET) is target
