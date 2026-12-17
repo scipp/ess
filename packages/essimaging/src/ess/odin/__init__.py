@@ -8,7 +8,7 @@ from .beamline import nexus_name
 from .workflows import OdinBraggEdgeWorkflow, OdinOrcaWorkflow, OdinWorkflow
 
 try:
-    __version__ = importlib.metadata.version("essodin")
+    __version__ = importlib.metadata.version("essimaging")
 except importlib.metadata.PackageNotFoundError:
     __version__ = "0.0.0"
 
