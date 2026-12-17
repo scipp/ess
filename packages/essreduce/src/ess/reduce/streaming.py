@@ -5,7 +5,7 @@
 from abc import ABC, abstractmethod
 from collections import ChainMap
 from collections.abc import Callable, Iterable, Mapping
-from copy import deepcopy
+from copy import copy, deepcopy
 from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar
 
 import networkx as nx
@@ -324,6 +324,7 @@ class StreamProcessor:
         accumulators: dict[sciline.typing.Key, Accumulator | Callable[..., Accumulator]]
         | tuple[sciline.typing.Key, ...],
         allow_bypass: bool = False,
+        scheduler: sciline.scheduler.Scheduler | None = None,
     ) -> None:
         """
         Create a stream processor.
@@ -352,6 +353,9 @@ class StreamProcessor:
             in any accumulator. USE WITH CARE! This will lead to incorrect results
             unless the values for these keys are valid for all chunks comprised in the
             final accumulators at the point where :py:meth:`finalize` is called.
+        scheduler:
+            Scheduler of the stages, see :py:class:`sciline.Stage`. If not given,
+            sciline's default.
 
         Raises
         ------
@@ -377,6 +381,7 @@ class StreamProcessor:
             target_keys=target_keys,
             accumulator_keys=tuple(accumulators),
             allow_bypass=allow_bypass,
+            scheduler=scheduler,
         )
         self._accumulators = _make_accumulators(
             base_workflow,
@@ -392,6 +397,25 @@ class StreamProcessor:
         # Values kept between calls: the context, what the context stages computed from
         # it, and the latest chunk of each bypassed dynamic key.
         self._held: dict[sciline.typing.Key, Any] = {}
+
+    def copy(self) -> 'StreamProcessor':
+        """
+        Return a processor with the same stages and its own accumulators and context.
+
+        The copy starts from the accumulated values and the context of this processor,
+        and later calls on either one do not affect the other. The stages are shared,
+        so the values computed at construction are neither recomputed nor copied.
+        Values of the context are shared by reference.
+
+        Returns
+        -------
+        :
+            The copy.
+        """
+        other = copy(self)
+        other._accumulators = deepcopy(self._accumulators)
+        other._held = dict(self._held)
+        return other
 
     def set_context(self, context: dict[sciline.typing.Key, Any]) -> None:
         """
@@ -665,6 +689,7 @@ def _prepare_stages(
     target_keys: tuple[sciline.typing.Key, ...],
     accumulator_keys: tuple[sciline.typing.Key, ...],
     allow_bypass: bool,
+    scheduler: sciline.scheduler.Scheduler | None,
 ) -> tuple[tuple[sciline.Stage, ...], tuple[sciline.Stage, ...], sciline.Stage]:
     """
     Build the context stages, the chunk stages, and the finalize stage.
@@ -739,6 +764,7 @@ def _prepare_stages(
             *chunk_groups.values(),
             tuple(k for k in finalize_outputs if k not in forwarded),
         ],
+        scheduler=scheduler,
     )
     n_context = len(context_groups)
     return tuple(stages[:n_context]), tuple(stages[n_context:]), finalize_stage
