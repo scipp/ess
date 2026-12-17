@@ -396,6 +396,7 @@ class StreamProcessor:
         )
         # Values kept between calls: the context, what the context stages computed from
         # it, and the latest chunk of each bypassed dynamic key.
+        # copy() must copy every attribute that changes after construction.
         self._held: dict[sciline.typing.Key, Any] = {}
 
     def copy(self) -> 'StreamProcessor':
@@ -405,7 +406,8 @@ class StreamProcessor:
         The copy starts from the accumulated values and the context of this processor,
         and later calls on either one do not affect the other. The stages are shared,
         so the values computed at construction are neither recomputed nor copied.
-        Values of the context are shared by reference.
+        Values of the context are shared by reference. The accumulators are copied
+        with :py:func:`copy.deepcopy`, so they must support it.
 
         Returns
         -------

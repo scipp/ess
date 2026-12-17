@@ -84,7 +84,9 @@ class BankMerge:
             :py:class:`ess.reduce.streaming.StreamProcessor`. Merge keys that the
             outputs do not need are not computed.
         scheduler:
-            Scheduler of the stages, see :py:class:`sciline.Stage`.
+            Scheduler of the stages, see :py:class:`sciline.Stage`. If not given,
+            sciline's default. A technique may choose another default, as
+            :py:func:`ess.sans.iofq_over_banks` does.
 
         Raises
         ------
@@ -92,7 +94,8 @@ class BankMerge:
             If ``banks`` is a string.
         ValueError
             If ``banks`` is empty or has duplicates, if an input depends on the bank,
-            or if an output depends on the bank other than through a merge key.
+            if an output depends on the bank other than through a merge key, or if
+            a merge key that the outputs need does not depend on the bank.
         """
         if isinstance(banks, str):
             raise TypeError(f'banks is the string {banks!r}; give [{banks!r}].')

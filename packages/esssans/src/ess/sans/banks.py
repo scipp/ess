@@ -21,7 +21,7 @@ import sciline
 import scipp as sc
 
 from ess.reduce.banks import BankMerge
-from ess.reduce.streaming import EternalAccumulator
+from ess.reduce.streaming import Accumulator
 
 from .conversions import mask_wavelength_q
 from .types import (
@@ -81,17 +81,31 @@ def _mask_wavelength_q_of_contributions(
     return mask_wavelength_q(BinnedQ[RunType, Numerator](da), mask)
 
 
-class _ContributionSum(EternalAccumulator[sc.DataArray]):
-    """Sums histograms and concatenates the events of event data."""
+class _ContributionSum(Accumulator[sc.DataArray]):
+    """
+    Sums histograms and concatenates the events of event data.
+
+    The contributions are merged once, when the value is read, so that events are
+    copied once and not once per bank. The value is not a copy: providers do not
+    modify their inputs, and a pushed contribution is not used elsewhere.
+    """
 
     def __init__(self) -> None:
         super().__init__(preprocess=None)
+        self._values: list[sc.DataArray] = []
+
+    @property
+    def is_empty(self) -> bool:
+        return not self._values
 
     def _do_push(self, value: sc.DataArray) -> None:
-        if self._value is None:
-            super()._do_push(value)
-        else:
-            self._value = merge_contributions(self._value, value)
+        self._values.append(value)
+
+    def _get_value(self) -> sc.DataArray:
+        return merge_contributions(*self._values)
+
+    def clear(self) -> None:
+        self._values = []
 
 
 def iofq_over_banks(
@@ -124,9 +138,10 @@ def iofq_over_banks(
         workflow.insert(direct_beam)
 
     Building the object computes what the outputs need that does not depend on the
-    bank and depends on no key of ``inputs``. For a run whose ``Filename`` is not in
-    ``inputs``, this reads the file. So an error such as a missing file is raised
-    when building, not when calling :py:meth:`ess.reduce.banks.BankMerge.run`.
+    bank and depends on no key of ``inputs``, such as the monitor term of a run whose
+    ``Filename`` is not in ``inputs``. So an error such as a missing file is raised
+    when building, not when calling :py:meth:`ess.reduce.banks.BankMerge.run`. What
+    depends on the bank, such as its events and geometry, is read on every call.
 
     Limits:
 
@@ -168,9 +183,10 @@ def iofq_over_banks(
     TypeError
         If ``banks`` is a string.
     ValueError
-        If ``banks`` is empty or has duplicates. ``run`` raises ``ValueError`` if
-        ``WavelengthMask`` is set but ``ReturnEvents`` is false, or if
-        ``DimsToKeep`` is not empty.
+        If ``banks`` is empty or has duplicates, if an input depends on the bank, or
+        if an output depends on the bank other than through the sums, such as
+        ``IntensityQxQy``. ``run`` raises ``ValueError`` if ``WavelengthMask`` is set
+        but ``ReturnEvents`` is false, or if ``DimsToKeep`` is not empty.
     """
     if scheduler is None:
         scheduler = sciline.scheduler.NaiveScheduler()

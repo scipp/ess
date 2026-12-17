@@ -254,24 +254,6 @@ def test_the_scheduler_given_computes_the_run_the_banks_and_the_outputs(
     } <= scheduler.requested
 
 
-def test_calls_do_not_change_the_values_held_between_calls(
-    workflow: sciline.Pipeline, loki_coda_file: Path
-) -> None:
-    # With one wavelength bin, esssans reduces the numerator to a view of it.
-    one_bin = workflow.copy()
-    one_bin[WavelengthBins] = sc.linspace('wavelength', 3.0, 10.0, 2, unit='angstrom')
-    merged = iofq_over_banks(
-        one_bin, BANKS[:1], inputs=(Filename[SampleRun],), outputs=OUTPUTS
-    )
-
-    first, second = (
-        merged.run({Filename[SampleRun]: str(loki_coda_file)}) for _ in range(2)
-    )
-
-    for key in OUTPUTS:
-        assert sc.identical(first[key], second[key], equal_nan=True)
-
-
 def test_each_bank_uses_the_direct_beam_of_a_provider_that_reads_the_bank(
     workflow: sciline.Pipeline, plain: dict[str, dict]
 ) -> None:

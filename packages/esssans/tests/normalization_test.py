@@ -331,21 +331,31 @@ def test_process_wavelength_bands_raises_if_band_is_reversed(wavelength_bins):
         normalization.process_wavelength_bands(bands, wavelength_bins)
 
 
-def test_normalize_q_does_not_modify_the_numerator() -> None:
-    q = sc.linspace('Q', 0.0, 1.0, 4, unit='1/angstrom')
-    numerator = sc.DataArray(
-        sc.array(dims=['Q'], values=[2.0, 4.0, 6.0]), coords={'Q': q}
-    )
-    denominator = sc.DataArray(
-        sc.array(dims=['Q'], values=[1.0, 2.0, 3.0]), coords={'Q': q}
-    )
+def q_histogram(values: list[float]) -> sc.DataArray:
+    q = sc.linspace('Q', 0.0, 1.0, len(values) + 1, unit='1/angstrom')
+    return sc.DataArray(sc.array(dims=['Q'], values=values), coords={'Q': q})
+
+
+@pytest.mark.parametrize('return_events', [False, True])
+@pytest.mark.parametrize('binned', [False, True])
+def test_normalize_q_does_not_modify_the_numerator(
+    binned: bool, return_events: bool
+) -> None:
+    numerator = q_histogram([2.0, 4.0, 6.0])
+    if binned:
+        events = sc.DataArray(
+            sc.ones(dims=['event'], shape=[30], unit='counts'),
+            coords={'Q': sc.linspace('event', 0.0, 0.99, 30, unit='1/angstrom')},
+        )
+        numerator = events.bin(Q=numerator.coords['Q'])
+    denominator = q_histogram([1.0, 2.0, 3.0])
     original = numerator.copy()
 
     normalization.normalize_q(
         numerator,
         denominator,
-        return_events=False,
-        uncertainties=UncertaintyBroadcastMode.fail,
+        return_events=return_events,
+        uncertainties=UncertaintyBroadcastMode.drop,
     )
 
     assert sc.identical(numerator, original)
