@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-3-Clause
-# Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
+# Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 # ruff: noqa: RUF100, E402, I
 
 import importlib.metadata
@@ -10,7 +10,3 @@ except importlib.metadata.PackageNotFoundError:
     __version__ = "0.0.0"
 
 del importlib
-
-# from .workflows import MandiWorkflow
-
-# __all__ = ["MandiWorkflow"]

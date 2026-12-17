@@ -51,12 +51,6 @@ class TimeBinUnit(enum.StrEnum):
     ns = 'ns'
 
 
-class _NotSet: ...
-
-
-_notset = _NotSet()
-
-
 class WorkflowConfig(BaseModel):
     # Add title of the basemodel
     @model_validator(mode='after')
