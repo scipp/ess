@@ -16,7 +16,6 @@ from ess.nmx._executable_helper import (
 from ess.nmx.nexus import _check_file
 from ess.nmx.types import (
     NMXDetectorMetadata,
-    NMXInstrument,
     NMXLauetof,
     NMXMonitorMetadata,
     NMXReducedDetector,
@@ -33,6 +32,7 @@ from .configurations import (
     WorkflowConfig,
 )
 from .nexus_io import read_goniometer_values
+from .types import MandiInstrument
 
 
 def build_reduction_argument_parser() -> argparse.ArgumentParser:
@@ -275,8 +275,8 @@ def reduction(
         display(f"{ibank + 1}/{total_detectors} bank {name=} reduced")
         display(hist)
 
-    instrument = NMXInstrument(
-        instrument_definition=mandi_geo.instrument_definition,
+    instrument = MandiInstrument(
+        instrument_xml=mandi_geo.instrument_xml,
         detectors=sc.DataGroup(det_hists),
         name="MANDI",
         source=NMXSourceMetadata(position=source_position),

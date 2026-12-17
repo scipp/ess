@@ -163,8 +163,8 @@ class MonitorDesc:
 
 
 @dataclass
-class MandiInstrument:
-    instrument_definition: str
+class MandiInstrumentDesc:
+    instrument_xml: str
     detectors: tuple[DetectorDesc, ...]
     monitors: tuple[MonitorDesc, ...]
     source: SourceDesc
@@ -378,7 +378,7 @@ def _retrieve_detectors(
     return detectors
 
 
-def read_mandi_geometry_xml(file_path: FilePath) -> MandiInstrument:
+def read_mandi_geometry_xml(file_path: FilePath) -> MandiInstrumentDesc:
     """Retrieve geometry parameters from Mandi file."""
     instrument_xml_path = 'entry/instrument/instrument_xml/data'
     with h5py.File(file_path) as file:
@@ -428,8 +428,8 @@ def read_mandi_geometry_xml(file_path: FilePath) -> MandiInstrument:
         handedness=default_settings.reference_frame.handedness,
     )
 
-    return MandiInstrument(
-        instrument_definition=idf_str,
+    return MandiInstrumentDesc(
+        instrument_xml=idf_str,
         detectors=tuple(detectors),
         monitors=tuple(monitors),
         sample=sample,
