@@ -1277,6 +1277,64 @@ def test_overlapping_pulses_are_an_error(runs: list[Path], times: str) -> None:
     assert 'overlap' in error.message
 
 
+def test_log_nested_in_group_labelled_as_log_is_an_error(runs: list[Path]) -> None:
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            parent = _group(f['/entry/instrument'], 'window_guard', 'NXlog')
+            _log(parent, 'value', [SECOND], [1.0], 'mm')
+    assert _error_paths(runs) == {'/entry/instrument/window_guard/value'}
+
+
+def test_log_with_scalar_value_is_an_error(runs: list[Path]) -> None:
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            _group(f['/entry/instrument'], 'static', 'NXlog')['value'] = 3.0
+    assert _error_paths(runs) == {'/entry/instrument/static/value'}
+
+
+def _make_value_scalar(f: h5py.File) -> None:
+    del f[f'{TEMPERATURE}/value']
+    f[f'{TEMPERATURE}/value'] = 10.0
+
+
+def _make_value_a_group(f: h5py.File) -> None:
+    del f[f'{TEMPERATURE}/value']
+    _group(f[TEMPERATURE], 'value', 'NXlog')
+
+
+@pytest.mark.parametrize('changed_run', [0, 1])
+@pytest.mark.parametrize(
+    'change',
+    [
+        *(
+            _delete(f'{TEMPERATURE}/{name}')
+            for name in ('value', 'time', 'alarm_time', 'alarm_severity')
+        ),
+        _make_value_scalar,
+        _make_value_a_group,
+    ],
+)
+def test_difference_in_fields_of_log_is_an_error(
+    runs: list[Path], change: Callable[[h5py.File], object], changed_run: int
+) -> None:
+    modify(runs[changed_run], change)
+    errors = _error_paths(runs)
+    assert errors
+    assert all(path.startswith('/entry/sample/temperature') for path in errors)
+
+
+@pytest.mark.parametrize('changed_run', [0, 1])
+def test_index_field_missing_in_one_run_is_an_error(
+    runs: list[Path], changed_run: int
+) -> None:
+    path = f'{MONITOR}/cue_index'
+    for run in runs:
+        with h5py.File(run, 'r+') as f:
+            _stream(f[MONITOR], 'cue_index', [], 'int64')
+    modify(runs[changed_run], _delete(path))
+    assert _error_paths(runs) == {path}
+
+
 def test_log_field_missing_in_a_later_run_is_an_error(runs: list[Path]) -> None:
     # Run b (runs[0]) is the later run.
     modify(runs[0], _delete(f'{TEMPERATURE}/alarm_severity'))

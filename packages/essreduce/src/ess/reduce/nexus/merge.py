@@ -1402,6 +1402,17 @@ def _check_log(
     paths = [path, *(posixpath.join(path, name) for name in log)]
     if any(_resolve(run, p) is None for run in runs for p in paths):
         return []  # reported by the checks of the layout
+    # Differences between runs are reported by the checks of the layout, so the
+    # first run tells whether the log is malformed, e.g. a device wrongly
+    # labelled NXlog that holds an NXlog named ``value``.
+    malformed = [
+        Issue('error', posixpath.join(path, name), 'not a series')
+        for name in _LOG_STREAMS
+        if (field := log.get(name)) is not None
+        and not (isinstance(field, h5py.Dataset) and field.ndim)
+    ]
+    if malformed:
+        return malformed
     series = {
         time_name: _read_series(runs, path, time_name)
         for time_name in _LOG_SERIES
