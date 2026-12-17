@@ -4,6 +4,8 @@
 
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 try:
     __version__ = importlib.metadata.version("essnmx")
 except importlib.metadata.PackageNotFoundError:
@@ -14,4 +16,4 @@ del importlib
 from .mcstas import NMXMcStasWorkflow
 from .workflows import NMXWorkflow
 
-__all__ = ["NMXMcStasWorkflow", "NMXWorkflow"]
+__all__ = ["NMXMcStasWorkflow", "NMXWorkflow", "instrument_view"]

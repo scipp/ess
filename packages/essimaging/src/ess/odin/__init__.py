@@ -3,6 +3,8 @@
 
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from . import beamline
 from .beamline import nexus_name
 from .workflows import OdinBraggEdgeWorkflow, OdinOrcaWorkflow, OdinWorkflow
@@ -19,5 +21,6 @@ __all__ = [
     "OdinOrcaWorkflow",
     "OdinWorkflow",
     "beamline",
+    "instrument_view",
     "nexus_name",
 ]
