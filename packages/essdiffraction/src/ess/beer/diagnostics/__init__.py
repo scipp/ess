@@ -2,7 +2,12 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 """Instrument diagnostics for BEER."""
 
-from .load_nexus import load_detectors, load_monitors
+from ess.reduce.diagnostics import load_nexus
+
+load_detectors = load_nexus.load_detectors
+load_monitors = load_nexus.load_monitors
+
+del load_nexus
 
 __all__ = [
     'load_detectors',
