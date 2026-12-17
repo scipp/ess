@@ -9,13 +9,12 @@ the workflow computes the outputs once, from the sums. The sums are taken before
 monitor term because that term is the same for all banks: it is multiplied in once,
 so its variance enters once and not once per bank.
 
-The numerator of a bank is events binned in Q. Unless ``ReturnEvents`` is true, it
-is histogrammed in wavelength before it is summed, so that the events of all banks
-are not held at once. The histogram is computed in the graph, by a provider that the
-workflow gains, so that ``WavelengthBins`` may be one of the inputs.
+The numerator of a bank is events binned in Q. Unless ``ReturnEvents`` is true, its
+accumulator histograms it in wavelength before it is summed, so that the events of
+all banks are not held at once.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import sciline
 import scipp as sc
@@ -23,17 +22,14 @@ import scipp as sc
 from ess.reduce.banks import BankMerge
 from ess.reduce.streaming import Accumulator
 
-from .conversions import mask_wavelength_q
 from .types import (
     BackgroundRun,
     BackgroundSubtractedIofQ,
     BinnedQ,
     Denominator,
     DimsToKeep,
-    NormalizedQ,
     Numerator,
     ReturnEvents,
-    RunType,
     SampleRun,
     WavelengthBins,
     WavelengthMask,
@@ -41,44 +37,6 @@ from .types import (
 from .workflow import merge_contributions
 
 Key = sciline.typing.Key
-
-
-class _NumeratorContribution(sciline.Scope[RunType, sc.DataArray], sc.DataArray):
-    """
-    ``BinnedQ[RunType, Numerator]`` of one bank, histogrammed in wavelength unless
-    ``ReturnEvents`` is true.
-    """
-
-
-def _numerator_contribution(
-    binned: BinnedQ[RunType, Numerator],
-    return_events: ReturnEvents,
-    wavelength_bins: WavelengthBins,
-    mask: WavelengthMask,
-    dims_to_keep: DimsToKeep,
-) -> _NumeratorContribution[RunType]:
-    if dims_to_keep:
-        raise ValueError(
-            f'iofq_over_banks: DimsToKeep is {list(dims_to_keep)}, but the dims of '
-            'different banks would be added together; set DimsToKeep to ().'
-        )
-    if mask is not None and not return_events:
-        raise ValueError(
-            'iofq_over_banks: a WavelengthMask needs ReturnEvents: esssans masks a '
-            'histogram bin if one of its edges is in a masked range, but the '
-            'denominator by the midpoint of the bin. Set ReturnEvents to True, or '
-            'set WavelengthMask to None.'
-        )
-    if return_events:
-        return _NumeratorContribution[RunType](binned)
-    return _NumeratorContribution[RunType](binned.hist(wavelength=wavelength_bins))
-
-
-def _mask_wavelength_q_of_contributions(
-    da: _NumeratorContribution[RunType], mask: WavelengthMask
-) -> NormalizedQ[RunType, Numerator]:
-    """:py:func:`ess.sans.conversions.mask_wavelength_q` of the summed numerator."""
-    return mask_wavelength_q(BinnedQ[RunType, Numerator](da), mask)
 
 
 class _ContributionSum(Accumulator[sc.DataArray]):
@@ -90,8 +48,10 @@ class _ContributionSum(Accumulator[sc.DataArray]):
     modify their inputs, and a pushed contribution is not used elsewhere.
     """
 
-    def __init__(self) -> None:
-        super().__init__(preprocess=None)
+    def __init__(
+        self, preprocess: Callable[[sc.DataArray], sc.DataArray] | None = None
+    ) -> None:
+        super().__init__(preprocess=preprocess)
         self._values: list[sc.DataArray] = []
 
     @property
@@ -106,6 +66,33 @@ class _ContributionSum(Accumulator[sc.DataArray]):
 
     def clear(self) -> None:
         self._values = []
+
+
+_CONFIGURATION = (WavelengthBins, ReturnEvents, WavelengthMask, DimsToKeep)
+"""Keys that the accumulators read when they are built, so they cannot be inputs."""
+
+
+def _numerator_sum(
+    bins: WavelengthBins,
+    return_events: ReturnEvents,
+    mask: WavelengthMask,
+    dims_to_keep: DimsToKeep,
+) -> Accumulator[sc.DataArray]:
+    if dims_to_keep:
+        raise ValueError(
+            f'iofq_over_banks: DimsToKeep is {list(dims_to_keep)}, but the dims of '
+            'different banks would be added together; set DimsToKeep to ().'
+        )
+    if mask is not None and not return_events:
+        raise ValueError(
+            'iofq_over_banks: a WavelengthMask needs ReturnEvents: esssans masks a '
+            'histogram bin if one of its edges is in a masked range, but the '
+            'denominator by the midpoint of the bin. Set ReturnEvents to True, or '
+            'set WavelengthMask to None.'
+        )
+    if return_events:
+        return _ContributionSum()
+    return _ContributionSum(preprocess=lambda da: da.hist(wavelength=bins))
 
 
 def iofq_over_banks(
@@ -164,6 +151,8 @@ def iofq_over_banks(
         Values of ``NeXusDetectorName``, one per bank.
     inputs:
         Keys whose values each call gives. Keys that no output uses are dropped.
+        ``WavelengthBins``, ``ReturnEvents``, ``WavelengthMask`` and ``DimsToKeep``
+        cannot be inputs.
     outputs:
         Keys to compute. Sample and background run are computed only as far as
         these need them.
@@ -183,23 +172,21 @@ def iofq_over_banks(
     TypeError
         If ``banks`` is a string.
     ValueError
-        If ``banks`` is empty or has duplicates, if an input depends on the bank, or
-        if an output depends on the bank other than through the sums, such as
-        ``IntensityQxQy``. ``run`` raises ``ValueError`` if ``WavelengthMask`` is set
+        If ``banks`` is empty or has duplicates, if an input depends on the bank or
+        is one that cannot be an input, if an output depends on the bank other than
+        through the sums, such as ``IntensityQxQy``, if ``WavelengthMask`` is set
         but ``ReturnEvents`` is false, or if ``DimsToKeep`` is not empty.
     """
+    if fixed := [key for key in _CONFIGURATION if key in inputs]:
+        raise ValueError(
+            f'iofq_over_banks: {fixed} cannot be inputs; set them on the workflow.'
+        )
     if scheduler is None:
         scheduler = sciline.scheduler.NaiveScheduler()
-    workflow = workflow.copy()
-    workflow.insert(_numerator_contribution)
-    # Replaces esssans' provider of NormalizedQ[run, Numerator], so that the rest of
-    # the workflow reads the summed contributions instead of BinnedQ of one bank.
-    workflow.insert(_mask_wavelength_q_of_contributions)
-    accumulators = {
-        key: _ContributionSum()
-        for run in (SampleRun, BackgroundRun)
-        for key in (_NumeratorContribution[run], BinnedQ[run, Denominator])
-    }
+    accumulators = {}
+    for run in (SampleRun, BackgroundRun):
+        accumulators[BinnedQ[run, Numerator]] = _numerator_sum
+        accumulators[BinnedQ[run, Denominator]] = _ContributionSum()
     return BankMerge(
         workflow,
         banks,

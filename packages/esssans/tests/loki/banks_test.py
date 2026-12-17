@@ -325,14 +325,25 @@ def test_a_wavelength_mask_with_events_gives_what_the_workflow_of_the_bank_gives
         (DimsToKeep, ('layer',), 'set DimsToKeep to'),
     ],
 )
-def test_what_the_sum_over_banks_cannot_honour_raises_when_called(
+def test_what_the_sum_over_banks_cannot_honour_raises_when_built(
     sample_only: sciline.Pipeline, key: Any, value: Any, match: str
 ) -> None:
     workflow = sample_only.copy()
     workflow[key] = value
-    merged = iofq_over_banks(workflow, BANKS[:1], outputs=(IntensityQ[SampleRun],))
     with pytest.raises(ValueError, match=match):
-        merged.run({})
+        iofq_over_banks(workflow, BANKS[:1], outputs=(IntensityQ[SampleRun],))
+
+
+@pytest.mark.parametrize(
+    'key', [WavelengthBins, ReturnEvents, WavelengthMask, DimsToKeep]
+)
+def test_keys_that_the_sums_are_built_from_cannot_be_inputs(
+    sample_only: sciline.Pipeline, key: Any
+) -> None:
+    with pytest.raises(ValueError, match='cannot be inputs'):
+        iofq_over_banks(
+            sample_only, BANKS[:1], inputs=(key,), outputs=(IntensityQ[SampleRun],)
+        )
 
 
 def test_outputs_of_the_sample_run_need_no_background_run(
