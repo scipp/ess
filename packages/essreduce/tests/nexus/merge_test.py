@@ -831,6 +831,20 @@ def test_hard_links_resolve_to_the_same_content(merged: Path, runs: list[Path]) 
             assert opened[alias].name == alias
 
 
+def test_scippnexus_loads_a_stream_of_one_row_as_a_scalar(
+    merged: Path, runs: list[Path]
+) -> None:
+    # A hard link to the value of the motor log, which holds one row: as a field
+    # of NXtransformations scippnexus squeezes it to a 0-d variable.
+    path = f'{DETECTOR}/transformations/x'
+    definitions = snx.base_definitions()
+    opened = snx.Group(MergedRuns(runs, RULES).root, definitions=definitions)
+    with snx.File(merged, definitions=definitions) as written:
+        expected = written[path][()]
+    assert expected.ndim == 0
+    assert sc.identical(opened[path][()], expected)
+
+
 def test_soft_link_resolves_to_its_target(runs: list[Path]) -> None:
     merged = MergedRuns(runs, RULES).root
     link = merged[f'{DETECTOR}/transformations/y']

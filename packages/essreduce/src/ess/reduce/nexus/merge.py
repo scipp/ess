@@ -636,8 +636,11 @@ class _MergedStream(_MergedNode):
         self, dest: np.ndarray, source_sel: Any = None, dest_sel: Any = None
     ) -> None:
         start, stop, step, rest = self._split(source_sel)
-        if step != 1 or dest_sel is not None:
-            dest[() if dest_sel is None else dest_sel] = self[source_sel]
+        if step != 1 or dest_sel is not None or dest.shape[:1] != (stop - start,):
+            # As h5py, only the number of elements must match: scippnexus reads
+            # a dataset of shape (1,) into a 0-d ``dest``, for example.
+            target = () if dest_sel is None else dest_sel
+            dest[target] = np.reshape(self[source_sel], np.shape(dest[target]))
             return
         # Straight into ``dest``, as the events of a run take gigabytes
         for k, rows, place in self._stream.pieces(start, stop):
