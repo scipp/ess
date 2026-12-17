@@ -17,11 +17,6 @@ class InputConfig(BaseModel):
     model_config = {"title": "Input Configuration"}
     # File IO
     input_file: str = Field(title="Input File", description="Path to the input file.")
-    swmr: bool = Field(
-        title="SWMR Mode",
-        description="Open the input file in SWMR mode",
-        default=False,
-    )
     # Detector selection
     ignore_list: list[str] = Field(
         title="Detector names to be excluded.",
