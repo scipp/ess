@@ -20,7 +20,6 @@ from ess.nmx.types import (
     NMXMonitorMetadata,
     NMXReducedDetector,
     NMXSampleMetadata,
-    NMXSourceMetadata,
 )
 
 from ._idf_helper import read_mandi_geometry_xml
@@ -32,7 +31,7 @@ from .configurations import (
     WorkflowConfig,
 )
 from .nexus_io import read_goniometer_values
-from .types import MandiInstrument
+from .types import MandiInstrument, MandiSourceMetadata
 
 
 def build_reduction_argument_parser() -> argparse.ArgumentParser:
@@ -196,6 +195,7 @@ def reduction(
     # Loading
     with snx.File(config.inputs.input_file) as file:
         crystal_rotation = read_goniometer_values(file, config.inputs)
+        sample_name = file['entry/sample/name'][()]
         detectors = dict(
             filter(
                 lambda kv: kv[0] not in config.inputs.ignore_list,
@@ -233,7 +233,7 @@ def reduction(
 
     sample_meta = NMXSampleMetadata(
         crystal_rotation=crystal_rotation,
-        name=mandi_geo.sample.name,
+        name=sample_name,
         position=sample_position,
     )
 
@@ -279,7 +279,7 @@ def reduction(
         instrument_xml=mandi_geo.instrument_xml,
         detectors=sc.DataGroup(det_hists),
         name="MANDI",
-        source=NMXSourceMetadata(position=source_position),
+        source=MandiSourceMetadata(position=source_position),
     )
     results = NMXLauetof(
         control=monitor_metadata,

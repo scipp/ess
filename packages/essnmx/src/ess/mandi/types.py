@@ -1,9 +1,15 @@
 from dataclasses import dataclass
+from typing import Literal
 
 import h5py
 import scippnexus as snx
 
-from ..nmx.types import NMXInstrument
+from ..nmx.types import NMXInstrument, NMXSourceMetadata
+
+
+@dataclass(kw_only=True)
+class MandiSourceMetadata(NMXSourceMetadata):
+    name: Literal['SNS'] = "SNS"
 
 
 @dataclass(kw_only=True)
