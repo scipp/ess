@@ -116,13 +116,8 @@ def iofq_over_banks(
         )
         merged.run({Filename[SampleRun]: path})[IntensityQ[SampleRun]]
 
-    A value that differs between banks, such as the direct beam, is given by a
-    provider that reads ``NeXusDetectorName``::
-
-        def direct_beam(bank: NeXusDetectorName) -> DirectBeam:
-            return DirectBeam(curves[bank])
-
-        workflow.insert(direct_beam)
+    A value that differs between banks needs a provider that reads
+    ``NeXusDetectorName``.
 
     Building the object computes what the outputs need that does not depend on the
     bank and depends on no key of ``inputs``, such as the monitor term of a run whose

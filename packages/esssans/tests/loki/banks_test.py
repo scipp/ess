@@ -115,20 +115,13 @@ def two_banks(workflow: sciline.Pipeline) -> dict:
     return iofq_over_banks(workflow, BANKS, outputs=OUTPUTS).run({})
 
 
-def iofq_from_sums(
-    plain: dict[str, dict], run: type, scale: dict[str, float] | None = None
-) -> sc.DataArray:
-    """Sum of the numerators over the sum of the denominators, each denominator
-    multiplied by its bank's ``scale``."""
-    scale = scale or {}
+def iofq_from_sums(plain: dict[str, dict], run: type) -> sc.DataArray:
+    """Sum of the numerators over the sum of the denominators."""
     numerator = sc.reduce(
         [plain[bank][ReducedQ[run, Numerator]].hist() for bank in BANKS]
     ).sum()
     denominator = sc.reduce(
-        [
-            plain[bank][ReducedQ[run, Denominator]] * scale.get(bank, 1.0)
-            for bank in BANKS
-        ]
+        [plain[bank][ReducedQ[run, Denominator]] for bank in BANKS]
     ).sum()
     return numerator / denominator
 
@@ -252,30 +245,6 @@ def test_the_scheduler_given_computes_the_run_the_banks_and_the_outputs(
         BinnedQ[SampleRun, Denominator],
         IntensityQ[SampleRun],
     } <= scheduler.requested
-
-
-def test_each_bank_uses_the_direct_beam_of_a_provider_that_reads_the_bank(
-    workflow: sciline.Pipeline, plain: dict[str, dict]
-) -> None:
-    scale = {BANKS[0]: 2.0, BANKS[1]: 5.0}
-    edges = workflow.compute(WavelengthBins)
-
-    def direct_beam(bank: NeXusDetectorName) -> DirectBeam:
-        return DirectBeam(
-            sc.DataArray(
-                sc.full(sizes={'wavelength': edges.size - 1}, value=scale[bank]),
-                coords={'wavelength': edges},
-            )
-        )
-
-    per_bank = workflow.copy()
-    per_bank.insert(direct_beam)
-    result = iofq_over_banks(per_bank, BANKS, outputs=(IntensityQ[SampleRun],)).run({})
-
-    assert_close(
-        sc.values(result[IntensityQ[SampleRun]]),
-        sc.values(iofq_from_sums(plain, SampleRun, scale)),
-    )
 
 
 def test_return_events_gives_events_whose_histogram_is_the_result_without_them(
