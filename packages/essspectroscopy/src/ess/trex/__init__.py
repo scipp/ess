@@ -12,4 +12,4 @@ except importlib.metadata.PackageNotFoundError:
 
 del importlib
 
-__all__ = []
+__all__ = ["__version__"]
