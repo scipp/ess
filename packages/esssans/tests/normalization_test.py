@@ -9,6 +9,7 @@ from ess.isissans.data import sans2d_solid_angle_reference
 from ess.sans import normalization
 
 from ess.reduce.nexus.types import NeXusTransformation, SampleRun
+from ess.reduce.uncertainty import UncertaintyBroadcastMode
 
 # See https://github.com/mantidproject/mantid/blob/main/instrument/SANS2D_Definition_Tubes.xml  # noqa: E501
 _SANS2D_PIXEL_RADIUS = 0.00405 * sc.Unit('m')
@@ -328,3 +329,23 @@ def test_process_wavelength_bands_raises_if_band_is_reversed(wavelength_bins):
     bands = sc.array(dims=['band', 'wavelength'], values=[[6.0, 3.0]], unit='angstrom')
     with pytest.raises(ValueError, match='start before they end'):
         normalization.process_wavelength_bands(bands, wavelength_bins)
+
+
+def test_normalize_q_does_not_modify_the_numerator() -> None:
+    q = sc.linspace('Q', 0.0, 1.0, 4, unit='1/angstrom')
+    numerator = sc.DataArray(
+        sc.array(dims=['Q'], values=[2.0, 4.0, 6.0]), coords={'Q': q}
+    )
+    denominator = sc.DataArray(
+        sc.array(dims=['Q'], values=[1.0, 2.0, 3.0]), coords={'Q': q}
+    )
+    original = numerator.copy()
+
+    normalization.normalize_q(
+        numerator,
+        denominator,
+        return_events=False,
+        uncertainties=UncertaintyBroadcastMode.fail,
+    )
+
+    assert sc.identical(numerator, original)
