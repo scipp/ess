@@ -198,6 +198,12 @@ def load_essnmx_nxlauetof(file: str | FilePath | NeXusFile) -> sc.DataGroup:
         _handle_sample(dg['entry']['sample'], entry['sample'])
         _handle_monitor(dg['entry']['control'], entry['control'])
         _handle_source(dg['entry']['instrument'], entry['instrument'])
+        # handle instrument xml definition - only needed for MANDI
+        if (
+            'instrument_xml' in dg['entry']['instrument']
+            and dg['entry']['instrument']['instrument_xml'] is None
+        ):
+            dg['entry']['instrument'].pop('instrument_xml')
         _handle_detector_data(dg['entry']['instrument'], entry['instrument'])
 
     return dg['entry']
