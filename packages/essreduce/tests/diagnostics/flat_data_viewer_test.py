@@ -2,7 +2,6 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 
 import ipywidgets as ipw
-import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 import scipp as sc
@@ -13,17 +12,6 @@ from ess.reduce.diagnostics.flat_data_viewer import FlatDataViewer
 pytestmark = pytest.mark.filterwarnings(
     r"ignore:Passing unrecognized arguments to super\(Toolbar\):DeprecationWarning"
 )
-
-
-@pytest.fixture
-def widget_backend():
-    previous_backend = plt.get_backend()
-    plt.switch_backend("module://ipympl.backend_nbagg")
-    try:
-        yield
-    finally:
-        plt.close("all")
-        plt.switch_backend(previous_backend)
 
 
 def make_data(**sizes: int) -> sc.DataArray:
@@ -228,6 +216,7 @@ def test_per_bank_dims() -> None:
     assert plotted_data(figure_box.children[0]).sizes == {"x": 2, "y": 6}
 
 
+@pytest.mark.usefixtures("widget_backend")
 def test_raises_if_single_data_array_with_mapping_dims() -> None:
     da = make_data(b=3, c=4)
     with pytest.raises(TypeError, match="`horizontal` is a mapping"):
@@ -236,7 +225,22 @@ def test_raises_if_single_data_array_with_mapping_dims() -> None:
         FlatDataViewer(da, horizontal=["b"], vertical={"": ["c"]})
 
 
+@pytest.mark.usefixtures("widget_backend")
 def test_raises_if_dim_is_listed_twice() -> None:
     da = make_data(b=3, c=4, d=5)
     with pytest.raises(ValueError, match=r"\['b'\]"):
         FlatDataViewer(da, horizontal=["b", "d"], vertical=["b", "c"])
+
+
+@pytest.mark.usefixtures("widget_backend")
+def test_gracefully_handles_error_in_bank() -> None:
+    da = make_data(b=3, c=4)
+    # "bank2" is scalar -> not supported
+    dg = {"bank1": da, "bank2": da["b", 0]["c", 0]}
+    viewer = FlatDataViewer(dg, horizontal=["b"], vertical=["c"])
+
+    selector, figure_box = figures_of(viewer)
+    assert plotted_data(figure_box.children[0]).sizes == {"c": 4, "b": 3}
+
+    selector.value = "bank2"
+    assert isinstance(figure_box.children[0], ipw.HTML)

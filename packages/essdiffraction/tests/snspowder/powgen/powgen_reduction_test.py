@@ -2,6 +2,7 @@
 # Copyright (c) 2023 Scipp contributors (https://github.com/scipp)
 
 import ess.snspowder.powgen.data  # noqa: F401
+import numpy as np
 import pytest
 import sciline
 import scipp as sc
@@ -178,3 +179,21 @@ def test_use_workflow_helper(params):
         'dspacing': len(params[DspacingBins]) - 1,
     }
     assert sc.identical(result.coords['dspacing'], params[DspacingBins])
+
+
+def test_workflow_helper_can_load_pixel_mask_from_file(tmp_path, params):
+    mask_name = 'my_mask.h5'
+    mask_content = [2, 3, 5, 7, 11, 13]
+    path = tmp_path / mask_name
+    masked = sc.array(dims=['spectrum'], values=mask_content)
+    sc.io.save_hdf5(masked, path)
+
+    workflow = powgen.PowgenWorkflow()
+    for key, value in params.items():
+        workflow[key] = value
+    workflow[PixelMaskFilenames] = [path]
+    detector = workflow.compute(powgen.data.TofDetector[SampleRun])
+
+    expected_mask = np.isin(detector.coords['spectrum'].values, mask_content)
+    actual_mask = detector.masks[mask_name].values
+    assert (expected_mask == actual_mask).all()

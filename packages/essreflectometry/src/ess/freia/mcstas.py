@@ -8,6 +8,7 @@ from typing import TypedDict
 
 import mcstastox
 import numpy as np
+import sciline
 import scipp as sc
 import scippnexus as snx
 from ess.reduce.nexus.types import (
@@ -20,11 +21,16 @@ from ess.reduce.nexus.types import (
     Position,
     RawDetector,
     RunType,
+    SourcePulsePattern,
 )
-from ess.reduce.unwrap import PulsePeriod
+from ess.reduce.unwrap import PulsePeriod, WavelengthLutMode
+from ess.reduce.workflow import register_workflow
 from scippneutron.chopper import DiskChopper
 
+from ..reflectometry.types import LookupTableRelativeErrorThreshold
+from .corrections import RunNormalization
 from .types import NormalizationMonitor, SampleSurfaceNormal, WavelengthMonitor
+from .workflow import FreiaWorkflow, default_parameters
 
 
 class _ChopperParameters(TypedDict):
@@ -436,6 +442,12 @@ def mcstas_detector_geometry(
 
     Works with Mantid pixel maps or banana histogram axes without reading events
     or intensities. The selected component's name and axes are read from metadata.
+
+    Notes
+    -----
+    Unlike :func:`ess.reduce.nexus.workflow.get_calibrated_detector`,
+    this provider does not incorporate instrument pixel-mask info
+    because it merely loads simulated data.
     """
     with _open_mcstas(filename) as data:
         return EmptyDetector[RunType](_detector_geometry(data, detector_name))
@@ -450,3 +462,79 @@ providers = (
     mcstas_wavelength_monitor,
     mcstas_detector_geometry,
 )
+
+
+def mcstas_default_parameters() -> dict:
+    """Return default parameters for the McStas Freia workflow."""
+    return default_parameters() | {
+        NeXusDetectorName: "Multiblade",
+        LookupTableRelativeErrorThreshold: {
+            "Multiblade": 0.035,
+        },
+        # McStas simulates a 14 Hz source and writes no timing log.
+        SourcePulsePattern[RunType]: SourcePulsePattern(),
+    }
+
+
+def FreiaMcStasWorkflow(
+    *,
+    run_norm: RunNormalization = RunNormalization.none,
+    wavelength_from: WavelengthLutMode = "analytical",
+    **kwargs,
+) -> sciline.Pipeline:
+    """Workflow for reducing FREIA McStas events with a no-sample direct beam.
+
+    Loads geometry and uses the default WFM chopper settings. Reduction inputs
+    and outputs are described in :func:`FreiaWorkflow`.
+
+    Parameters
+    ----------
+    run_norm:
+        Normalization procedure to be used. See :class:`RunNormalization`.
+    wavelength_from:
+        Mode for creating the wavelength lookup table. Possible values are
+        'analytical', 'simulation', and 'file'. See
+        https://scipp.github.io/ess/reduce/user-guide/unwrap/lut-building-methods.html
+    """
+    workflow = FreiaWorkflow(
+        run_norm=run_norm, wavelength_from=wavelength_from, **kwargs
+    )
+    for provider in providers:
+        workflow.insert(provider)
+    for name, param in mcstas_default_parameters().items():
+        workflow[name] = param
+    return workflow
+
+
+@register_workflow
+def FreiaMcStasUnnormalizedWorkflow() -> sciline.Pipeline:
+    """Workflow for Freia McStas data without run normalization."""
+    return FreiaMcStasWorkflow(run_norm=RunNormalization.none)
+
+
+@register_workflow
+def FreiaMcStasMonitorHistogramWorkflow() -> sciline.Pipeline:
+    """Workflow for Freia McStas data using histogrammed monitor normalization."""
+    return FreiaMcStasWorkflow(run_norm=RunNormalization.monitor_histogram)
+
+
+@register_workflow
+def FreiaMcStasMonitorIntegratedWorkflow() -> sciline.Pipeline:
+    """Workflow for Freia McStas data using integrated monitor normalization."""
+    return FreiaMcStasWorkflow(run_norm=RunNormalization.monitor_integrated)
+
+
+@register_workflow
+def FreiaMcStasProtonChargeWorkflow() -> sciline.Pipeline:
+    """Workflow for Freia McStas data using proton charge normalization."""
+    return FreiaMcStasWorkflow(run_norm=RunNormalization.proton_charge)
+
+
+__all__ = [
+    'FreiaMcStasMonitorHistogramWorkflow',
+    'FreiaMcStasMonitorIntegratedWorkflow',
+    'FreiaMcStasProtonChargeWorkflow',
+    'FreiaMcStasUnnormalizedWorkflow',
+    'FreiaMcStasWorkflow',
+    'mcstas_default_parameters',
+]

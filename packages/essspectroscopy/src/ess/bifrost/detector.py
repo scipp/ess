@@ -18,11 +18,13 @@ from ess.spectroscopy.types import (
     NeXusMultiComponent,
     NeXusMultiTransformation,
     NeXusTransformation,
+    PixelMasks,
     PrimarySpecCoordTransformGraph,
     RunType,
     SecondarySpecCoordTransformGraph,
 )
 
+from ess.reduce.masking import to_detector_masks
 from ess.reduce.nexus.types import Position
 
 from .types import ArcNumber
@@ -92,6 +94,7 @@ def get_calibrated_detector_bifrost(
     secondary_graph: SecondarySpecCoordTransformGraph[RunType],
     transforms: NeXusMultiTransformation[snx.NXdetector, RunType],
     offset: DetectorPositionOffset[RunType],
+    pixel_masks: PixelMasks,
 ) -> EmptyDetector[RunType]:
     """Extract the data array corresponding to a detector's signal field.
 
@@ -118,6 +121,10 @@ def get_calibrated_detector_bifrost(
         NeXus transformations for the detectors.
     offset:
         Offset to add to the detector position.
+    pixel_masks:
+        Pixel masks of the instrument; note that masks should be
+        specified by the detector number; per-bank masking is not
+        supported.
 
     Returns
     -------
@@ -163,6 +170,7 @@ def get_calibrated_detector_bifrost(
             }
         ),
     )
+    detector = detector.assign_masks(to_detector_masks(pixel_masks, detector))
     return _fold_detector_to_arc_and_channel(detector, arcs, channels)
 
 
@@ -223,8 +231,12 @@ def get_single_calibrated_detector_bifrost(
     """Extract the data array corresponding to a detector's signal field.
 
     This function is specific to BIFROST and differs from the generic
-    :func:`ess.reduce.nexus.workflow.get_calibrated_detector` in that it
-    assigns time-dependent positions by broadcasting the data into the 'time' dimension.
+    :func:`ess.reduce.nexus.workflow.get_calibrated_detector` in that:
+
+    - It assigns time-dependent positions by broadcasting the data into
+      the 'time' dimension, and
+    - It doesn't handle ``PixelMasks`` (they are applied in
+      :func:`get_calibrated_detector_bifrost`).
 
     Parameters
     ----------

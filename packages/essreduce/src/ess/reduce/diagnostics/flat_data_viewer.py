@@ -2,6 +2,8 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 """Viewer for high-dimensional data."""
 
+import html
+import traceback
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from functools import reduce
@@ -12,6 +14,8 @@ import numpy as np
 import plopp as pp
 import scipp as sc
 from plopp.core.utils import coord_as_bin_edges, scalar_to_string
+
+from .utils import check_interactive_backend, find_bin_index
 
 
 class FlatDataViewer(ipw.VBox):
@@ -61,6 +65,9 @@ class FlatDataViewer(ipw.VBox):
         **fig_kwargs:
             Additional arguments passed to :func:`plopp.imagefigure`.
         """
+
+        check_interactive_backend()
+
         data_dict, horizontal_dims, vertical_dims = _build_dim_layout(
             data, horizontal, vertical
         )
@@ -99,11 +106,20 @@ def _build_widget(
 
     def observer(change: dict[str, object]) -> None:
         name = change["new"]
-        if (slicer := slicers.get(name)) is None:
-            slicer = slicers[name] = _make_slicer(
-                data[name], horizontal[name], vertical[name], separators, fig_kwargs
-            )
-        figure_box.children = [slicer]
+        if (el := slicers.get(name)) is None:
+            try:
+                el = slicers[name] = _make_slicer(
+                    data[name], horizontal[name], vertical[name], separators, fig_kwargs
+                )
+            except Exception:
+                el = slicers[name] = ipw.HTML(
+                    "Failed to create plot:<br>"
+                    + html.escape(traceback.format_exc()).replace('\n', '<br>')
+                )
+                # Same as errors in Jupyter:
+                el.style.background = "var(--jp-rendermime-error-background)"
+
+        figure_box.children = [el]
 
     selector = ipw.ToggleButtons(options=list(data))
     selector.observe(observer, names="value")
@@ -117,6 +133,12 @@ def _make_slicer(
     separators: str | None,
     fig_kwargs: dict[str, Any],
 ):
+    if not horizontal or not vertical:
+        raise sc.DimensionError(
+            "Need at least one dimension along each axis. "
+            f"Got {horizontal=}, {vertical=}"
+        )
+
     flattened = _flatten(data, horizontal, vertical)
     [*_, v, h] = flattened.dims
     slicer = pp.slicer(flattened, keep=[v, h], **fig_kwargs)
@@ -215,8 +237,8 @@ def _flatten(
 
 def _coord_formatter(
     plotted_node: Callable[[], sc.DataArray],
-    horizontal: tuple[str, ...],
-    vertical: tuple[str, ...],
+    horizontal: dict[str, int],
+    vertical: dict[str, int],
     horizontal_dim: str,
     vertical_dim: str,
     coords: Mapping[str, sc.Variable],
@@ -232,8 +254,8 @@ def _coord_formatter(
     def format_coord(x: float, y: float) -> str:
         """Show the indices of all flattened dims and the value under the cursor."""
         data = plotted_node()
-        i = _bin_index(data.coords[horizontal_dim], n_horizontal, x)
-        j = _bin_index(data.coords[vertical_dim], n_vertical, y)
+        i = find_bin_index(data.coords[horizontal_dim], n_horizontal, x)
+        j = find_bin_index(data.coords[vertical_dim], n_vertical, y)
         if i is None or j is None:
             return ""
 
@@ -253,27 +275,6 @@ def _coord_formatter(
         return f"{{{formatted_coords}}}: {value}"
 
     return format_coord
-
-
-def _bin_index(coord: sc.Variable, size: int, pos: float) -> int | None:
-    """Return the index of the bin containing ``pos`` or ``None`` if out of range."""
-    edges = np.asarray(coord.values, dtype=float)
-    if len(edges) == size:
-        edges = _centers_to_edges(edges)
-    descending = edges[0] > edges[-1]
-    if descending:
-        edges = edges[::-1]
-    index = int(np.searchsorted(edges, pos, side="right")) - 1
-    if not 0 <= index < size:
-        return None
-    return size - 1 - index if descending else index
-
-
-def _centers_to_edges(centers: np.ndarray) -> np.ndarray:
-    if len(centers) == 1:
-        return np.array([centers[0] - 0.5, centers[0] + 0.5])
-    mid = (centers[1:] + centers[:-1]) / 2
-    return np.concatenate([[2 * centers[0] - mid[0]], mid, [2 * centers[-1] - mid[-1]]])
 
 
 def _unwrap_flat_index(index: int, sizes: dict[str, int]) -> dict[str, int]:

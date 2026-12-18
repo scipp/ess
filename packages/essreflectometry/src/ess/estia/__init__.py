@@ -2,19 +2,32 @@
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from ..reflectometry import supermirror
-from . import conversions, load, maskings, normalization, orso, resolution, workflow
+from . import (
+    conversions,
+    diagnostics,
+    load,
+    maskings,
+    normalization,
+    orso,
+    resolution,
+    workflow,
+)
+from .mcstas import (
+    EstiaMcStasMonitorHistogramWorkflow,
+    EstiaMcStasMonitorIntegratedWorkflow,
+    EstiaMcStasProtonChargeWorkflow,
+    EstiaMcStasUnnormalizedWorkflow,
+    EstiaMcStasWorkflow,
+)
 from .types import (
     AngularResolution,
     SampleSizeResolution,
     WavelengthResolution,
 )
 from .workflow import (
-    EstiaMcStasMonitorHistogramWorkflow,
-    EstiaMcStasMonitorIntegratedWorkflow,
-    EstiaMcStasProtonChargeWorkflow,
-    EstiaMcStasUnnormalizedWorkflow,
-    EstiaMcStasWorkflow,
     EstiaMonitorHistogramWorkflow,
     EstiaMonitorIntegratedWorkflow,
     EstiaProtonChargeWorkflow,
@@ -42,6 +55,8 @@ __all__ = [
     "SampleSizeResolution",
     "WavelengthResolution",
     "conversions",
+    "diagnostics",
+    "instrument_view",
     "load",
     "maskings",
     "normalization",
