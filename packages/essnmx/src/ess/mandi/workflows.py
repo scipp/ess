@@ -191,7 +191,6 @@ def reduction(
 
     display = _retrieve_display(logger, display)
 
-    warnings.filterwarnings("ignore", category=UserWarning)
     # Loading
     with snx.File(config.inputs.input_file) as file:
         crystal_rotation = read_goniometer_values(file, config.inputs)
@@ -210,8 +209,11 @@ def reduction(
             for name in _sort_mandi_detbank_names(detectors.keys())
         }
         for idet, (name, det) in enumerate(detectors.items()):
-            da = det[()]['events'].bins.concat().value.copy()
-            # Mandi files' event_time_offset is time-of-flight
+            # Ignore fallback loading warning.
+            # Mandi files are expected to have fallback warnings.
+            with warnings.catch_warnings(category=UserWarning, action='ignore'):
+                da = det[()]['events'].bins.concat().value.copy()
+                # Mandi files' event_time_offset is time-of-flight
             da.coords['tof'] = da.coords.pop('event_time_offset')
             banks[name] = da
             display(f"{idet + 1}/{total_detectors} detector bank {name=} loaded.")
