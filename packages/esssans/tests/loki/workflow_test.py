@@ -11,6 +11,8 @@ import scipp as sc
 import scippnexus as snx
 from ess import loki
 from ess.loki import LokiAtLarmorWorkflow
+from ess.loki.straw_calibration import nominal_positions
+from ess.loki.workflow import UNCALIBRATED_STRAW_MASK, StrawCalibrationFilename
 from ess.sans.types import (
     BackgroundRun,
     BackgroundSubtractedIofQ,
@@ -250,3 +252,64 @@ def test_bool_mask_file_gives_same_masks_as_id_file(larmor_workflow, tmp_path):
     write_pixel_masks(path, {'larmor_detector': {'m': from_ids}}, instrument='LARMOR')
 
     assert sc.identical(get_masks([path])['m'], from_ids)
+
+
+@pytest.fixture
+def straw_calibration_file(tmp_path) -> str:
+    """Calibration of one straw of bank 1: true = 0.01 m + 0.9 * nominal."""
+    path = tmp_path / 'straw_calibration.csv'
+    path.write_text('bank,layer,tube,straw,c0,c1\nloki_detector_1,2,3,4,0.01,0.9\n')
+    return str(path)
+
+
+def test_loki_workflow_applies_straw_calibration(
+    loki_workflow, straw_calibration_file
+) -> None:
+    wf = loki_workflow()
+    wf[NeXusDetectorName] = 'loki_detector_1'
+    nominal = wf.compute(EmptyDetector[SampleRun]).coords['position']
+    wf[StrawCalibrationFilename] = straw_calibration_file
+    calibrated = wf.compute(EmptyDetector[SampleRun]).coords['position']
+
+    def straw(x: sc.Variable) -> sc.Variable:
+        return x['layer', 2]['tube', 3]['straw', 4]
+
+    moved = sc.zeros(
+        sizes={dim: nominal.sizes[dim] for dim in ('layer', 'tube', 'straw')},
+        dtype=bool,
+    )
+    straw(moved).value = True
+    # Other straws keep their positions.
+    assert sc.identical(sc.where(moved, nominal, calibrated), nominal)
+    expected = 0.9 * nominal_positions(straw(nominal)) + sc.scalar(0.01, unit='m')
+    first, last = straw(nominal)['pixel', 0], straw(nominal)['pixel', -1]
+    axis = (last - first) / sc.norm(last - first)
+    assert sc.allclose(
+        sc.dot(straw(calibrated) - 0.5 * (first + last), axis),
+        expected,
+        atol=sc.scalar(1e-9, unit='m'),
+    )
+
+
+def test_loki_workflow_masks_uncalibrated_straws_of_calibrated_bank(
+    loki_workflow, straw_calibration_file
+) -> None:
+    wf = loki_workflow()
+    wf[NeXusDetectorName] = 'loki_detector_1'
+    wf[StrawCalibrationFilename] = straw_calibration_file
+    mask = wf.compute(EmptyDetector[SampleRun]).masks[UNCALIBRATED_STRAW_MASK]
+    calibrated_straw = mask['layer', 2]['tube', 3]['straw', 4]
+    assert not calibrated_straw.any().value
+    assert mask.sum().value == mask.size - calibrated_straw.size
+
+
+def test_loki_workflow_straw_calibration_keeps_banks_not_in_file(
+    loki_workflow, straw_calibration_file
+) -> None:
+    wf = loki_workflow()
+    wf[NeXusDetectorName] = 'loki_detector_2'
+    nominal = wf.compute(EmptyDetector[SampleRun]).coords['position']
+    wf[StrawCalibrationFilename] = straw_calibration_file
+    detector = wf.compute(EmptyDetector[SampleRun])
+    assert sc.identical(detector.coords['position'], nominal)
+    assert UNCALIBRATED_STRAW_MASK not in detector.masks
