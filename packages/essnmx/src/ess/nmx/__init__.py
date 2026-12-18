@@ -14,4 +14,4 @@ del importlib
 from .mcstas import NMXMcStasWorkflow
 from .workflows import NMXWorkflow
 
-__all__ = ["NMXMcStasWorkflow", "NMXWorkflow"]
+__all__ = ["NMXMcStasWorkflow", "NMXWorkflow", "__version__"]

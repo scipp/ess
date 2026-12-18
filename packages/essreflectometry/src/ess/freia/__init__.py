@@ -56,6 +56,7 @@ __all__ = [
     "FreiaWorkflow",
     "SampleSizeResolution",
     "WavelengthResolution",
+    "__version__",
     "conversions",
     "diagnostics",
     "instrument_view",

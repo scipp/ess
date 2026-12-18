@@ -98,6 +98,7 @@ __all__ = [
     "ChopperPhase",
     "SampleSizeResolution",
     "WavelengthResolution",
+    "__version__",
     "conversions",
     "default_parameters",
     "instrument_view",

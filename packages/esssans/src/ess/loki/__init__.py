@@ -36,6 +36,7 @@ __all__ = [
     'LokiAtLarmorWorkflow',
     'LokiBankViewer',
     'LokiWorkflow',
+    '__version__',
     'instrument_view',
     'larmor_default_parameters',
     'loki_default_parameters',

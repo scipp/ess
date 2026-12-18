@@ -18,6 +18,7 @@ __all__ = [
     "OdinBraggEdgeWorkflow",
     "OdinOrcaWorkflow",
     "OdinWorkflow",
+    "__version__",
     "beamline",
     "nexus_name",
 ]

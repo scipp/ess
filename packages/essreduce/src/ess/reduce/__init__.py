@@ -25,3 +25,4 @@ __getattr__, __dir__, __all__ = lazy.attach(
         "unwrap",
     ],
 )
+__all__ += ["__version__"]

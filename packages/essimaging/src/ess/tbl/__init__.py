@@ -24,6 +24,7 @@ __all__ = [
     "OrcaNormalizedImagesWorkflow",
     "TblOrcaWorkflow",
     "TblWorkflow",
+    "__version__",
     "beamline",
     "default_parameters",
     "nexus_name",

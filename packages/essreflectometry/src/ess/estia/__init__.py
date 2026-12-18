@@ -54,6 +54,7 @@ __all__ = [
     "EstiaWorkflow",
     "SampleSizeResolution",
     "WavelengthResolution",
+    "__version__",
     "conversions",
     "diagnostics",
     "instrument_view",

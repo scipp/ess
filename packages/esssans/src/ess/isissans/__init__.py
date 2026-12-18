@@ -29,6 +29,7 @@ __all__ = [
     'MonitorOffset',
     'MonitorSpectrumNumber',
     'SampleOffset',
+    '__version__',
     'default_parameters',
     'io',
     'plot_flat_detector_xy',
