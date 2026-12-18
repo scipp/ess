@@ -7,9 +7,10 @@ This workflow is used to convert raw detector data with event_time_zero and
 event_time_offset coordinates to data with a time-of-flight coordinate.
 """
 
-import warnings
 from collections.abc import Callable
 from dataclasses import asdict
+from functools import lru_cache
+from os import environ
 
 import numpy as np
 import scipp as sc
@@ -44,38 +45,66 @@ from .types import (
     WavelengthMonitor,
 )
 
+_INTERP_CHOICE_ENV_VAR = 'SCIPP_UNWRAP_BACKEND'
 
-def _get_interpolator_class(backend: FrameUnwrapBackend) -> type:
-    if backend == FrameUnwrapBackend.scipy:
-        from .interpolator_scipy import Interpolator
 
-        return Interpolator
-
+@lru_cache(maxsize=1)
+def _check_numba() -> tuple[bool, str]:
+    supported_layers = {'omp', 'tbb'}
     try:
         from numba import get_num_threads, threading_layer
 
-        # Initialize the threading layer now so we can inspect the selected backend
-        # and fall back before interpolation.
+        # Initialize the threading layer now so we can inspect the
+        # selected backend and fall back before interpolation.
         get_num_threads()
-        if threading_layer() in {'omp', 'tbb'}:
+        if (tl := threading_layer()) in supported_layers:
+            return (True, '')
+        else:
+            return (
+                False,
+                f'numba.threading_layer()={tl!r} not supported; {supported_layers=!r}',
+            )
+    except (ImportError, ValueError) as e:
+        return (
+            False,
+            f'error importing or initializing `numba`: {e!r}',
+        )
+
+
+def _resolve_unwrap_backend(backend: FrameUnwrapBackend) -> FrameUnwrapBackend:
+    if (
+        backend == FrameUnwrapBackend.default and _INTERP_CHOICE_ENV_VAR in environ
+    ):  # Resolve default by env value
+        backend = FrameUnwrapBackend(environ[_INTERP_CHOICE_ENV_VAR].lower())
+    # Resolve default by `numba` availability and config
+    if backend == FrameUnwrapBackend.default:
+        numba, _ = _check_numba()
+        return FrameUnwrapBackend.numba if numba else FrameUnwrapBackend.scipy
+    return backend
+
+
+def _get_interpolator_class(backend: FrameUnwrapBackend) -> type:
+    match _resolve_unwrap_backend(backend):
+        case FrameUnwrapBackend.scipy:
+            from .interpolator_scipy import Interpolator
+
+            return Interpolator
+        case FrameUnwrapBackend.numba:
+            can_use_numba, reason = _check_numba()
+            if not can_use_numba:
+                raise RuntimeError(
+                    "The 'numba' frame-unwrapping backend was requested, but "
+                    "Numba is unavailable or did not select a thread-safe "
+                    f"threading layer; details: {reason}",
+                )
+
             from .interpolator_numba import Interpolator
 
             return Interpolator
-    except (ImportError, ValueError):
-        pass
-
-    warnings.warn(
-        "The 'numba' frame-unwrapping backend was requested, but Numba is "
-        "unavailable or did not select a thread-safe threading layer. Falling "
-        "back to the 'scipy' backend. This fallback is deprecated and will be "
-        "an error in a future release. Select the SciPy backend explicitly with "
-        "backend='scipy'.",
-        FutureWarning,
-        stacklevel=3,
-    )
-    from .interpolator_scipy import Interpolator
-
-    return Interpolator
+        case FrameUnwrapBackend.default:
+            raise AssertionError('default `FrameUnwrapBackend` resolution failed')
+        case unexpected_backend:
+            raise ValueError(f'{unexpected_backend=!r}')
 
 
 class WavelengthInterpolator:
@@ -85,7 +114,7 @@ class WavelengthInterpolator:
         distance_unit: str,
         time_unit: str,
         wavelength_unit: str = 'angstrom',
-        backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
+        backend: FrameUnwrapBackend = FrameUnwrapBackend.default,
     ):
         """
         Interpolator object that converts event_time_offset and distances to
@@ -552,7 +581,7 @@ def detector_wavelength_data(
     ltotal: DetectorLtotal[RunType],
     pulse_stride_offset: PulseStrideOffset,
     keep_event_time_offset: KeepEventTimeOffset,
-    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.default,
 ) -> WavelengthDetector[RunType]:
     """
     Convert the time-of-arrival (event_time_offset) data to wavelength data using a
@@ -596,7 +625,7 @@ def monitor_wavelength_data(
     ltotal: MonitorLtotal[RunType, MonitorType],
     pulse_stride_offset: PulseStrideOffset,
     keep_event_time_offset: KeepEventTimeOffset,
-    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.default,
 ) -> WavelengthMonitor[RunType, MonitorType]:
     """
     Convert the time-of-arrival (event_time_offset) data to wavelength data using a

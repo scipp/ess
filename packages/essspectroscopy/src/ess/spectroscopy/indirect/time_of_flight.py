@@ -74,7 +74,7 @@ def detector_wavelength_data(
     lookup: ErrorLimitedLookupTable[RunType, snx.NXdetector],
     ltotal: DetectorLtotal[RunType],
     pulse_stride_offset: PulseStrideOffset,
-    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.default,
 ) -> WavelengthDetector[RunType]:
     """
     Convert the time-of-arrival data to wavelength data using a lookup table.
@@ -106,7 +106,7 @@ def monitor_wavelength_data(
     lookup: ErrorLimitedLookupTable[RunType, MonitorType],
     ltotal: MonitorLtotal[RunType, MonitorType],
     pulse_stride_offset: PulseStrideOffset,
-    backend: FrameUnwrapBackend = FrameUnwrapBackend.numba,
+    backend: FrameUnwrapBackend = FrameUnwrapBackend.default,
 ) -> WavelengthMonitor[RunType, MonitorType]:
     """
     Convert the time-of-arrival data to wavelength data using a lookup table.

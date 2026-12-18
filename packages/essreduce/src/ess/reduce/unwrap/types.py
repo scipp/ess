@@ -19,8 +19,12 @@ class WavelengthLutMode(StrEnum):
 
 
 class FrameUnwrapBackend(StrEnum):
-    """Backend used to interpolate the frame-unwrapping lookup table."""
+    """Backend used to interpolate the frame-unwrapping lookup table;
+    the ``.default`` value is resolved at runtime either via an
+    environmental switch, or by inspecting the availability of the
+    suitable :mod:`numba` threading backend."""
 
+    default = 'default'
     numba = 'numba'
     scipy = 'scipy'
 

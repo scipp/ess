@@ -61,7 +61,7 @@ def GenericUnwrapWorkflow(
         wf.insert(provider)
     for key, value in lut.default_parameters(wavelength_from=wavelength_from).items():
         wf[key] = value
-    wf[FrameUnwrapBackend] = FrameUnwrapBackend.numba
+    wf[FrameUnwrapBackend] = FrameUnwrapBackend.default
 
     return wf
 
