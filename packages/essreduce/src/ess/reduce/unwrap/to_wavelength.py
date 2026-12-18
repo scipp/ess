@@ -9,6 +9,7 @@ event_time_offset coordinates to data with a time-of-flight coordinate.
 
 from collections.abc import Callable
 from dataclasses import asdict
+from functools import lru_cache
 from os import environ
 
 import numpy as np
@@ -47,13 +48,8 @@ from .types import (
 _INTERP_CHOICE_ENV_VAR = 'SCIPP_UNWRAP_BACKEND'
 
 
+@lru_cache(maxsize=1)
 def _check_numba() -> tuple[bool, str]:
-    global _NUMBA_BACKEND_IS_SAFE
-    try:
-        return _NUMBA_BACKEND_IS_SAFE
-    except NameError:  # First call
-        pass
-
     supported_layers = {'omp', 'tbb'}
     try:
         from numba import get_num_threads, threading_layer
@@ -62,18 +58,17 @@ def _check_numba() -> tuple[bool, str]:
         # selected backend and fall back before interpolation.
         get_num_threads()
         if (tl := threading_layer()) in supported_layers:
-            _NUMBA_BACKEND_IS_SAFE = (True, '')
+            return (True, '')
         else:
-            _NUMBA_BACKEND_IS_SAFE = (
+            return (
                 False,
                 f'numba.threading_layer()={tl!r} not supported; {supported_layers=!r}',
             )
     except (ImportError, ValueError) as e:
-        _NUMBA_BACKEND_IS_SAFE = (
+        return (
             False,
             f'error importing or initializing `numba`: {e!r}',
         )
-    return _NUMBA_BACKEND_IS_SAFE
 
 
 def _resolve_unwrap_backend(backend: FrameUnwrapBackend) -> FrameUnwrapBackend:

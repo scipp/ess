@@ -46,6 +46,18 @@ def _make_interpolators():
     return numba_interp, scipy_interp
 
 
+@pytest.fixture(autouse=True)
+def _clean_check_numba_cached_value() -> None:
+    # Tests that monkey-patch `_check_numba()` with a self-contained
+    # mock are alright, but those that instead monkey-patch `numpa` will
+    # result in `_check_numba()` caching the wrong result, so we clean
+    # that up here.
+    try:
+        yield
+    finally:
+        to_wavelength._check_numba.cache_clear()  # type: ignore[attr-defined]
+
+
 @pytest.fixture
 def _mock_check_numba_with_call_records() -> Callable[
     [bool], Callable[[], tuple[bool, str]]
