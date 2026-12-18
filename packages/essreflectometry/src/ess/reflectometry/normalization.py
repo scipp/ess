@@ -35,7 +35,7 @@ def reduce_to_q(da: sc.DataArray, qbins: int | sc.Variable) -> sc.DataArray:
     :
         Histogrammed data over Q.
     """
-    if da.bins:
+    if da.is_binned:
         return da.bin(Q=qbins, dim=da.dims)
     return da.hist(Q=qbins)
 
@@ -102,7 +102,7 @@ def reduce_sample_over_q(
     """
     s = reduce_to_q(sample, qbins)
     h = sc.values(reduce_to_q(reference, s.coords['Q']))
-    if h.bins:
+    if h.is_binned:
         h = h.hist()
     R = s / h.data
     if 'Q_resolution' in reference.coords or 'Q_resolution' in reference.bins.coords:

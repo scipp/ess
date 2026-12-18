@@ -173,7 +173,7 @@ def test_lorentz_correction_dense_1d_coords(
     assert corrected.unit == 'angstrom**4 * counts'
     assert corrected.dtype == original.dtype
     assert not corrected.variances
-    assert not corrected.bins
+    assert not corrected.is_binned
 
     d = original.coords['dspacing'].broadcast(sizes=corrected.sizes).values
     two_theta = original.coords['two_theta'].broadcast(sizes=corrected.sizes).values
@@ -213,7 +213,7 @@ def test_apply_lorentz_correction_dense_2d_coord():
     assert corrected.unit == 'angstrom**4'
     assert corrected.dtype == original.dtype
     assert not corrected.variances
-    assert not corrected.bins
+    assert not corrected.is_binned
 
     d = original.coords['dspacing'].values
     two_theta = original.coords['two_theta'].broadcast(sizes=corrected.sizes).values

@@ -98,7 +98,7 @@ def theta_no_gravity(
         + detector_rotation.to(unit='rad')
         - sample_rotation.to(unit='rad')
     )
-    if wavelength.bins:
+    if wavelength.is_binned:
         return sc.bins_like(wavelength, theta)
     return theta
 

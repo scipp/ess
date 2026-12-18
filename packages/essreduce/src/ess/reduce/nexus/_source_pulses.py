@@ -267,11 +267,11 @@ def merge_ticks_to_source_pulses(
 
 
 def _validate_layout(events: sc.DataArray) -> None:
-    if events.bins is None or events.dims != ('event_time_zero',):
+    if not events.is_binned or events.dims != ('event_time_zero',):
         raise ValueError(
             "Expected event data binned along the single dimension "
             f"'event_time_zero' (NXevent_data layout), got dims {events.dims} "
-            f"({'binned' if events.bins is not None else 'dense'})."
+            f"({'binned' if events.is_binned else 'dense'})."
         )
     etz = events.coords.get('event_time_zero')
     if etz is None:

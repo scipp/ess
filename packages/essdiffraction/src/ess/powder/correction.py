@@ -129,7 +129,7 @@ def _mask_out_of_monitor_range_data(
     detector: sc.DataArray, monitor: sc.DataArray
 ) -> tuple[sc.DataArray, bool]:
     if (coord := detector.coords.get("wavelength")) is not None:
-        if detector.bins is None and "wavelength" not in coord.dims:
+        if not detector.is_binned and "wavelength" not in coord.dims:
             # The detector was histogrammed early, and the wavelength was reconstructed
             # from d-spacing and 2theta, see focus_data_dspacing_and_two_theta.
             # This introduces unphysical wavelength bins that we need to mask.
@@ -381,8 +381,8 @@ def apply_lorentz_correction(da: sc.DataArray) -> sc.DataArray:
     two_theta = event_or_outer_coord(da, "two_theta")
     sin_theta = sc.sin(0.5 * two_theta)
     d4 = dspacing**4
-    out = da * sin_theta.to(dtype=da.bins.dtype if da.bins else da.dtype, copy=False)
-    out *= d4.to(dtype=da.bins.dtype if da.bins else da.dtype, copy=False)
+    out = da * sin_theta.to(dtype=da.dtype, copy=False)
+    out *= d4.to(dtype=da.dtype, copy=False)
     return out
 
 
