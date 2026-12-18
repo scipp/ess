@@ -1,6 +1,6 @@
-ess.sans.types.DetectorMasks
+ess.sans.types.ComputedMasks
 ============================
 
 .. currentmodule:: ess.sans.types
 
-.. autodata:: DetectorMasks
+.. autodata:: ComputedMasks

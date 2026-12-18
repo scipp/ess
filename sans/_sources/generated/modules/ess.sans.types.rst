@@ -29,7 +29,7 @@
       CorrectForGravity
       DimsToKeep
       OutFilename
-      DetectorMasks
+      ComputedMasks
       DirectBeam
       CleanDirectBeam
       BackgroundSubtractedIofQ

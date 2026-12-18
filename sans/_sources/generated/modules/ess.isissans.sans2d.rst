@@ -26,8 +26,8 @@
       Sans2dTutorialWorkflow
       Sans2dWorkflow
       detector_edge_mask
+      get_computed_detector_masks
       sample_holder_mask
-      to_detector_masks
    
    
 

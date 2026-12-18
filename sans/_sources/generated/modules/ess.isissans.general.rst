@@ -28,7 +28,6 @@
       helium3_tube_detector_pixel_shape
       lab_frame_transform
       monitor_to_wavelength
-      to_detector_mask_without_bank
       to_detector_position_offset
       to_monitor_position_offset
    

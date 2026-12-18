@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="_static/documentation_options.js?v=1b289170"></script>
+    <script src="_static/documentation_options.js?v=c537c905"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -613,6 +613,8 @@
 </li>
       <li><a href="generated/modules/ess.sans.conversions.compute_Qxy.html#ess.sans.conversions.compute_Qxy">compute_Qxy() (in module ess.sans.conversions)</a>
 </li>
+      <li><a href="generated/modules/ess.sans.types.ComputedMasks.html#ess.sans.types.ComputedMasks">ComputedMasks (in module ess.sans.types)</a>
+</li>
       <li><a href="generated/modules/ess.sans.logging.configure.html#ess.sans.logging.configure">configure() (in module ess.sans.logging)</a>
 </li>
       <li><a href="generated/modules/ess.sans.logging.configure_workflow.html#ess.sans.logging.configure_workflow">configure_workflow() (in module ess.sans.logging)</a>
@@ -651,11 +653,9 @@
 </li>
       <li><a href="generated/modules/ess.loki.workflow.detector_pixel_shape.html#ess.loki.workflow.detector_pixel_shape">detector_pixel_shape() (in module ess.loki.workflow)</a>
 </li>
-      <li><a href="generated/modules/ess.isissans.sans2d.DetectorEdgeMask.html#ess.isissans.sans2d.DetectorEdgeMask">DetectorEdgeMask (in module ess.isissans.sans2d)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/modules/ess.sans.types.DetectorMasks.html#ess.sans.types.DetectorMasks">DetectorMasks (in module ess.sans.types)</a>
+      <li><a href="generated/modules/ess.isissans.sans2d.DetectorEdgeMask.html#ess.isissans.sans2d.DetectorEdgeMask">DetectorEdgeMask (in module ess.isissans.sans2d)</a>
 </li>
       <li><a href="generated/modules/ess.sans.types.DetectorPixelShape.html#ess.sans.types.DetectorPixelShape">DetectorPixelShape (class in ess.sans.types)</a>
 </li>
@@ -860,6 +860,8 @@
       <li><a href="generated/modules/ess.isissans.general.get_calibrated_isis_detector.html#ess.isissans.general.get_calibrated_isis_detector">get_calibrated_isis_detector() (in module ess.isissans.general)</a>
 </li>
       <li><a href="generated/modules/ess.isissans.general.get_calibrated_isis_monitor.html#ess.isissans.general.get_calibrated_isis_monitor">get_calibrated_isis_monitor() (in module ess.isissans.general)</a>
+</li>
+      <li><a href="generated/modules/ess.isissans.sans2d.get_computed_detector_masks.html#ess.isissans.sans2d.get_computed_detector_masks">get_computed_detector_masks() (in module ess.isissans.sans2d)</a>
 </li>
       <li><a href="generated/modules/ess.isissans.general.get_detector_data.html#ess.isissans.general.get_detector_data">get_detector_data() (in module ess.isissans.general)</a>
 </li>
@@ -1202,20 +1204,16 @@
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/modules/ess.isissans.general.to_detector_mask_without_bank.html#ess.isissans.general.to_detector_mask_without_bank">to_detector_mask_without_bank() (in module ess.isissans.general)</a>
-</li>
-      <li><a href="generated/modules/ess.isissans.sans2d.to_detector_masks.html#ess.isissans.sans2d.to_detector_masks">to_detector_masks() (in module ess.isissans.sans2d)</a>
-</li>
       <li><a href="generated/modules/ess.isissans.general.to_detector_position_offset.html#ess.isissans.general.to_detector_position_offset">to_detector_position_offset() (in module ess.isissans.general)</a>
 </li>
       <li><a href="generated/modules/ess.isissans.general.to_monitor_position_offset.html#ess.isissans.general.to_monitor_position_offset">to_monitor_position_offset() (in module ess.isissans.general)</a>
 </li>
       <li><a href="generated/modules/ess.sans.types.TransformationPath.html#ess.sans.types.TransformationPath">TransformationPath (in module ess.sans.types)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/modules/ess.sans.normalization.transmission_fraction.html#ess.sans.normalization.transmission_fraction">transmission_fraction() (in module ess.sans.normalization)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/modules/ess.isissans.io.transmission_from_background_run.html#ess.isissans.io.transmission_from_background_run">transmission_from_background_run() (in module ess.isissans.io)</a>
 </li>
       <li><a href="generated/modules/ess.isissans.io.transmission_from_sample_run.html#ess.isissans.io.transmission_from_sample_run">transmission_from_sample_run() (in module ess.isissans.io)</a>
@@ -1334,7 +1332,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSsans version: 26.11.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
+Current ESSsans version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

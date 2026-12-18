@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=1b289170"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -59,7 +59,7 @@
     <link rel="prev" title="ess.isissans.general.experiment_metadata" href="ess.isissans.general.experiment_metadata.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -568,7 +568,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.CorrectForGravity.html">ess.sans.types.CorrectForGravity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.DimsToKeep.html">ess.sans.types.DimsToKeep</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.OutFilename.html">ess.sans.types.OutFilename</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ess.sans.types.DetectorMasks.html">ess.sans.types.DetectorMasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ess.sans.types.ComputedMasks.html">ess.sans.types.ComputedMasks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.DirectBeam.html">ess.sans.types.DirectBeam</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.CleanDirectBeam.html">ess.sans.types.CleanDirectBeam</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.BackgroundSubtractedIofQ.html">ess.sans.types.BackgroundSubtractedIofQ</a></li>
@@ -667,7 +667,6 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.helium3_tube_detector_pixel_shape.html">ess.isissans.general.helium3_tube_detector_pixel_shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.lab_frame_transform.html">ess.isissans.general.lab_frame_transform</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.monitor_to_wavelength.html">ess.isissans.general.monitor_to_wavelength</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_detector_mask_without_bank.html">ess.isissans.general.to_detector_mask_without_bank</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_detector_position_offset.html">ess.isissans.general.to_detector_position_offset</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_monitor_position_offset.html">ess.isissans.general.to_monitor_position_offset</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.MonitorOffset.html">ess.isissans.general.MonitorOffset</a></li>
@@ -698,8 +697,8 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.Sans2dTutorialWorkflow.html">ess.isissans.sans2d.Sans2dTutorialWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.Sans2dWorkflow.html">ess.isissans.sans2d.Sans2dWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.detector_edge_mask.html">ess.isissans.sans2d.detector_edge_mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.get_computed_detector_masks.html">ess.isissans.sans2d.get_computed_detector_masks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.sample_holder_mask.html">ess.isissans.sans2d.sample_holder_mask</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.to_detector_masks.html">ess.isissans.sans2d.to_detector_masks</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.isissans.visualization.html">ess.isissans.visualization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -796,12 +795,13 @@
 <h1>ess.isissans.general.get_calibrated_isis_detector<a class="headerlink" href="#ess-isissans-general-get-calibrated-isis-detector" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="ess.isissans.general.get_calibrated_isis_detector">
-<span class="sig-prename descclassname"><span class="pre">ess.isissans.general.</span></span><span class="sig-name descname"><span class="pre">get_calibrated_isis_detector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">detector</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/isissans/general.html#get_calibrated_isis_detector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.isissans.general.get_calibrated_isis_detector" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">ess.isissans.general.</span></span><span class="sig-name descname"><span class="pre">get_calibrated_isis_detector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">detector</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">masks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/isissans/general.html#get_calibrated_isis_detector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.isissans.general.get_calibrated_isis_detector" title="Link to this definition">#</a></dt>
 <dd><p>Replacement for <code class="xref py py-func docutils literal notranslate"><span class="pre">ess.reduce.nexus.workflow.get_calibrated_detector()</span></code>.</p>
 <p>Differences:</p>
 <ul class="simple">
 <li><p>The detector position is already pre-computed.</p></li>
 <li><p>The detector is not reshaped.</p></li>
+<li><p>The detector pixel masks are not given per-bank.</p></li>
 </ul>
 <p>The reason for the partial duplication is to avoid having to put ISIS/Mantid
 specific code in the generic workflow.</p>
@@ -894,7 +894,7 @@ specific code in the generic workflow.</p>
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSsans version: 26.11.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
+Current ESSsans version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

@@ -1,4 +1,4 @@
-Results of doctest builder run on 2026-11-25 10:42:49
+Results of doctest builder run on 2026-12-18 10:24:07
 =====================================================
 
 Document: generated/modules/ess.isissans.general.MonitorOffset

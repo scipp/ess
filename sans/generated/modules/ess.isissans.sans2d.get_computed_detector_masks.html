@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>ess.sans.types.DetectorMasks &#8212; ESSsans</title>
+    <title>ess.isissans.sans2d.get_computed_detector_masks &#8212; ESSsans</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=1b289170"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -49,17 +49,17 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
-    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.sans.types.DetectorMasks';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.isissans.sans2d.get_computed_detector_masks';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <script defer="defer" src="../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="ess.sans.types.DirectBeam" href="ess.sans.types.DirectBeam.html" />
-    <link rel="prev" title="ess.sans.types.OutFilename" href="ess.sans.types.OutFilename.html" />
+    <link rel="next" title="ess.isissans.sans2d.sample_holder_mask" href="ess.isissans.sans2d.sample_holder_mask.html" />
+    <link rel="prev" title="ess.isissans.sans2d.detector_edge_mask" href="ess.isissans.sans2d.detector_edge_mask.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.11.0" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -482,7 +482,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../functions/ess.sans.with_banks.html">ess.sans.with_banks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../functions/ess.sans.with_sample_runs.html">ess.sans.with_sample_runs</a></li>
 </ul>
-<ul class="current nav bd-sidenav">
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.sans.beam_center_finder.html">ess.sans.beam_center_finder</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.beam_center_finder.beam_center_from_center_of_mass.html">ess.sans.beam_center_finder.beam_center_from_center_of_mass</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.beam_center_finder.beam_center_from_center_of_mass_alternative.html">ess.sans.beam_center_finder.beam_center_from_center_of_mass_alternative</a></li>
@@ -548,7 +548,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.logging.Formatter.html">ess.sans.logging.Formatter</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="ess.sans.types.html">ess.sans.types</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l1 has-children"><a class="reference internal" href="ess.sans.types.html">ess.sans.types</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.Numerator.html">ess.sans.types.Numerator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.Denominator.html">ess.sans.types.Denominator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.IofQPart.html">ess.sans.types.IofQPart</a></li>
@@ -568,7 +568,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.CorrectForGravity.html">ess.sans.types.CorrectForGravity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.DimsToKeep.html">ess.sans.types.DimsToKeep</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.OutFilename.html">ess.sans.types.OutFilename</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">ess.sans.types.DetectorMasks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ess.sans.types.ComputedMasks.html">ess.sans.types.ComputedMasks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.DirectBeam.html">ess.sans.types.DirectBeam</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.CleanDirectBeam.html">ess.sans.types.CleanDirectBeam</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.sans.types.BackgroundSubtractedIofQ.html">ess.sans.types.BackgroundSubtractedIofQ</a></li>
@@ -638,7 +638,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../functions/ess.loki.LokiAtLarmorWorkflow.html">ess.loki.LokiAtLarmorWorkflow</a></li>
 </ul>
-<ul class="nav bd-sidenav">
+<ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.isissans.data.html">ess.isissans.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.data.sans2d_solid_angle_reference.html">ess.isissans.data.sans2d_solid_angle_reference</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.data.sans2d_tutorial_background_run.html">ess.isissans.data.sans2d_tutorial_background_run</a></li>
@@ -667,7 +667,6 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.helium3_tube_detector_pixel_shape.html">ess.isissans.general.helium3_tube_detector_pixel_shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.lab_frame_transform.html">ess.isissans.general.lab_frame_transform</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.monitor_to_wavelength.html">ess.isissans.general.monitor_to_wavelength</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_detector_mask_without_bank.html">ess.isissans.general.to_detector_mask_without_bank</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_detector_position_offset.html">ess.isissans.general.to_detector_position_offset</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.to_monitor_position_offset.html">ess.isissans.general.to_monitor_position_offset</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.general.MonitorOffset.html">ess.isissans.general.MonitorOffset</a></li>
@@ -691,15 +690,15 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.mantidio.DataWorkspace.html">ess.isissans.mantidio.DataWorkspace</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="ess.isissans.sans2d.html">ess.isissans.sans2d</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="ess.isissans.sans2d.html">ess.isissans.sans2d</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.DetectorEdgeMask.html">ess.isissans.sans2d.DetectorEdgeMask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.LowCountThreshold.html">ess.isissans.sans2d.LowCountThreshold</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.SampleHolderMask.html">ess.isissans.sans2d.SampleHolderMask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.Sans2dTutorialWorkflow.html">ess.isissans.sans2d.Sans2dTutorialWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.Sans2dWorkflow.html">ess.isissans.sans2d.Sans2dWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.detector_edge_mask.html">ess.isissans.sans2d.detector_edge_mask</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">ess.isissans.sans2d.get_computed_detector_masks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.sample_holder_mask.html">ess.isissans.sans2d.sample_holder_mask</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ess.isissans.sans2d.to_detector_masks.html">ess.isissans.sans2d.to_detector_masks</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.isissans.visualization.html">ess.isissans.visualization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -726,7 +725,7 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.sans.types.DetectorMasks"><code class="docutils literal notranslate"><span class="pre">DetectorMasks</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.isissans.sans2d.get_computed_detector_masks"><code class="docutils literal notranslate"><span class="pre">get_computed_detector_masks()</span></code></a></li>
 </ul>
   </nav></div>
     </div>
@@ -736,7 +735,7 @@
       <div class="sidebar-primary-item">
 
   <div class="tocsection sourcelink">
-    <a href="../../_sources/generated/modules/ess.sans.types.DetectorMasks.rst">
+    <a href="../../_sources/generated/modules/ess.isissans.sans2d.get_computed_detector_masks.rst">
       <i class="fa-solid fa-file-lines"></i> Show Source
     </a>
   </div>
@@ -771,9 +770,9 @@
     <li class="breadcrumb-item"><a href="../../api-reference/index.html" class="nav-link">API Reference</a></li>
     
     
-    <li class="breadcrumb-item"><a href="ess.sans.types.html" class="nav-link">ess.sans.types</a></li>
+    <li class="breadcrumb-item"><a href="ess.isissans.sans2d.html" class="nav-link">ess.isissans.sans2d</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">ess.sans.types.DetectorMasks</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">ess.isissans.sans2d.get_computed_detector_masks</span></li>
   </ul>
 </nav>
 </div>
@@ -792,12 +791,29 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="ess-sans-types-detectormasks">
-<h1>ess.sans.types.DetectorMasks<a class="headerlink" href="#ess-sans-types-detectormasks" title="Link to this heading">#</a></h1>
-<dl class="py data">
-<dt class="sig sig-object py" id="ess.sans.types.DetectorMasks">
-<span class="sig-prename descclassname"><span class="pre">ess.sans.types.</span></span><span class="sig-name descname"><span class="pre">DetectorMasks</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">ess.sans.types.DetectorMasks</span></em><a class="headerlink" href="#ess.sans.types.DetectorMasks" title="Link to this definition">#</a></dt>
-<dd><p>Masks for detector pixels</p>
+  <section id="ess-isissans-sans2d-get-computed-detector-masks">
+<h1>ess.isissans.sans2d.get_computed_detector_masks<a class="headerlink" href="#ess-isissans-sans2d-get-computed-detector-masks" title="Link to this heading">#</a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="ess.isissans.sans2d.get_computed_detector_masks">
+<span class="sig-prename descclassname"><span class="pre">ess.isissans.sans2d.</span></span><span class="sig-name descname"><span class="pre">get_computed_detector_masks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">detector</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">holder_mask</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/isissans/sans2d.html#get_computed_detector_masks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.isissans.sans2d.get_computed_detector_masks" title="Link to this definition">#</a></dt>
+<dd><p>Get the masks computed from the detector. Instrument pixel masks
+are already applied by the standard workflow.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>detector</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">EmptyDetector</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">ess.reduce.nexus.types.SampleRun</span></code> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>)]</span>) – Detector of the sample run.</p></li>
+<li><p><strong>edge_mask</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.isissans.sans2d.DetectorEdgeMask.html#ess.isissans.sans2d.DetectorEdgeMask" title="ess.isissans.sans2d.DetectorEdgeMask"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.isissans.sans2d.DetectorEdgeMask</span></code></a> (<code class="xref py py-class docutils literal notranslate"><span class="pre">types.scipp._scipp.core.Variable</span> <span class="pre">|</span> <span class="pre">None</span></code>)</span>) – Mask for detector edges.</p></li>
+<li><p><strong>holder_mask</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.isissans.sans2d.SampleHolderMask.html#ess.isissans.sans2d.SampleHolderMask" title="ess.isissans.sans2d.SampleHolderMask"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.isissans.sans2d.SampleHolderMask</span></code></a> (<code class="xref py py-class docutils literal notranslate"><span class="pre">types.scipp._scipp.core.Variable</span> <span class="pre">|</span> <span class="pre">None</span></code>)</span>) – Mask for sample holder.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an existing mask (e.g. pixel mask) has the name of a computed
+    mask, which would replace it.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.sans.types.ComputedMasks.html#ess.sans.types.ComputedMasks" title="ess.sans.types.ComputedMasks"><code class="xref py py-class docutils literal notranslate"><span class="pre">types.ComputedMasks</span></code></a> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>)</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -814,20 +830,20 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="ess.sans.types.OutFilename.html"
+       href="ess.isissans.sans2d.detector_edge_mask.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ess.sans.types.OutFilename</p>
+        <p class="prev-next-title">ess.isissans.sans2d.detector_edge_mask</p>
       </div>
     </a>
     <a class="right-next"
-       href="ess.sans.types.DirectBeam.html"
+       href="ess.isissans.sans2d.sample_holder_mask.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ess.sans.types.DirectBeam</p>
+        <p class="prev-next-title">ess.isissans.sans2d.sample_holder_mask</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -882,7 +898,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSsans version: 26.11.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
+Current ESSsans version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=esssans">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">
