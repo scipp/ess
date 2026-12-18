@@ -121,10 +121,17 @@ def load_detector_with_straw_calibration(
 ) -> NeXusComponent[snx.NXdetector, RunType]:
     """Load a detector bank and replace its pixel offsets by the calibrated offsets.
 
+    This replaces, for detectors, the generic provider
+    :func:`ess.reduce.nexus.workflow.load_nexus_component` and calls it to load the
+    bank.
     The calibration is applied here and not when the pixel positions are computed,
     so that everything computed from the loaded bank uses the calibrated offsets.
+
     The calibration moves every pixel along the line through the first and the last
-    pixel of its straw, so it does not depend on the frame of the pixel offsets.
+    pixel of its straw.
+    It therefore does not depend on where the NeXus file places the origin of the
+    pixel offsets or how it orients their axes, which differs between files
+    (see :func:`ess.loki.straw_calibration.nominal_positions`).
     """
     detector = load_nexus_component(location, snx.NXdetector)
     bank = detector['nexus_component_name']

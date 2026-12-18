@@ -13,6 +13,11 @@ The data reduction reads the file with :func:`load_straw_calibration` and correc
 the pixel positions with :func:`apply_straw_calibration`.
 The file stores the polynomials for the nominal positions defined by
 :func:`nominal_positions`.
+
+Straws without a polynomial in the file are flagged with the mask ``uncalibrated``.
+A mask is used and not, e.g., zero coefficients, because every set of coefficients
+is a valid polynomial: zero coefficients would move all pixels of the straw to its
+midpoint.
 """
 
 from collections.abc import Mapping
@@ -29,9 +34,11 @@ def calibrate_positions(coefficients: sc.DataArray, x: sc.Variable) -> sc.DataAr
     Parameters
     ----------
     coefficients:
-        Polynomial coefficients with dim ``power``, coord ``reference_length``, and
-        mask ``uncalibrated``, e.g., from :func:`load_straw_calibration`.
+        Polynomial coefficients with dim ``power`` and coord ``reference_length``,
+        e.g., from :func:`load_straw_calibration`.
         The variable of the polynomial is ``x / reference_length``.
+        The mask ``uncalibrated`` is True for straws without calibration.
+        Their coefficients are ignored.
     x:
         Nominal positions along the straws, e.g., pixel positions with dims
         ``(pixel,)`` or measured peak positions with dims ``(..., slit)``.
@@ -131,6 +138,17 @@ def save_straw_calibration(
 
     The file has one row per calibrated straw with the columns ``bank``, ``layer``,
     ``tube``, ``straw``, and the polynomial coefficients ``c0``, ``c1``, ...
+    Straws that are masked as ``uncalibrated`` have no row.
+    The file starts with comment lines that describe the format, e.g.:
+
+    .. code-block:: text
+
+        # LoKI straw position calibration.
+        # ...
+        bank,layer,tube,straw,c0,c1,c2,c3
+        loki_detector_0,0,0,0,0.005,0.94,-0.014,0.2
+        loki_detector_0,0,0,1,0.004,0.95,-0.012,0.1
+
     The polynomial maps the nominal position to the true position, both in metres:
 
     .. code-block:: text
@@ -182,6 +200,15 @@ def load_straw_calibration(
 ) -> dict[str, sc.DataArray]:
     """Load a straw calibration written by :func:`save_straw_calibration`.
 
+    The file has one row per calibrated straw, e.g.:
+
+    .. code-block:: text
+
+        bank,layer,tube,straw,c0,c1,c2,c3
+        loki_detector_0,0,0,0,0.005,0.94,-0.014,0.2
+
+    Lines starting with ``#`` are ignored.
+
     Parameters
     ----------
     filename:
@@ -196,8 +223,9 @@ def load_straw_calibration(
         Polynomial coefficients per bank, for the banks in the file.
         Each has dims ``(layer, tube, straw, power)`` and can be passed to
         :func:`calibrate_positions` and :func:`apply_straw_calibration`.
-        Straws without calibration are masked with mask ``uncalibrated`` and have
-        NaN coefficients.
+        Straws without a row in the file are flagged with the mask
+        ``uncalibrated`` and have NaN coefficients.
+        :func:`apply_straw_calibration` leaves their pixels at the nominal positions.
     """
     # Read as text and convert below: the float parser of pandas < 3.1 does not
     # reproduce the written values.
