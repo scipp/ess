@@ -431,8 +431,12 @@ def _normalize(
         denominator = broadcast_uncertainties(
             denominator, prototype=numerator, mode=uncertainties
         )
-    elif numerator.is_binned:
-        numerator = numerator.hist()
+    # Divided in place, to keep the dtype of the numerator, but not the input itself.
+    numerator = (
+        numerator.hist()
+        if numerator.is_binned and not return_events
+        else numerator.copy()
+    )
     numerator /= denominator.drop_coords(
         [name for name in denominator.coords if name not in denominator.dims]
     )

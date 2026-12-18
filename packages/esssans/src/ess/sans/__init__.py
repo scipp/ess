@@ -12,6 +12,7 @@ from . import (
     masking,
     normalization,
 )
+from .banks import iofq_over_banks
 from .beam_center_finder import beam_center_from_center_of_mass
 from .direct_beam import direct_beam
 from .types import BackgroundSubtractedIofQ, IntensityQ, ReturnEvents, SampleRun
@@ -43,6 +44,7 @@ __all__ = [
     'direct_beam',
     'i_of_q',
     'io',
+    'iofq_over_banks',
     'masking',
     'normalization',
     'providers',
