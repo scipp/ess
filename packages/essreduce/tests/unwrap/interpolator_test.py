@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2025 Scipp contributors (https://github.com/scipp)
 
+import re
+from collections.abc import Callable
+from typing import Any
 from unittest.mock import patch
 
 import numba
@@ -41,6 +44,21 @@ def _make_interpolators():
         time_edges=time_edges, distance_edges=distance_edges, values=values
     )
     return numba_interp, scipy_interp
+
+
+@pytest.fixture
+def _mock_check_numba_with_call_records() -> Callable[
+    [bool], Callable[[], tuple[bool, str]]
+]:
+    def _mock_check_numba(success: bool) -> Callable[[], tuple[bool, str]]:
+        def _inner() -> tuple[bool, str]:
+            _inner.calls += 1  # type: ignore[attr-defined]
+            return success, ('success' if success else 'failure')
+
+        _inner.calls = 0  # type: ignore[attr-defined]
+        return _inner
+
+    return _mock_check_numba
 
 
 def test_numba_and_scipy_interpolators_yield_same_results():
@@ -107,53 +125,143 @@ def test_numba_and_scipy_interpolators_yield_same_results_with_values_on_edges()
     assert np.allclose(numba_result, scipy_result, equal_nan=True)
 
 
-def test_scipy_backend_selects_scipy(monkeypatch):
-    def fail_if_called():
-        raise AssertionError('Numba should not be checked for the SciPy backend.')
+@pytest.mark.parametrize(
+    'env',
+    [
+        pytest.param('scipy', id='env-scipy'),
+        pytest.param('numba', id='env-numba'),
+        pytest.param(None, id='env-none'),
+    ],
+)
+@pytest.mark.parametrize(
+    ('choice', 'ExpectedInterpolator', 'calls'),
+    [
+        pytest.param(FrameUnwrapBackend.scipy, InterpolatorScipy, 0, id='pass-scipy'),
+        pytest.param(FrameUnwrapBackend.numba, InterpolatorNumba, 1, id='pass-numpy'),
+    ],
+)
+def test_explicit_backend_choice_respected(
+    monkeypatch: pytest.MonkeyPatch,
+    _mock_check_numba_with_call_records: Callable[  # noqa: PT019
+        [bool], Callable[[], tuple[bool, str]]
+    ],
+    choice: FrameUnwrapBackend,
+    ExpectedInterpolator: type[Any],
+    calls: int,
+    env: str | None,
+) -> None:
+    # Check with and without envvar coercion (doesn't work on `.scipy`
+    # and `.numba`)
+    if env is not None:
+        monkeypatch.setenv('SCIPP_UNWRAP_BACKEND', env)
+    else:
+        monkeypatch.delenv('SCIPP_UNWRAP_BACKEND', raising=False)
 
-    monkeypatch.setattr(numba, 'get_num_threads', fail_if_called)
+    # Track calls on `_check_numba()` (should not be called when we
+    # explicitly request `.scipy`)
+    check_numba = _mock_check_numba_with_call_records(True)
+    monkeypatch.setattr(to_wavelength, '_check_numba', check_numba)
 
-    impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.scipy)
-
-    assert impl is InterpolatorScipy
-
-
-def test_numba_backend_selects_numba():
-    impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
-
-    assert impl is InterpolatorNumba
+    impl = to_wavelength._get_interpolator_class(choice)
+    assert impl is ExpectedInterpolator
+    assert check_numba.calls == calls  # type: ignore[attr-defined]
 
 
-def test_numba_backend_falls_back_to_scipy_without_threadsafe_backend(monkeypatch):
+@pytest.mark.parametrize(
+    ('env', 'Outcome', 'calls'),
+    [
+        ('numba', InterpolatorNumba, 1),
+        ('scipy', InterpolatorScipy, 0),
+        # Case-insensitive
+        ('NUMBA', InterpolatorNumba, 1),
+        ('SCIPY', InterpolatorScipy, 0),
+        # Error cases
+        ('foo', ValueError, 0),
+    ],
+)
+def test_default_backend_allows_environment_override(
+    monkeypatch: pytest.MonkeyPatch,
+    _mock_check_numba_with_call_records: Callable[  # noqa: PT019
+        [bool], Callable[[], tuple[bool, str]]
+    ],
+    env: str,
+    Outcome: type[Exception] | type[Any],
+    calls: int,
+) -> None:
+    check_numba = _mock_check_numba_with_call_records(True)
+    monkeypatch.setattr(to_wavelength, '_check_numba', check_numba)
+    if env is not None:
+        monkeypatch.setenv('SCIPP_UNWRAP_BACKEND', env)
+    else:
+        monkeypatch.delenv('SCIPP_UNWRAP_BACKEND', raising=False)
+
+    if issubclass(Outcome, Exception):
+        with pytest.raises(Outcome):
+            to_wavelength._get_interpolator_class(FrameUnwrapBackend.default)
+        return
+    else:
+        impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.default)
+        assert impl is Outcome
+        assert check_numba.calls == calls  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    ('possible', 'ExpectedInterpolator', 'calls'),
+    [
+        pytest.param(
+            True,
+            InterpolatorNumba,
+            # One call to resolve the default, the other to verify the
+            # choice of `.numba` is valid
+            2,
+            id='numba-where-possible',
+        ),
+        pytest.param(False, InterpolatorScipy, 1, id='scipy-where-not'),
+    ],
+)
+def test_default_backend_heuristic(
+    monkeypatch: pytest.MonkeyPatch,
+    _mock_check_numba_with_call_records: Callable[  # noqa: PT019
+        [bool], Callable[[], tuple[bool, str]]
+    ],
+    possible: bool,
+    ExpectedInterpolator: type[Any],
+    calls: int,
+) -> None:
+    check_numba = _mock_check_numba_with_call_records(possible)
+    monkeypatch.setattr(to_wavelength, '_check_numba', check_numba)
+    # Make sure the we're not coerced by the environment
+    monkeypatch.delenv('SCIPP_UNWRAP_BACKEND', raising=False)
+
+    impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.default)
+
+    assert impl is ExpectedInterpolator
+    assert check_numba.calls == calls  # type: ignore[attr-defined]
+
+
+def test_numba_backend_fails_without_threadsafe_backend(monkeypatch):
+    error = ValueError('No threading layer could be loaded.')
+
     def unavailable_backend():
-        raise ValueError('No threading layer could be loaded.')
+        raise error
 
     monkeypatch.setattr(numba, 'get_num_threads', unavailable_backend)
 
-    with pytest.warns(
-        FutureWarning,
-        match="fallback is deprecated and will be an error in a future release",
-    ):
-        impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
-
-    assert impl is InterpolatorScipy
+    with pytest.raises(RuntimeError, match=re.escape(repr(error))):
+        to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
 
 
-def test_numba_backend_falls_back_to_scipy_without_numba():
+def test_numba_backend_fails_without_numba():
     with (
         patch.dict('sys.modules', {'numba': None}),
-        pytest.warns(FutureWarning, match="Numba is unavailable"),
+        pytest.raises(RuntimeError, match="Numba is unavailable"),
     ):
-        impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
-
-    assert impl is InterpolatorScipy
+        to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
 
 
-def test_numba_backend_falls_back_to_scipy_for_workqueue(monkeypatch):
+def test_numba_backend_fails_for_workqueue(monkeypatch):
     monkeypatch.setattr(numba, 'get_num_threads', lambda: 1)
     monkeypatch.setattr(numba, 'threading_layer', lambda: 'workqueue')
 
-    with pytest.warns(FutureWarning, match="thread-safe threading layer"):
-        impl = to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
-
-    assert impl is InterpolatorScipy
+    with pytest.raises(RuntimeError, match="thread-safe threading layer"):
+        to_wavelength._get_interpolator_class(FrameUnwrapBackend.numba)
