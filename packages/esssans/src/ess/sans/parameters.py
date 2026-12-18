@@ -78,10 +78,10 @@ parameter_registry[ReturnEvents] = BooleanParameter.from_type(
 parameter_registry[UncertaintyBroadcastMode] = ParamWithOptions.from_enum(
     UncertaintyBroadcastMode, default=UncertaintyBroadcastMode.upper_bound
 )
-parameter_registry[Filename[SampleRun]] = MultiFilenameParameter.from_type(
+parameter_registry[Filename[SampleRun]] = FilenameParameter.from_type(
     Filename[SampleRun]
 )
-parameter_registry[Filename[BackgroundRun]] = MultiFilenameParameter.from_type(
+parameter_registry[Filename[BackgroundRun]] = FilenameParameter.from_type(
     Filename[BackgroundRun]
 )
 parameter_registry[Filename[TransmissionRun[SampleRun]]] = FilenameParameter.from_type(
