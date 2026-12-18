@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -51,7 +51,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.imaging.tools.resolution.maximum_resolution_achievable';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -59,7 +59,7 @@
     <link rel="prev" title="ess.imaging.tools.resolution.estimate_cut_off_frequency" href="ess.imaging.tools.resolution.estimate_cut_off_frequency.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -600,7 +600,6 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.imaging.types.html">ess.imaging.types</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.SampleRun.html">ess.imaging.types.SampleRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.DarkBackgroundRun.html">ess.imaging.types.DarkBackgroundRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.OpenBeamRun.html">ess.imaging.types.OpenBeamRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.AllRuns.html">ess.imaging.types.AllRuns</a></li>
@@ -664,6 +663,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.tbl.workflow.html">ess.tbl.workflow</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html">ess.tbl.workflow.OrcaNormalizedImagesWorkflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.TblOrcaWorkflow.html">ess.tbl.workflow.TblOrcaWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.TblWorkflow.html">ess.tbl.workflow.TblWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.default_parameters.html">ess.tbl.workflow.default_parameters</a></li>
 </ul>
@@ -829,35 +829,36 @@
 <h1>ess.imaging.tools.resolution.maximum_resolution_achievable<a class="headerlink" href="#ess-imaging-tools-resolution-maximum-resolution-achievable" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="ess.imaging.tools.resolution.maximum_resolution_achievable">
-<span class="sig-prename descclassname"><span class="pre">ess.imaging.tools.resolution.</span></span><span class="sig-name descname"><span class="pre">maximum_resolution_achievable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">events</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coarse_x_bin_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coarse_y_bin_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_bin_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_pixels_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2048</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_pixels_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2048</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raise_if_not_maximum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/imaging/tools/resolution.html#maximum_resolution_achievable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.imaging.tools.resolution.maximum_resolution_achievable" title="Link to this definition">#</a></dt>
-<dd><p>Estimates the maximum resolution achievable
-given a desired binning in time.
-The maximum achievable resolution is defined
-as the resolution in <code class="docutils literal notranslate"><span class="pre">xy</span></code> such that
-there is at least one event in every <code class="docutils literal notranslate"><span class="pre">xyt</span></code> pixel.</p>
+<span class="sig-prename descclassname"><span class="pre">ess.imaging.tools.resolution.</span></span><span class="sig-name descname"><span class="pre">maximum_resolution_achievable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">events</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">image_dims</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/imaging/tools/resolution.html#maximum_resolution_achievable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.imaging.tools.resolution.maximum_resolution_achievable" title="Link to this definition">#</a></dt>
+<dd><p>Estimate the achievable image resolution from the number of events per bin.</p>
+<p>Neighboring pixels are combined until every unmasked output bin contains
+at least one event. For wavelength-binned data, this requires events in
+every unmasked wavelength bin of every output pixel.</p>
+<p>The search starts at the input resolution and combines progressively larger
+rectangular blocks of pixels. Both block widths increase together through
+sizes that divide the image dimensions evenly. Once a dimension has a single
+output pixel, the search continues along the other dimension.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>events</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataArray</span></code></a></span>) – 1D DataArray containing events with associated x, y, and t coordinates.
-The names of the coordinates must not be <cite>x</cite>, <cite>y</cite> and <cite>t</cite>,
-the names of the coordinates are taken from the provided <code class="docutils literal notranslate"><span class="pre">bin_edges</span></code>
-for each respective dimension.</p></li>
-<li><p><strong>coarse_x_bin_edges</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.Variable.html#scipp.Variable" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Variable</span></code></a></span>) – Minimum acceptable resolution in <code class="docutils literal notranslate"><span class="pre">x</span></code>.</p></li>
-<li><p><strong>coarse_y_bin_edges</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.Variable.html#scipp.Variable" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Variable</span></code></a></span>) – Minimum acceptable resolution in <code class="docutils literal notranslate"><span class="pre">y</span></code>.</p></li>
-<li><p><strong>time_bin_edges</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.Variable.html#scipp.Variable" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Variable</span></code></a></span>) – Desired resolution in <code class="docutils literal notranslate"><span class="pre">t</span></code>.</p></li>
-<li><p><strong>max_tries</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) – The maximum number of iterations before giving up.</p></li>
-<li><p><strong>max_pixels_x</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>, default: <code class="docutils literal notranslate"><span class="pre">2048</span></code>) – The maximum number of pixels in <code class="docutils literal notranslate"><span class="pre">x</span></code>.</p></li>
-<li><p><strong>max_pixels_y</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>, default: <code class="docutils literal notranslate"><span class="pre">2048</span></code>) – The maximum number of pixels in <code class="docutils literal notranslate"><span class="pre">y</span></code>.</p></li>
-<li><p><strong>raise_if_not_maximum</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) – Often it is not important to find the exact maximum resolution.
-Therefore this parameter is <code class="docutils literal notranslate"><span class="pre">False</span></code> by default, and the function
-returns an estimate of the maximum resolution.
-If you want the returned resolution to be exactly the maximum resolution,
-set the value of this parameter to <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
+<li><p><strong>events</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataArray</span></code></a></span>) – Events grouped by image pixel, optionally binned along further dimensions
+such as wavelength or time-of-flight.</p></li>
+<li><p><strong>image_dims</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – Names of the two dimensions that form the image, such as <code class="docutils literal notranslate"><span class="pre">('x',</span> <span class="pre">'y')</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The bin edges in x respectively y that define the
-maximum achievable resolution.</p>
+<dd class="field-even"><p><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataArray</span></code></a></span> – Binned events at the first resolution in the search that meets the
+criterion above. Each output pixel contains the events from one block
+of input pixels, excluding masked pixels. The other dimensions retain
+their original binning.</p>
+<p>Coordinates depending on the image dimensions, including pixel bin edges
+and positions, are dropped.</p>
+</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the input is not binned, any dimension is empty, or <code class="docutils literal notranslate"><span class="pre">image_dims</span></code>
+    does not name two distinct input dimensions. Also raised if empty
+    unmasked bins remain after combining all image pixels.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -944,7 +945,7 @@ maximum achievable resolution.</p>
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

@@ -10,7 +10,6 @@
    .. autosummary::
       :toctree:
    
-      SampleRun
       DarkBackgroundRun
       OpenBeamRun
       AllRuns

@@ -15,6 +15,7 @@
       :toctree:
    
       OrcaNormalizedImagesWorkflow
+      TblOrcaWorkflow
       TblWorkflow
       default_parameters
    

@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -50,13 +50,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/ess/tbl/workflow';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -618,6 +618,8 @@
 <span class="sd">Default parameters, providers and utility functions for the TBL workflow.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">sciline</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">ess.reduce.nexus.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">NeXusDetectorName</span>
@@ -656,7 +658,7 @@
 <div class="viewcode-block" id="TblWorkflow">
 <a class="viewcode-back" href="../../../generated/modules/ess.tbl.workflow.TblWorkflow.html#ess.tbl.workflow.TblWorkflow">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">TblWorkflow</span><span class="p">(</span>
-    <span class="n">wavelength_from</span><span class="p">:</span> <span class="n">WavelengthLutMode</span> <span class="o">=</span> <span class="s2">&quot;file&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+    <span class="n">wavelength_from</span><span class="p">:</span> <span class="n">WavelengthLutMode</span> <span class="o">=</span> <span class="s2">&quot;analytical&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Workflow with default parameters for TBL.</span>
@@ -682,15 +684,32 @@
 
 
 
+<div class="viewcode-block" id="TblOrcaWorkflow">
+<a class="viewcode-back" href="../../../generated/modules/ess.tbl.workflow.TblOrcaWorkflow.html#ess.tbl.workflow.TblOrcaWorkflow">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">TblOrcaWorkflow</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Workflow with default parameters for ORCA image normalization.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">wf</span> <span class="o">=</span> <span class="n">_OrcaWorkflow</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">wf</span><span class="p">[</span><span class="n">NeXusDetectorName</span><span class="p">]</span> <span class="o">=</span> <span class="n">nexus_name</span><span class="p">(</span><span class="s1">&#39;orca&#39;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">wf</span></div>
+
+
+
 <div class="viewcode-block" id="OrcaNormalizedImagesWorkflow">
 <a class="viewcode-back" href="../../../generated/modules/ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html#ess.tbl.workflow.OrcaNormalizedImagesWorkflow">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">OrcaNormalizedImagesWorkflow</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sciline</span><span class="o">.</span><span class="n">Pipeline</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Workflow with default parameters for ORCA image normalization.</span>
+
+<span class="sd">    .. deprecated:: 26.11.0</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">wf</span> <span class="o">=</span> <span class="n">_OrcaWorkflow</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">wf</span><span class="p">[</span><span class="n">NeXusDetectorName</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;orca_detector&#39;</span>
-    <span class="k">return</span> <span class="n">wf</span></div>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">&quot;OrcaNormalizedImagesWorkflow is deprecated, use TblOrcaWorkflow instead.&quot;</span><span class="p">,</span>
+        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">TblOrcaWorkflow</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 </pre></div>
 
@@ -755,7 +774,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

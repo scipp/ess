@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -50,13 +50,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/ess/imaging/tools/resolution';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -612,123 +612,105 @@
                 <article class="bd-article">
                   
   <h1>Source code for ess.imaging.tools.resolution</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">zip_longest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">isqrt</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NDArray</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_all_divisors</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="p">{</span><span class="n">d</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">isqrt</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span> <span class="o">%</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">n</span> <span class="o">//</span> <span class="n">i</span><span class="p">)}</span>
+    <span class="p">)</span>
 
 
 <div class="viewcode-block" id="maximum_resolution_achievable">
 <a class="viewcode-back" href="../../../../generated/modules/ess.imaging.tools.resolution.maximum_resolution_achievable.html#ess.imaging.tools.resolution.maximum_resolution_achievable">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">maximum_resolution_achievable</span><span class="p">(</span>
     <span class="n">events</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">,</span>
-    <span class="n">coarse_x_bin_edges</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">,</span>
-    <span class="n">coarse_y_bin_edges</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">,</span>
-    <span class="n">time_bin_edges</span><span class="p">:</span> <span class="n">sc</span><span class="o">.</span><span class="n">Variable</span><span class="p">,</span>
-    <span class="n">max_tries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
-    <span class="n">max_pixels_x</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span>
-    <span class="n">max_pixels_y</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span>
-    <span class="n">raise_if_not_maximum</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<span class="p">):</span>
+    <span class="n">image_dims</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">DataArray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Estimates the maximum resolution achievable</span>
-<span class="sd">    given a desired binning in time.</span>
-<span class="sd">    The maximum achievable resolution is defined</span>
-<span class="sd">    as the resolution in ``xy`` such that</span>
-<span class="sd">    there is at least one event in every ``xyt`` pixel.</span>
+<span class="sd">    Estimate the achievable image resolution from the number of events per bin.</span>
+
+<span class="sd">    Neighboring pixels are combined until every unmasked output bin contains</span>
+<span class="sd">    at least one event. For wavelength-binned data, this requires events in</span>
+<span class="sd">    every unmasked wavelength bin of every output pixel.</span>
+
+<span class="sd">    The search starts at the input resolution and combines progressively larger</span>
+<span class="sd">    rectangular blocks of pixels. Both block widths increase together through</span>
+<span class="sd">    sizes that divide the image dimensions evenly. Once a dimension has a single</span>
+<span class="sd">    output pixel, the search continues along the other dimension.</span>
 
 <span class="sd">    Parameters</span>
-<span class="sd">    -------------</span>
+<span class="sd">    ----------</span>
 <span class="sd">    events:</span>
-<span class="sd">        1D DataArray containing events with associated x, y, and t coordinates.</span>
-<span class="sd">        The names of the coordinates must not be `x`, `y` and `t`,</span>
-<span class="sd">        the names of the coordinates are taken from the provided ``bin_edges``</span>
-<span class="sd">        for each respective dimension.</span>
-<span class="sd">    coarse_x_bin_edges:</span>
-<span class="sd">        Minimum acceptable resolution in ``x``.</span>
-<span class="sd">    coarse_y_bin_edges:</span>
-<span class="sd">        Minimum acceptable resolution in ``y``.</span>
-<span class="sd">    time_bin_edges:</span>
-<span class="sd">        Desired resolution in ``t``.</span>
-<span class="sd">    max_tries:</span>
-<span class="sd">        The maximum number of iterations before giving up.</span>
-<span class="sd">    max_pixels_x:</span>
-<span class="sd">        The maximum number of pixels in ``x``.</span>
-<span class="sd">    max_pixels_y:</span>
-<span class="sd">        The maximum number of pixels in ``y``.</span>
-<span class="sd">    raise_if_not_maximum:</span>
-<span class="sd">        Often it is not important to find the exact maximum resolution.</span>
-<span class="sd">        Therefore this parameter is ``False`` by default, and the function</span>
-<span class="sd">        returns an estimate of the maximum resolution.</span>
-<span class="sd">        If you want the returned resolution to be exactly the maximum resolution,</span>
-<span class="sd">        set the value of this parameter to ``True``.</span>
+<span class="sd">        Events grouped by image pixel, optionally binned along further dimensions</span>
+<span class="sd">        such as wavelength or time-of-flight.</span>
+<span class="sd">    image_dims:</span>
+<span class="sd">        Names of the two dimensions that form the image, such as ``(&#39;x&#39;, &#39;y&#39;)``.</span>
 
 <span class="sd">    Returns</span>
-<span class="sd">    -------------</span>
-<span class="sd">        The bin edges in x respectively y that define the</span>
-<span class="sd">        maximum achievable resolution.</span>
+<span class="sd">    -------</span>
+<span class="sd">    :</span>
+<span class="sd">        Binned events at the first resolution in the search that meets the</span>
+<span class="sd">        criterion above. Each output pixel contains the events from one block</span>
+<span class="sd">        of input pixels, excluding masked pixels. The other dimensions retain</span>
+<span class="sd">        their original binning.</span>
+
+<span class="sd">        Coordinates depending on the image dimensions, including pixel bin edges</span>
+<span class="sd">        and positions, are dropped.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the input is not binned, any dimension is empty, or ``image_dims``</span>
+<span class="sd">        does not name two distinct input dimensions. Also raised if empty</span>
+<span class="sd">        unmasked bins remain after combining all image pixels.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">events</span><span class="o">.</span><span class="n">bins</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Input data must be binned.&#39;</span><span class="p">)</span>
 
-    <span class="n">lower_nx</span> <span class="o">=</span> <span class="n">coarse_x_bin_edges</span><span class="o">.</span><span class="n">size</span>
-    <span class="n">lower_ny</span> <span class="o">=</span> <span class="n">coarse_y_bin_edges</span><span class="o">.</span><span class="n">size</span>
-    <span class="n">upper_nx</span> <span class="o">=</span> <span class="n">max_pixels_x</span>
-    <span class="n">upper_ny</span> <span class="o">=</span> <span class="n">max_pixels_y</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">image_dims</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">image_dims</span><span class="p">))</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;image_dims must contain two distinct dimensions.&#39;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">dim</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">events</span><span class="o">.</span><span class="n">sizes</span> <span class="ow">or</span> <span class="n">events</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="n">dim</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">image_dims</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Image dimensions must be present and non-empty.&#39;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">events</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Input data must contain at least one bin.&#39;</span><span class="p">)</span>
 
-    <span class="n">nx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">2</span><span class="o">**</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">lower_nx</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-    <span class="n">ny</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">2</span><span class="o">**</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">lower_ny</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-    <span class="n">events</span> <span class="o">=</span> <span class="n">events</span><span class="o">.</span><span class="n">bin</span><span class="p">({</span><span class="n">time_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">:</span> <span class="n">time_bin_edges</span><span class="p">})</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">image_dims</span>
 
-    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_tries</span><span class="p">):</span>
-        <span class="n">xbins</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
-            <span class="n">coarse_x_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">coarse_x_bin_edges</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">coarse_x_bin_edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">nx</span>
+    <span class="n">xdivisors</span> <span class="o">=</span> <span class="n">_all_divisors</span><span class="p">(</span><span class="n">events</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="n">x</span><span class="p">])</span>
+    <span class="n">ydivisors</span> <span class="o">=</span> <span class="n">_all_divisors</span><span class="p">(</span><span class="n">events</span><span class="o">.</span><span class="n">sizes</span><span class="p">[</span><span class="n">y</span><span class="p">])</span>
+    <span class="c1"># Avoid collisions with both outer dimensions and the event dimension.</span>
+    <span class="n">used_dims</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">events</span><span class="o">.</span><span class="n">dims</span><span class="p">)</span> <span class="o">|</span> <span class="p">{</span><span class="n">events</span><span class="o">.</span><span class="n">bins</span><span class="o">.</span><span class="n">constituents</span><span class="p">[</span><span class="s1">&#39;dim&#39;</span><span class="p">]}</span>
+    <span class="n">x_aux</span><span class="p">,</span> <span class="n">y_aux</span> <span class="o">=</span> <span class="s1">&#39;_x_aux&#39;</span><span class="p">,</span> <span class="s1">&#39;_y_aux&#39;</span>
+    <span class="k">while</span> <span class="n">x_aux</span> <span class="ow">in</span> <span class="n">used_dims</span><span class="p">:</span>
+        <span class="n">x_aux</span> <span class="o">+=</span> <span class="s1">&#39;_&#39;</span>
+    <span class="k">while</span> <span class="n">y_aux</span> <span class="ow">in</span> <span class="n">used_dims</span><span class="p">:</span>
+        <span class="n">y_aux</span> <span class="o">+=</span> <span class="s1">&#39;_&#39;</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">events</span><span class="o">.</span><span class="n">bins</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">zip_longest</span><span class="p">(</span><span class="n">xdivisors</span><span class="p">,</span> <span class="n">ydivisors</span><span class="p">):</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">xdivisors</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">i</span>
+        <span class="n">j</span> <span class="o">=</span> <span class="n">ydivisors</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">j</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">j</span>
+        <span class="n">x_sizes</span><span class="p">,</span> <span class="n">y_sizes</span> <span class="o">=</span> <span class="p">{</span><span class="n">x</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">x_aux</span><span class="p">:</span> <span class="n">i</span><span class="p">},</span> <span class="p">{</span><span class="n">y</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">y_aux</span><span class="p">:</span> <span class="n">j</span><span class="p">}</span>
+        <span class="c1"># Keep masks on the counts so sum excludes the same pixels as concat.</span>
+        <span class="n">coarse_counts</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">counts</span><span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">x_sizes</span><span class="p">)</span><span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">y_sizes</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">([</span><span class="n">x_aux</span><span class="p">,</span> <span class="n">y_aux</span><span class="p">])</span>
         <span class="p">)</span>
-        <span class="n">ybins</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
-            <span class="n">coarse_y_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">coarse_y_bin_edges</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">coarse_y_bin_edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">ny</span>
-        <span class="p">)</span>
-        <span class="n">min_counts_per_pixel</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">events</span><span class="o">.</span><span class="n">bin</span><span class="p">(</span>
-                <span class="p">{</span>
-                    <span class="n">coarse_x_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">:</span> <span class="n">xbins</span><span class="p">,</span>
-                    <span class="n">coarse_y_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">:</span> <span class="n">ybins</span><span class="p">,</span>
-                <span class="p">}</span>
+        <span class="k">if</span> <span class="n">coarse_counts</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="o">.</span><span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="n">events</span><span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">x_sizes</span><span class="p">)</span>
+                <span class="o">.</span><span class="n">fold</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">sizes</span><span class="o">=</span><span class="n">y_sizes</span><span class="p">)</span>
+                <span class="o">.</span><span class="n">bins</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">x_aux</span><span class="p">,</span> <span class="n">y_aux</span><span class="p">])</span>
             <span class="p">)</span>
-            <span class="o">.</span><span class="n">bins</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
-            <span class="o">.</span><span class="n">min</span><span class="p">()</span>
-        <span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">min_counts_per_pixel</span><span class="o">.</span><span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">lower_nx</span> <span class="o">=</span> <span class="n">nx</span>
-            <span class="n">lower_ny</span> <span class="o">=</span> <span class="n">ny</span>
-            <span class="n">nx</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">upper_nx</span> <span class="o">*</span> <span class="n">nx</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">nx</span> <span class="o">*</span> <span class="mi">2</span><span class="p">),</span> <span class="n">lower_nx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-            <span class="n">ny</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">upper_ny</span> <span class="o">*</span> <span class="n">ny</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">ny</span> <span class="o">*</span> <span class="mi">2</span><span class="p">),</span> <span class="n">lower_ny</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">upper_nx</span> <span class="o">=</span> <span class="n">nx</span>
-            <span class="n">upper_ny</span> <span class="o">=</span> <span class="n">ny</span>
-            <span class="n">nx</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">lower_nx</span> <span class="o">*</span> <span class="n">nx</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">upper_nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-            <span class="n">ny</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">lower_ny</span> <span class="o">*</span> <span class="n">ny</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">),</span> <span class="n">upper_nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">upper_nx</span> <span class="o">-</span> <span class="n">lower_nx</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">upper_ny</span> <span class="o">-</span> <span class="n">lower_ny</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">break</span>
-
-    <span class="k">if</span> <span class="n">raise_if_not_maximum</span> <span class="ow">and</span> <span class="n">upper_nx</span> <span class="o">-</span> <span class="n">lower_nx</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">upper_ny</span> <span class="o">-</span> <span class="n">lower_ny</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="s1">&#39;Maximal resolution was not found. Increase `max_tries` to search longer. &#39;</span>
-            <span class="s1">&#39;Or set `raise_if_not_maximum=False` if it is not necessary to locate the &#39;</span>
-            <span class="s1">&#39;maximum exactly.&#39;</span>
-        <span class="p">)</span>
-
-    <span class="k">return</span> <span class="p">(</span>
-        <span class="n">sc</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
-            <span class="n">coarse_x_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span>
-            <span class="n">coarse_x_bin_edges</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-            <span class="n">coarse_x_bin_edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
-            <span class="n">lower_nx</span><span class="p">,</span>
-        <span class="p">),</span>
-        <span class="n">sc</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span>
-            <span class="n">coarse_y_bin_edges</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span>
-            <span class="n">coarse_y_bin_edges</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-            <span class="n">coarse_y_bin_edges</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
-            <span class="n">lower_ny</span><span class="p">,</span>
-        <span class="p">),</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="s1">&#39;Even at the coarsest pixel binning there are some pixels that have no events.&#39;</span>
+        <span class="s1">&#39; The binning in the remaining dimensions may be too fine.&#39;</span>
     <span class="p">)</span></div>
 
 
@@ -1039,7 +1021,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>ess.imaging.types.SampleRun &#8212; ESSimaging</title>
+    <title>ess.tbl.workflow.TblOrcaWorkflow &#8212; ESSimaging</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -49,17 +49,17 @@
     <script src="../../_static/design-tabs.js?v=f930bc37"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
-    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.imaging.types.SampleRun';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.tbl.workflow.TblOrcaWorkflow';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="ess.imaging.types.DarkBackgroundRun" href="ess.imaging.types.DarkBackgroundRun.html" />
-    <link rel="prev" title="ess.imaging.types" href="ess.imaging.types.html" />
+    <link rel="next" title="ess.tbl.workflow.TblWorkflow" href="ess.tbl.workflow.TblWorkflow.html" />
+    <link rel="prev" title="ess.tbl.workflow.OrcaNormalizedImagesWorkflow" href="ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -568,7 +568,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Section Navigation">
   <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
-  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+  <div class="bd-toc-item navbar-nav"><ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.imaging.data.html">ess.imaging.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.data.jparc_siemens_star_measured_path.html">ess.imaging.data.jparc_siemens_star_measured_path</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.data.jparc_siemens_star_openbeam_path.html">ess.imaging.data.jparc_siemens_star_openbeam_path</a></li>
@@ -599,8 +599,7 @@
 </details></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="ess.imaging.types.html">ess.imaging.types</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">ess.imaging.types.SampleRun</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="ess.imaging.types.html">ess.imaging.types</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.DarkBackgroundRun.html">ess.imaging.types.DarkBackgroundRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.OpenBeamRun.html">ess.imaging.types.OpenBeamRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.AllRuns.html">ess.imaging.types.AllRuns</a></li>
@@ -652,7 +651,7 @@
 </ul>
 </details></li>
 </ul>
-<ul class="nav bd-sidenav">
+<ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.tbl.data.html">ess.tbl.data</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.data.tbl_lego_dark_run.html">ess.tbl.data.tbl_lego_dark_run</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.data.tbl_lego_openbeam_run.html">ess.tbl.data.tbl_lego_openbeam_run</a></li>
@@ -662,8 +661,9 @@
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.data.tutorial_sample_data.html">ess.tbl.data.tutorial_sample_data</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="ess.tbl.workflow.html">ess.tbl.workflow</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="ess.tbl.workflow.html">ess.tbl.workflow</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html">ess.tbl.workflow.OrcaNormalizedImagesWorkflow</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">ess.tbl.workflow.TblOrcaWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.TblWorkflow.html">ess.tbl.workflow.TblWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.default_parameters.html">ess.tbl.workflow.default_parameters</a></li>
 </ul>
@@ -756,7 +756,7 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.imaging.types.SampleRun"><code class="docutils literal notranslate"><span class="pre">SampleRun</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ess.tbl.workflow.TblOrcaWorkflow"><code class="docutils literal notranslate"><span class="pre">TblOrcaWorkflow()</span></code></a></li>
 </ul>
   </nav></div>
     </div>
@@ -766,7 +766,7 @@
       <div class="sidebar-primary-item">
 
   <div class="tocsection sourcelink">
-    <a href="../../_sources/generated/modules/ess.imaging.types.SampleRun.rst">
+    <a href="../../_sources/generated/modules/ess.tbl.workflow.TblOrcaWorkflow.rst">
       <i class="fa-solid fa-file-lines"></i> Show Source
     </a>
   </div>
@@ -801,9 +801,9 @@
     <li class="breadcrumb-item"><a href="../../api-reference/index.html" class="nav-link">API Reference</a></li>
     
     
-    <li class="breadcrumb-item"><a href="ess.imaging.types.html" class="nav-link">ess.imaging.types</a></li>
+    <li class="breadcrumb-item"><a href="ess.tbl.workflow.html" class="nav-link">ess.tbl.workflow</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">ess.imaging.types.SampleRun</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">ess.tbl.workflow.TblOrcaWorkflow</span></li>
   </ul>
 </nav>
 </div>
@@ -822,12 +822,17 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="ess-imaging-types-samplerun">
-<h1>ess.imaging.types.SampleRun<a class="headerlink" href="#ess-imaging-types-samplerun" title="Link to this heading">#</a></h1>
-<dl class="py data">
-<dt class="sig sig-object py" id="ess.imaging.types.SampleRun">
-<span class="sig-prename descclassname"><span class="pre">ess.imaging.types.</span></span><span class="sig-name descname"><span class="pre">SampleRun</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">ess.imaging.types.SampleRun</span></em><a class="headerlink" href="#ess.imaging.types.SampleRun" title="Link to this definition">#</a></dt>
-<dd><p>Sample run; a run with a sample in the beam.</p>
+  <section id="ess-tbl-workflow-tblorcaworkflow">
+<h1>ess.tbl.workflow.TblOrcaWorkflow<a class="headerlink" href="#ess-tbl-workflow-tblorcaworkflow" title="Link to this heading">#</a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="ess.tbl.workflow.TblOrcaWorkflow">
+<span class="sig-prename descclassname"><span class="pre">ess.tbl.workflow.</span></span><span class="sig-name descname"><span class="pre">TblOrcaWorkflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ess/tbl/workflow.html#TblOrcaWorkflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ess.tbl.workflow.TblOrcaWorkflow" title="Link to this definition">#</a></dt>
+<dd><p>Workflow with default parameters for ORCA image normalization.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Pipeline</span></code></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -844,20 +849,20 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="ess.imaging.types.html"
+       href="ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ess.imaging.types</p>
+        <p class="prev-next-title">ess.tbl.workflow.OrcaNormalizedImagesWorkflow</p>
       </div>
     </a>
     <a class="right-next"
-       href="ess.imaging.types.DarkBackgroundRun.html"
+       href="ess.tbl.workflow.TblWorkflow.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ess.imaging.types.DarkBackgroundRun</p>
+        <p class="prev-next-title">ess.tbl.workflow.TblWorkflow</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -912,7 +917,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

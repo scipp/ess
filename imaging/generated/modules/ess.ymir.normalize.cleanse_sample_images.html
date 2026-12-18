@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -53,7 +53,7 @@
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/modules/ess.ymir.normalize.cleanse_sample_images';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -61,7 +61,7 @@
     <link rel="prev" title="ess.ymir.normalize.cleanse_open_beam_image" href="ess.ymir.normalize.cleanse_open_beam_image.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -602,7 +602,6 @@
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.imaging.types.html">ess.imaging.types</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.SampleRun.html">ess.imaging.types.SampleRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.DarkBackgroundRun.html">ess.imaging.types.DarkBackgroundRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.OpenBeamRun.html">ess.imaging.types.OpenBeamRun</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.imaging.types.AllRuns.html">ess.imaging.types.AllRuns</a></li>
@@ -666,6 +665,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ess.tbl.workflow.html">ess.tbl.workflow</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.OrcaNormalizedImagesWorkflow.html">ess.tbl.workflow.OrcaNormalizedImagesWorkflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.TblOrcaWorkflow.html">ess.tbl.workflow.TblOrcaWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.TblWorkflow.html">ess.tbl.workflow.TblWorkflow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ess.tbl.workflow.default_parameters.html">ess.tbl.workflow.default_parameters</a></li>
 </ul>
@@ -836,12 +836,12 @@
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>sample_images</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.io.SampleImageStacksWithLogs.html#ess.ymir.io.SampleImageStacksWithLogs" title="ess.ymir.io.SampleImageStacksWithLogs"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.io.SampleImageStacksWithLogs</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span>) – Sample image stack.</p></li>
-<li><p><strong>dark_current</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.normalize.DarkCurrentImage.html#ess.ymir.normalize.DarkCurrentImage" title="ess.ymir.normalize.DarkCurrentImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.normalize.DarkCurrentImage</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span>) – Dark current image.</p></li>
+<li><p><strong>sample_images</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.io.SampleImageStacksWithLogs.html#ess.ymir.io.SampleImageStacksWithLogs" title="ess.ymir.io.SampleImageStacksWithLogs"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.io.SampleImageStacksWithLogs</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span>) – Sample image stack.</p></li>
+<li><p><strong>dark_current</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.normalize.DarkCurrentImage.html#ess.ymir.normalize.DarkCurrentImage" title="ess.ymir.normalize.DarkCurrentImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.normalize.DarkCurrentImage</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span>) – Dark current image.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.normalize.CleansedSampleImages.html#ess.ymir.normalize.CleansedSampleImages" title="ess.ymir.normalize.CleansedSampleImages"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.normalize.CleansedSampleImages</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.9.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="ess.ymir.normalize.CleansedSampleImages.html#ess.ymir.normalize.CleansedSampleImages" title="ess.ymir.normalize.CleansedSampleImages"><code class="xref py py-class docutils literal notranslate"><span class="pre">ess.ymir.normalize.CleansedSampleImages</span></code></a> (<a class="reference external" href="https://scipp.github.io/generated/classes/scipp.DataArray.html#scipp.DataArray" title="(in Scipp v26.11.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">scipp.DataArray</span></code></a>)</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -928,7 +928,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

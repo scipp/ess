@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=a95f357e85573c9b56d5" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=a95f357e85573c9b56d5" />
 
-    <script src="../../../_static/documentation_options.js?v=5c0e2681"></script>
+    <script src="../../../_static/documentation_options.js?v=c537c905"></script>
     <script src="../../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -50,13 +50,13 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/ess/imaging/types';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../../_static/anaconda-icon.js?v=461bdc62"></script>
+    <script defer="defer" src="../../../_static/anaconda-icon.js?v=461bdc62"></script>
     <link rel="icon" href="../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="26.10.1" />
+  <meta name="docsearch:version" content="26.12.0" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -639,6 +639,7 @@
 <span class="n">RawMonitor</span> <span class="o">=</span> <span class="n">reduce_t</span><span class="o">.</span><span class="n">RawMonitor</span>
 <span class="n">NXdetector</span> <span class="o">=</span> <span class="n">snx</span><span class="o">.</span><span class="n">NXdetector</span>
 <span class="n">NXsource</span> <span class="o">=</span> <span class="n">snx</span><span class="o">.</span><span class="n">NXsource</span>
+<span class="n">NeutronSourcePosition</span> <span class="o">=</span> <span class="n">reduce_t</span><span class="o">.</span><span class="n">NeutronSourcePosition</span>
 
 <span class="n">DetectorLtotal</span> <span class="o">=</span> <span class="n">unwrap_t</span><span class="o">.</span><span class="n">DetectorLtotal</span>
 <span class="n">TofDetector</span> <span class="o">=</span> <span class="n">unwrap_t</span><span class="o">.</span><span class="n">TofDetector</span>
@@ -650,8 +651,7 @@
 
 <span class="n">UncertaintyBroadcastMode</span> <span class="o">=</span> <span class="n">_UncertaintyBroadcastMode</span>
 
-<span class="n">SampleRun</span> <span class="o">=</span> <span class="n">NewType</span><span class="p">(</span><span class="s2">&quot;SampleRun&quot;</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
-<span class="sd">&quot;&quot;&quot;Sample run; a run with a sample in the beam.&quot;&quot;&quot;</span>
+<span class="n">SampleRun</span> <span class="o">=</span> <span class="n">reduce_t</span><span class="o">.</span><span class="n">SampleRun</span>
 
 <span class="n">DarkBackgroundRun</span> <span class="o">=</span> <span class="n">NewType</span><span class="p">(</span><span class="s2">&quot;DarkBackgroundRun&quot;</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
 <span class="sd">&quot;&quot;&quot;Dark background run; a run with no sample in the beam, and the shutter closed, to</span>
@@ -796,7 +796,7 @@
     <div class="footer-items__end">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
-Current ESSimaging version: 26.10.1 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
+Current ESSimaging version: 26.12.0 (<a href="https://github.com/scipp/ess/releases?q=essimaging">older versions</a>).</div>
       
         <div class="footer-item">
 <p class="theme-version">

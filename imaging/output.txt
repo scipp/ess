@@ -1,4 +1,4 @@
-Results of doctest builder run on 2026-10-23 14:42:09
+Results of doctest builder run on 2026-12-18 10:06:22
 =====================================================
 
 Document: generated/modules/ess.imaging.types.BackgroundSubtractedDetector
