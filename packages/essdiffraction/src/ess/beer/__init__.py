@@ -8,6 +8,7 @@ Components for BEER
 import importlib.metadata
 
 import lazy_loader as lazy
+from scippneutron import instrument_view
 
 from .mcstas import load_beer_mcstas
 from .peakfinding import dhkl_peaks_from_cif
@@ -49,5 +50,6 @@ __all__ = [
     '__version__',
     'default_parameters',
     'dhkl_peaks_from_cif',
+    'instrument_view',
     'load_beer_mcstas',
 ]

@@ -3,6 +3,8 @@
 
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from ..imaging import orca
 from . import beamline
 from .beamline import nexus_name
@@ -27,6 +29,7 @@ __all__ = [
     "__version__",
     "beamline",
     "default_parameters",
+    "instrument_view",
     "nexus_name",
     "orca",
 ]

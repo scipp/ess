@@ -3,6 +3,8 @@
 
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from .workflow import MagicWorkflow, default_parameters
 
 try:
@@ -16,4 +18,5 @@ __all__ = [
     'MagicWorkflow',
     '__version__',
     'default_parameters',
+    'instrument_view',
 ]
