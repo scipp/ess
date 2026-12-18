@@ -30,6 +30,7 @@ from ._source_pulses import (
     derive_source_pulse_pattern,
     merge_ticks_to_source_pulses,
 )
+from .merge import MergedRuns
 from .types import (
     COMPONENT_CONSTRAINTS,
     Beamline,
@@ -88,11 +89,9 @@ no_offset = sc.vector([0, 0, 0], unit="m")
 def file_path_to_file_spec(
     filename: Filename[RunType], preopen: PreopenNeXusFile
 ) -> NeXusFileSpec[RunType]:
-    return NeXusFileSpec[RunType](
-        nexus.open_nexus_file(filename, definitions=definitions)
-        if preopen
-        else filename
-    )
+    if preopen and not isinstance(filename, MergedRuns | snx.Group):  # not open yet
+        filename = nexus.open_nexus_file(filename, definitions=definitions)
+    return NeXusFileSpec[RunType](filename)
 
 
 def no_monitor_position_offset() -> MonitorPositionOffset[RunType, MonitorType]:

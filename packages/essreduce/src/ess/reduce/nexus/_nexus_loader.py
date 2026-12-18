@@ -3,7 +3,6 @@
 
 """NeXus loaders."""
 
-import errno
 from collections.abc import Generator, Iterable, Mapping
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
@@ -14,6 +13,8 @@ import scipp as sc
 import scippnexus as snx
 
 from ..logging import get_logger
+from ._locking import open_without_locking_if_needed
+from .merge import MergedRuns
 from .types import (
     Beamline,
     FilePath,
@@ -166,7 +167,7 @@ def compute_component_position(dg: sc.DataGroup) -> sc.DataGroup:
 
 
 def open_nexus_file(
-    file_path: FilePath | NeXusFile | NeXusGroup,
+    file_path: FilePath | NeXusFile | NeXusGroup | MergedRuns,
     definitions: Mapping | None | NoNewDefinitionsType = NoNewDefinitions,
     *,
     locking: bool | str | None | NoLockingIfNeededType = NoLockingIfNeeded,
@@ -176,7 +177,8 @@ def open_nexus_file(
     Parameters
     ----------
     file_path:
-        Path of the file to open or a NeXus file or group handle.
+        Path of the file to open, a NeXus file or group handle, or
+        :class:`ess.reduce.nexus.merge.MergedRuns`, which stay open.
     definitions:
         If set, application definitions to use for the file.
         If ``file_path`` is a NeXus file or group, this must be unset or match
@@ -194,6 +196,10 @@ def open_nexus_file(
     :
         A context manager for the opened file.
     """
+    if isinstance(file_path, MergedRuns):
+        if definitions is NoNewDefinitions:
+            definitions = snx.base_definitions()
+        return nullcontext(snx.Group(file_path.root, definitions=definitions))
     if isinstance(file_path, getattr(NeXusGroup, '__supertype__', type(None))):
         if (
             definitions is not NoNewDefinitions
@@ -204,67 +210,12 @@ def open_nexus_file(
             )
         return nullcontext(file_path)
 
-    try:
-        return _open_nexus_file_from_path(
-            file_path,
-            definitions,
-            locking=None if locking is NoLockingIfNeeded else locking,
-        )
-    except OSError as err:
-        if _attempt_to_open_without_locking(err, locking):
-            return _open_nexus_file_from_path(file_path, definitions, locking=False)
-        raise
+    def open_file(locking: bool | str | None) -> AbstractContextManager[snx.Group]:
+        return _open_nexus_file_from_path(file_path, definitions, locking=locking)
 
-
-# On ESS machines, some network filesystems are read-only.
-# E.g., data that was ingested into SciCat, including raw data.
-# HDF5 fails to open such files because it cannot lock the files.
-# In this case, it is safe(*) to open the file without locking because:
-#
-# - For raw files, they were written on a separate machine and are synced
-#   with the one running reduction software. So there cannot be concurrent
-#   write and read accesses to the same file on the same filesystem.
-#   The ground truth on the filesystem used by the file writer is protected
-#   and cannot be corrupted by our reader.
-# - For processed data, the file was copied to the read-only filesystem.
-#   So the copy we are opening was not written by HDF5 directly and thus
-#   locking has no effect anyway.
-#
-# When running on user machines, disabling locking can potentially corrupt
-# files. But the risk is minimal because very few users will have read-only
-# filesystems and do concurrent reads and writes.
-#
-# (*) Files on the read-only filesystem may still change while a file is open for
-# reading if they get updated from the original file. E.g., when reading a file that is
-# currently being written to. This can crash the reader. But our code is anyway not set
-# up to deal with changing files, so the added risk is not significant.
-#
-# See https://github.com/HDFGroup/hdf5/blob/e9ab45f0f4d7240937d5f88055f6c217da80f0d4/doxygen/dox/file-locking.dox
-# about HDF5 file locking.
-def _attempt_to_open_without_locking(
-    err: OSError, locking: bool | str | None | NoLockingIfNeededType
-) -> bool:
-    if locking is not NoLockingIfNeeded:
-        return False  # Respect user's choice.
-    if err.errno == errno.EROFS:
-        # Read-only filesystem.
-        # (According to https://www.ioplex.com/%7Emiallen/errcmpp.html
-        # this error code is universal.)
-        return True
-
-    # HDF5 tracks file locking flags internally within a single process.
-    # If the same file is opened multiple times, we can get a flag mismatch.
-    # We can try opening without locking, maybe this matches the original flags.
-    error_message = err.args[0]
-    if isinstance(error_message, str):
-        if "file locking flag values don't match" in error_message:
-            return True
-        if (
-            "file locking 'ignore disabled locks' flag values don't match"
-            in error_message
-        ):
-            return True
-    return False
+    if locking is NoLockingIfNeeded:
+        return open_without_locking_if_needed(open_file)
+    return open_file(locking)
 
 
 def _open_nexus_file_from_path(
