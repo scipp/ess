@@ -226,6 +226,8 @@ def load_straw_calibration(
         Straws without a row in the file are flagged with the mask
         ``uncalibrated`` and have NaN coefficients.
         :func:`apply_straw_calibration` leaves their pixels at the nominal positions.
+        :class:`ess.loki.LokiWorkflow` masks these pixels and so excludes them from
+        the reduction.
     """
     # Read as text and convert below: the float parser of pandas < 3.1 does not
     # reproduce the written values.

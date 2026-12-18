@@ -43,8 +43,11 @@ Written by :func:`ess.loki.straw_calibration.save_straw_calibration`.
 StrawCalibration = NewType('StrawCalibration', dict)
 """Polynomial coefficients of the straw calibration per detector bank.
 
-Banks that are not in the dict are not calibrated.
+Banks that are not in the dict are not calibrated and keep their nominal positions.
 """
+
+UNCALIBRATED_STRAW_MASK = 'uncalibrated_straw'
+"""Name of the mask of pixels in straws without calibration, in calibrated banks."""
 
 DETECTOR_BANK_SIZES = {
     'loki_detector_0': {'layer': 4, 'tube': 56, 'straw': 7, 'pixel': -1},
@@ -121,6 +124,12 @@ def load_detector_with_straw_calibration(
 ) -> NeXusComponent[snx.NXdetector, RunType]:
     """Load a detector bank and replace its pixel offsets by the calibrated offsets.
 
+    In a bank with calibration, the pixels of straws without calibration are masked
+    with the mask :py:data:`UNCALIBRATED_STRAW_MASK`, which excludes them from the
+    reduction: a straw without calibration is usually one whose calibration failed,
+    and its nominal positions would bias the result.
+    Banks without calibration are not masked and keep their nominal positions.
+
     This replaces, for detectors, the generic provider
     :func:`ess.reduce.nexus.workflow.load_nexus_component` and calls it to load the
     bank.
@@ -144,6 +153,8 @@ def load_detector_with_straw_calibration(
         calibrated = calibrated.flatten(to='detector_number')
         for field in 'xyz':
             da.coords[f'{field}_pixel_offset'] = getattr(calibrated.fields, field)
+        mask = coefficients.masks['uncalibrated'].broadcast(sizes=offsets.sizes)
+        da.masks[UNCALIBRATED_STRAW_MASK] = mask.copy().flatten(to='detector_number')
     return NeXusComponent[snx.NXdetector, RunType](detector)
 
 
