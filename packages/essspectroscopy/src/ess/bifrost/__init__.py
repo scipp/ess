@@ -20,6 +20,7 @@ del importlib
 __all__ = [
     'BifrostSimulationWorkflow',
     'BifrostWorkflow',
+    '__version__',
     'instrument_view',
     'nexus',
 ]

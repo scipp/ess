@@ -16,7 +16,7 @@ from .workflow import (
 )
 
 try:
-    __version__ = importlib.metadata.version("esstbl")
+    __version__ = importlib.metadata.version("essimaging")
 except importlib.metadata.PackageNotFoundError:
     __version__ = "0.0.0"
 
@@ -26,6 +26,7 @@ __all__ = [
     "OrcaNormalizedImagesWorkflow",
     "TblOrcaWorkflow",
     "TblWorkflow",
+    "__version__",
     "beamline",
     "default_parameters",
     "instrument_view",

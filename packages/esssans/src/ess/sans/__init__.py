@@ -36,6 +36,7 @@ __all__ = [
     'ReturnEvents',
     'SampleRun',
     'SansWorkflow',
+    '__version__',
     'beam_center_finder',
     'beam_center_from_center_of_mass',
     'common',

@@ -16,4 +16,4 @@ except importlib.metadata.PackageNotFoundError:
 
 del importlib
 
-__all__ = ["pdf"]
+__all__ = ["__version__", "pdf"]
