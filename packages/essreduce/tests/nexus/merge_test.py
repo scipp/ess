@@ -2,7 +2,9 @@
 # Copyright (c) 2026 Scipp contributors (https://github.com/scipp)
 import os
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
+from typing import Any
 
 import h5py
 import numpy as np
@@ -168,6 +170,55 @@ def merged(runs: list[Path], tmp_path: Path) -> Path:
 
 def _error_paths(runs: list[Path], rules: MergeRules = RULES) -> set[str]:
     return {issue.path for issue in plan_merge(runs, rules).errors}
+
+
+def _str_to_quantity(q: str) -> sc.Variable:
+    value = (unit := sc.Unit(q).to_dict()).pop('multiplier')
+    unit['multiplier'] = 1.0
+    return sc.scalar(value, unit=sc.Unit.from_dict(unit))
+
+
+def _test_rule_tolerances(
+    warn: str,
+    error: str,
+    error_msg: str | None = None,
+) -> None:
+    if error_msg is None:
+        ctx: AbstractContextManager[Any] = nullcontext()
+    else:
+        ctx = pytest.raises(ValueError, match=error_msg)
+    with ctx:
+        Rule(
+            paths=('/foo/bar',),
+            warn=_str_to_quantity(warn),
+            error=_str_to_quantity(error),
+        )
+
+
+@pytest.mark.parametrize(
+    ('warn', 'error', 'ok'),
+    [
+        pytest.param('5 cm', '6 cm', True, id='normal-passing-case'),
+        pytest.param('6 cm', '5 cm', False, id='normal-failing-case-gt'),
+        pytest.param('5 cm', '5 cm', False, id='normal-failing-case-eq'),
+        pytest.param('5 mm', '4 m', True, id='passing-with-conversion'),
+        pytest.param('4 m', '5 mm', False, id='failing-with-conversion'),
+    ],
+)
+def test_rule_tolerances_warn_must_be_tighter_than_error(
+    warn: str,
+    error: str,
+    ok: bool,
+) -> None:
+    _test_rule_tolerances(
+        warn,
+        error,
+        error_msg=None if ok else 'mismatching tolerances',
+    )
+
+
+def test_rule_tolerances_must_have_compatible_units() -> None:
+    _test_rule_tolerances('5 kg', '10 km', error_msg='incompatible units')
 
 
 def test_plan_of_compatible_runs_has_no_issues(runs: list[Path]) -> None:

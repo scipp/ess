@@ -146,6 +146,24 @@ class Rule:
                 raise ValueError(f'rule for {self.paths} has a tolerance without unit')
             if tolerance.value < 0:
                 raise ValueError(f'rule for {self.paths} has a negative tolerance')
+        # Sanity check: should both tolerances be given, `.warn` should
+        # be tighter than `.error`
+        if self.warn is not None is not self.error:
+            try:
+                wrn = self.warn.value
+                err = self.error.to(unit=self.warn.unit).value
+            except sc.UnitError:
+                raise ValueError(
+                    f'rule for {self.paths} has tolerances with '
+                    'incompatible units: '
+                    f'warn={self.warn!r}, error={self.error!r}',
+                ) from None
+            if wrn >= err:
+                raise ValueError(
+                    f'rule for {self.paths} has tolerances with '
+                    'mismatching tolerances: '
+                    f'(warn={self.warn!r}) >= (error={self.error!r})',
+                )
 
     def matches(self, path: str) -> bool:
         return any(fnmatchcase(path, pattern) for pattern in self.paths)
