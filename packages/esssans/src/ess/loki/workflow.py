@@ -153,6 +153,9 @@ def load_detector_with_straw_calibration(
         calibrated = calibrated.flatten(to='detector_number')
         for field in 'xyz':
             da.coords[f'{field}_pixel_offset'] = getattr(calibrated.fields, field)
+        # The bank is folded into (layer, tube, straw, pixel) only later, so the mask
+        # per straw is broadcast to all pixels and flattened like the data. The copy
+        # makes the broadcast contiguous, which flatten requires.
         mask = coefficients.masks['uncalibrated'].broadcast(sizes=offsets.sizes)
         da.masks[UNCALIBRATED_STRAW_MASK] = mask.copy().flatten(to='detector_number')
     return NeXusComponent[snx.NXdetector, RunType](detector)
