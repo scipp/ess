@@ -381,9 +381,8 @@ def apply_lorentz_correction(da: sc.DataArray) -> sc.DataArray:
     two_theta = event_or_outer_coord(da, "two_theta")
     sin_theta = sc.sin(0.5 * two_theta)
     d4 = dspacing**4
-    dtype = da.bins.dtype if da.is_binned else da.dtype
-    out = da * sin_theta.to(dtype=dtype, copy=False)
-    out *= d4.to(dtype=dtype, copy=False)
+    out = da * sin_theta.to(dtype=da.dtype, copy=False)
+    out *= d4.to(dtype=da.dtype, copy=False)
     return out
 
 
