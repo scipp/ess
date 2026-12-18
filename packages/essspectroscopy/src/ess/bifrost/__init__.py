@@ -5,6 +5,8 @@
 
 import importlib.metadata
 
+from scippneutron import instrument_view
+
 from .io import nexus
 from .workflow import BifrostSimulationWorkflow, BifrostWorkflow
 
@@ -18,5 +20,6 @@ del importlib
 __all__ = [
     'BifrostSimulationWorkflow',
     'BifrostWorkflow',
+    'instrument_view',
     'nexus',
 ]
