@@ -54,7 +54,7 @@ def maximum_resolution_achievable(
         does not name two distinct input dimensions. Also raised if empty
         unmasked bins remain after combining all image pixels.
     """
-    if events.bins is None:
+    if not events.is_binned:
         raise ValueError('Input data must be binned.')
 
     if len(image_dims) != 2 or len(set(image_dims)) != 2:

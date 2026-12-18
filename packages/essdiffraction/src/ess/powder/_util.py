@@ -7,11 +7,10 @@ from scipp.typing import VariableLike
 
 def event_or_outer_coord(da: sc.DataArray, name: str) -> sc.Variable:
     """Return either an event coord or an outer coord with a given name."""
-    try:
+    if da.is_binned and name in da.bins.coords:
         return da.bins.coords[name]
-    except (AttributeError, KeyError):
-        # Either not binned or no event coord with this name.
-        return da.coords[name]
+    # Either not binned or no event coord with this name.
+    return da.coords[name]
 
 
 def elem_unit(var: VariableLike) -> sc.Unit:

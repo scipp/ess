@@ -32,7 +32,7 @@ def _reshape_array_to_expected_shape(da, dims, **bins):
             )
             if not shares_dimension_with_other_coord_in_dims:
                 da = da.flatten(da.coords[d].dims, to=d)
-    if da.bins:
+    if da.is_binned:
         da = da.bins.concat(set(da.dims) - set(dims))
     elif set(da.dims) > set(dims):
         raise ValueError(
@@ -46,7 +46,7 @@ def _reshape_array_to_expected_shape(da, dims, **bins):
             f' {set(dims) - set(da.dims).union(set(bins))}'
         )
 
-    if da.bins or not set(da.dims) == set(dims):
+    if da.is_binned or not set(da.dims) == set(dims):
         da = da.hist(**bins)
 
     return da.transpose(dims)
