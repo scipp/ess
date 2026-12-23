@@ -1483,3 +1483,71 @@ def test_StreamProcessor_runs_context_stage_after_stages_it_reads() -> None:
     streaming_wf.set_context({Position: 2, Scale: 3})
     streaming_wf.accumulate({StreamedA: 0, StreamedB: 0})
     assert streaming_wf.finalize() == {OutputA: 6, OutputB: 2}
+
+
+def test_StreamProcessor_copy_starts_from_accumulated_values_and_context() -> None:
+    def make_accum(value: DynamicA, static: StaticA) -> AccumA:
+        return AccumA(value * static)
+
+    processor = streaming.StreamProcessor(
+        sciline.Pipeline((make_accum, make_target)),
+        dynamic_keys=(DynamicA,),
+        context_keys=(StaticA, AccumB),
+        target_keys=(Target,),
+        accumulators=(AccumA,),
+    )
+    processor.set_context({StaticA: sc.scalar(2.0), AccumB: sc.scalar(4.0)})
+    processor.accumulate({DynamicA: sc.scalar(1.0)})
+    copy = processor.copy()
+    copy.accumulate({DynamicA: sc.scalar(3.0)})
+
+    assert sc.identical(copy.finalize()[Target], sc.scalar(2.0 * 4.0 / 4.0))
+    assert sc.identical(processor.finalize()[Target], sc.scalar(2.0 * 1.0 / 4.0))
+
+
+def test_StreamProcessor_copy_has_its_own_context() -> None:
+    def make_accum(value: DynamicA, static: StaticA) -> AccumA:
+        return AccumA(value * static)
+
+    processor = streaming.StreamProcessor(
+        sciline.Pipeline((make_accum, make_target)),
+        dynamic_keys=(DynamicA,),
+        context_keys=(StaticA, AccumB),
+        target_keys=(Target,),
+        accumulators=(AccumA,),
+    )
+    processor.set_context({StaticA: sc.scalar(2.0), AccumB: sc.scalar(4.0)})
+    copy = processor.copy()
+    copy.set_context({StaticA: sc.scalar(10.0)})
+    processor.accumulate({DynamicA: sc.scalar(1.0)})
+    copy.accumulate({DynamicA: sc.scalar(1.0)})
+
+    assert sc.identical(processor.finalize()[Target], sc.scalar(2.0 / 4.0))
+    assert sc.identical(copy.finalize()[Target], sc.scalar(10.0 / 4.0))
+
+
+class RecordingScheduler:
+    """Calls providers one after another, recording the keys it computes."""
+
+    def __init__(self) -> None:
+        self.computed: set[Any] = set()
+        self._scheduler = sciline.scheduler.NaiveScheduler()
+
+    def get(self, graph: Any, keys: list[Any], reporter: Any = None) -> tuple:
+        self.computed.update(keys)
+        return self._scheduler.get(graph, keys, reporter)
+
+
+def test_StreamProcessor_computes_with_the_scheduler_given() -> None:
+    scheduler = RecordingScheduler()
+    processor = streaming.StreamProcessor(
+        sciline.Pipeline((make_static_a, make_accum_a, make_accum_b, make_target)),
+        dynamic_keys=(DynamicA, DynamicB),
+        target_keys=(Target,),
+        accumulators=(AccumA, AccumB),
+        scheduler=scheduler,
+    )
+    processor.accumulate({DynamicA: sc.scalar(1.0), DynamicB: sc.scalar(4.0)})
+    processor.finalize()
+
+    assert {StaticA, AccumA, AccumB, Target} <= scheduler.computed

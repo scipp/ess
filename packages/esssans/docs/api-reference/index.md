@@ -18,6 +18,7 @@
    :toctree: ../generated/functions
    :recursive:
 
+   iofq_over_banks
    providers
    with_background_runs
    with_banks
@@ -32,6 +33,7 @@
    :template: module-template.rst
    :recursive:
 
+   banks
    beam_center_finder
    common
    conversions
