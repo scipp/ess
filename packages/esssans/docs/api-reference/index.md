@@ -20,7 +20,6 @@
 
    providers
    with_background_runs
-   with_banks
    with_sample_runs
 ```
 

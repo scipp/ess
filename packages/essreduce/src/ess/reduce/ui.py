@@ -13,7 +13,6 @@ from .widgets import Spinner, SwitchWidget, create_parameter_widget, default_lay
 from .widgets._base import get_fields, set_fields
 from .workflow import (
     Key,
-    assign_parameter_values,
     get_parameters,
     get_possible_outputs,
     get_typical_outputs,
@@ -191,9 +190,10 @@ class WorkflowWidget(widgets.TwoByTwoLayout):
 
         def workflow_runner() -> dict[type, Any]:
             """Run the workflow with the current parameter values."""
-            return assign_parameter_values(
-                workflow.copy(), self.parameter_box.value
-            ).compute(self.output_selection_box.value)
+            pipeline = workflow.copy()
+            for key, value in self.parameter_box.value.items():
+                pipeline[key] = value
+            return pipeline.compute(self.output_selection_box.value)
 
         self.result_box = ResultBox(workflow_runner, result_registry)
         connect_refresh_button(

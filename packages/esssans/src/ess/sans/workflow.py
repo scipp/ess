@@ -6,7 +6,6 @@ import pandas as pd
 import sciline
 import scipp as sc
 
-from ess.reduce.parameter import parameter_mappers
 from ess.reduce.unwrap import GenericUnwrapWorkflow, WavelengthLutMode
 
 from . import conversions, i_of_q, masking, normalization
@@ -19,7 +18,6 @@ from .types import (
     EmptyBeamRun,
     Filename,
     Incident,
-    NeXusDetectorName,
     NormalizedQ,
     NormalizedQxQy,
     Numerator,
@@ -37,33 +35,6 @@ def merge_contributions(*data: sc.DataArray) -> sc.DataArray:
         return data[0]
     reducer = sc.reduce(data)
     return reducer.bins.concat() if data[0].is_binned else reducer.sum()
-
-
-def with_banks(
-    workflow: sciline.Pipeline,
-    banks: Iterable[str],
-    index: Iterable[Hashable] | None = None,
-) -> sciline.Pipeline:
-    """
-    Return modified workflow with bank names set.
-
-    Since banks typically have different Q-resolution the I(Q) of banks are not merged.
-    That is, the resulting workflow will have separate outputs for each bank. Use
-    :py:func:`sciline.compute_mapped` to compute results for all banks.
-
-    Parameters
-    ----------
-    workflow:
-        Workflow to modify.
-    banks:
-        List or tuple of bank names to set.
-    index:
-        Index to use for the DataFrame. If not provided, the bank names are used.
-    """
-    index = index or banks
-    return workflow.map(
-        pd.DataFrame({NeXusDetectorName: banks}, index=index).rename_axis('bank')
-    )
 
 
 def _set_runs(
@@ -111,14 +82,6 @@ def with_background_runs(
         List or tuple of background run filenames to set.
     """
     return _set_runs(workflow, runs, BackgroundRun, 'background_run')
-
-
-# TODO: for now, we leave the mapping over detector banks out, because we do not have a
-# method to merge the I(Q) of different banks, and we thus cannot compute a single
-# result from the workflow. So only a single detector bank can be processed at a time.
-# parameter_mappers[NeXusDetectorName] = with_banks
-parameter_mappers[Filename[SampleRun]] = with_sample_runs
-parameter_mappers[Filename[BackgroundRun]] = with_background_runs
 
 
 providers = (
