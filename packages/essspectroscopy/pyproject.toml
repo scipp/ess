@@ -26,13 +26,10 @@ classifiers = [
 ]
 requires-python = ">=3.12"
 
-# IMPORTANT:
-# Run 'tox -e deps' after making changes here. This will update requirement files.
-# Make sure to list one dependency per line.
 dependencies = [
     "dask>=2022.1.0",
     "graphviz>=0.20",
-    "essreduce>=26.12.0",
+    "essreduce>=26.12.2",
     "pandas>=2.1.2",
     "tof>=25.11.0",
 ]
