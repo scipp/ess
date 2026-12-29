@@ -47,6 +47,7 @@ dynamic = ["version"]
 test = [
     "essreflectometry[gui]",
     "ipympl>=0.9.0",
+    "numba>=0.63",
     "pytest>=9.0",
     "pooch>=1.5",
     "refl1d>=1.0.1",
