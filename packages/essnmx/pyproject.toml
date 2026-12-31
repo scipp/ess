@@ -51,7 +51,9 @@ essnmx-reduce = "ess.nmx.executables:main"
 test = [
     "numba>=0.63",
     "pytest>=9.0",
-    "bitshuffle>=0.5.2;os_name == 'posix'",
+    # There are no wheels for Python >= 3.13, and source builds lack bitshuffle.h5
+    # unless the HDF5 headers are installed.
+    "bitshuffle>=0.5.2;os_name == 'posix' and python_version < '3.13'",
 ]
 docs = [
   "autodoc-pydantic>=2.0.0",
