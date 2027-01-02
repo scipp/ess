@@ -192,7 +192,7 @@ def save_straw_calibration(
     with open(filename, 'w') as f:
         f.write(_FILE_HEADER)
         if tables:
-            pd.concat(tables).to_csv(f, index=False)
+            pd.concat(tables).to_csv(f, index=False, lineterminator='\n')
 
 
 def load_straw_calibration(
